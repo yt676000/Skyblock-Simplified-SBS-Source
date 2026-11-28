@@ -92,6 +92,8 @@ public final class LbinApiClient {
         public boolean bin;
         public long starting_bid;
         public String item_name;
+        /** The listing's rarity ("MYTHIC"); pets are keyed by it, see {@code PetPriceKey}. */
+        public String tier;
         /** The auction id, 32 hex chars. */
         public String uuid;
         /** When the auction ends, epoch millis. */

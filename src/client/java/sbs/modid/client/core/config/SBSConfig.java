@@ -1013,6 +1013,21 @@ public final class SBSConfig {
         public int tierFilter = 0;
     }
 
+    /** AH Flip Profit Tracker: what each Auction House flip actually earned. */
+    public AhFlipProfitSettings ahFlipProfit = new AhFlipProfitSettings();
+
+    public static final class AhFlipProfitSettings {
+        /** Master toggle. Reads chat only; sends nothing. */
+        @Shareable(Kind.BOOL)
+        public boolean enabled = true;
+        /** The AH Flip Profit card. */
+        @Shareable(Kind.BOOL)
+        public boolean card = true;
+        /** Show the card even before this session has a buy or a sale. */
+        @Shareable(Kind.BOOL)
+        public boolean showAlways = false;
+    }
+
     /** Mining Routes module: custom waypoint routes with connecting lines. */
     public MiningRoutesSettings miningRoutes = new MiningRoutesSettings();
 

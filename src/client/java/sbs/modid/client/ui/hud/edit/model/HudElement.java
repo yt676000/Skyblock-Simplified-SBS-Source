@@ -379,6 +379,11 @@ public enum HudElement {
         @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(gw - 190f, gh / 2f - 40, 180, 80); }
     },
 
+    // AH Flip Profit card: session flips sold, profit, coins held in unsold buys. Self-measuring.
+    AH_FLIP_PROFIT("ah_flip_profit", "AH Flip Profit") {
+        @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(gw - 190f, gh / 2f + 50, 180, 70); }
+    },
+
     // Cold card (Glacite Tunnels / Mineshafts): the Cold stat, coloured by how close it is to the
     // cap. Hidden whenever the value is unknown. Self-measuring.
     GLACITE_COLD("glacite_cold", "Glacite Cold") {
@@ -866,6 +871,7 @@ public enum HudElement {
             case NUCLEUS_RUN -> "nucleus_run";
             case DUNGEON_PROFIT -> "dungeon_profit";
             case KUUDRA_PROFIT -> "kuudra_profit";
+            case AH_FLIP_PROFIT -> "ah_flip_profit";
             case MINING_EVENTS -> "mining_events";
             case DIVAN_CHECKLIST -> "metal_detector";
             case BUILD_TOOLS, BUILD_HELP -> "build_tools";

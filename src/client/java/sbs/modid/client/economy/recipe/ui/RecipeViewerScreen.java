@@ -947,17 +947,17 @@ public final class RecipeViewerScreen extends Screen {
             int instaX = orderX - PRICE_COL_W;                 // right edge of the insta-buy column
             int nameRight = instaX - PRICE_COL_W - 2;
 
-            List<Object[]> rows = new ArrayList<>(); // {label, count or null, insta, order, item or null, colour}
+            List<Object[]> rows = new ArrayList<>(); // {label, count or null, insta, order, item or null, colour, tag}
             rows.add(new Object[] {table.complete() ? "Craft total" : "Craft total (partial)", null,
-                    table.totalInsta(), table.totalOrder(), null, SBSTheme.ACCENT_BRIGHT});
+                    table.totalInsta(), table.totalOrder(), null, SBSTheme.ACCENT_BRIGHT, ""});
             if (table.result() != null) {
                 RecipePricing.Line r = table.result();
                 rows.add(new Object[] {"= " + r.item().name, r.count(), r.insta(), r.order(), r.item(),
-                        SBSTheme.HUD_MANA});
+                        SBSTheme.HUD_MANA, tag(r)});
             }
             for (RecipePricing.Line line : table.ingredients()) {
                 rows.add(new Object[] {line.item().name, line.count(), line.insta(), line.order(), line.item(),
-                        SBSTheme.TEXT});
+                        SBSTheme.TEXT, tag(line)});
             }
 
             priceTop = top + rowH;
@@ -989,8 +989,13 @@ public final class RecipeViewerScreen extends Screen {
                     x += font.width(amount) + 3;
                 }
                 String label = (String) row[0];
-                g.text(font, Component.literal(font.plainSubstrByWidth(label, Math.max(0, nameRight - x))),
+                String tag = (String) row[6];
+                int tagW = tag.isEmpty() ? 0 : font.width(tag) + 3;
+                g.text(font, Component.literal(font.plainSubstrByWidth(label, Math.max(0, nameRight - x - tagW))),
                         x, y, colour);
+                if (!tag.isEmpty()) {
+                    rightText(g, font, tag, nameRight, y, SBSTheme.TEXT_MUTED);
+                }
                 priceCell(g, font, (Long) row[2], instaX, y, mouseX, mouseY);
                 priceCell(g, font, (Long) row[3], orderX, y, mouseX, mouseY);
                 y += rowH;
@@ -1000,6 +1005,11 @@ public final class RecipeViewerScreen extends Screen {
                 rightText(g, font, more, innerX + font.width("Item") + 4 + font.width(more), top, SBSTheme.TEXT_MUTED);
             }
             return y + 2;
+        }
+
+        /** The short "where this price came from" marker of a row (BZ / AH / NPC / Craft). */
+        private static String tag(RecipePricing.Line line) {
+            return line.source() == null ? "" : line.source().tag;
         }
 
         private void priceCell(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Long value, int right,

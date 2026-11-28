@@ -203,6 +203,22 @@ public abstract class SbsContainerThemeMixin {
     }
 
     /**
+     * Hypixel's single-auction view uses 3 of 54 slots; its info cards fill the rest. At the TAIL,
+     * after the items and the slot highlight: drawn at the HEAD, the filler pane icons and the hover
+     * highlight went over the cards and washed their text out (in-game report 2026-11-27).
+     */
+    @Inject(method = "extractSlots", at = @At("TAIL"))
+    private void skyblockSimplified$auctionViewCards(GuiGraphicsExtractor g, int mouseX, int mouseY,
+                                                     CallbackInfo ci) {
+        if (!skyblockSimplified$isPlainGrid() || !ConfigManager.getInstance().get().minecraftOverlay.enabled) {
+            return;
+        }
+        AbstractContainerScreenAccessor bounds = (AbstractContainerScreenAccessor) this;
+        sbs.modid.client.economy.auctions.ui.AuctionViewPanel.draw((AbstractContainerScreen<?>) (Object) this, g,
+                bounds.skyblockSimplified$leftPos(), bounds.skyblockSimplified$topPos());
+    }
+
+    /**
      * Paints the recipe-book toggle as an SBS card with a knowledge book on it.
      *
      * <p>Re-running the widget's own render would put a vanilla grey button on the panel, and

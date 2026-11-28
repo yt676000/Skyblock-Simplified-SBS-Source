@@ -451,14 +451,26 @@ public final class RecipeOverlay {
 
     /**
      * Market price lines for a panel item: Bazaar insta-buy and insta-sell for a Bazaar product,
-     * otherwise the Auction House lowest BIN. Nothing when no price is known.
+     * otherwise the Auction House lowest BIN; then the NPC shop price and the cost to craft it, the
+     * other two options the price table picks the cheapest of. Nothing when no price is known.
      */
     private static void addPriceLines(List<Component> lines, String lookupId) {
         var unit = sbs.modid.client.economy.recipe.logic.RecipePricing.livePrice(lookupId);
-        if (unit.insta() == null && unit.order() == null) {
+        Long npc = sbs.modid.client.economy.recipe.logic.NpcBuyPrices.getInstance().unitPrice(lookupId);
+        Long craft = sbs.modid.client.economy.recipe.logic.RecipeCostResolver.getInstance().craftCost(lookupId);
+        if (unit.insta() == null && unit.order() == null && npc == null && craft == null) {
             return;
         }
         lines.add(Component.empty());
+        if (npc != null) {
+            lines.add(priceLine("NPC Shop: ", npc));
+        }
+        if (craft != null) {
+            lines.add(priceLine("Craft cost: ", craft));
+        }
+        if (unit.insta() == null && unit.order() == null) {
+            return;
+        }
         if (unit.bazaar()) {
             if (unit.insta() != null) {
                 lines.add(priceLine("Bazaar Insta-Buy: ", unit.insta()));

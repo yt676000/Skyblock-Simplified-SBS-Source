@@ -202,7 +202,10 @@ public final class LbinCache {
             if (key.isEmpty()) {
                 continue;
             }
-            map.merge(key, auction.starting_bid, Math::min);
+            // Pets: the name carries neither rarity nor level, so a name key merged every Guardian
+            // into the cheapest common. They get their own type+rarity+level key instead.
+            String petKey = PetPriceKey.forAuction(auction.item_name, auction.tier);
+            map.merge(petKey != null ? petKey : key, auction.starting_bid, Math::min);
             String id = auctionId(auction.uuid);
             wishlist.offer(key, id, auction.item_name, auction.starting_bid, auction.item_bytes);
             if (building != null) {

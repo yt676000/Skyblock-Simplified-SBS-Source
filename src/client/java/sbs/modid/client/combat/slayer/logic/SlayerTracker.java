@@ -35,6 +35,7 @@ import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.combat.carry.logic.CarryCounter;
 import sbs.modid.client.combat.carry.model.SlayerBoss;
 import sbs.modid.client.combat.slayer.model.BlazeAttunement;
+import sbs.modid.client.combat.slayer.model.BlazeDaggerReader;
 import sbs.modid.client.combat.slayer.model.InfernoDemon;
 import sbs.modid.client.combat.slayer.model.InfernoPhase;
 import sbs.modid.client.combat.slayer.model.SlayerData;
@@ -1537,58 +1538,14 @@ public final class SlayerTracker {
     // ---- dagger in hand ----
     /** The mode of the Blaze dagger in your main hand, or null when you hold none. Set every tick. */
     private volatile BlazeAttunement handDaggerMode;
-    /** What the last name check was made for: hotbar slot and sword item. Re-checked only on change. */
-    private int handDaggerSlot = -1;
-    private net.minecraft.world.item.Item handDaggerItem;
-    private boolean handDaggerNamed;
-    private int handDaggerTicks;
 
     /**
-     * Which mode the dagger in your hand is in, every tick so the readout follows a flip at once.
-     *
-     * <p>The sword type is checked first and is the mode itself (flipping swaps the item, scan of
-     * 2026-11-22: Pyrochaos Dagger = stone sword in Ashen, Deathripper Dagger = iron sword in Spirit).
-     * Whether that sword is a dagger at all is a name check, which allocates, so it is redone only when
-     * the selected slot or the sword item changes, and once a second besides.
+     * Which mode the dagger in your hand is in, read live every tick so the readout follows a flip
+     * at once. Nothing is cached: a flip can change only the lore and item model while the base item
+     * and slot stay the same (tester report 2026-11-27), which a change-gated cache never noticed.
      */
     private void updateHandDagger(LocalPlayer player) {
-        if (player == null) {
-            handDaggerMode = null;
-            return;
-        }
-        ItemStack stack = player.getMainHandItem();
-        BlazeAttunement bySword = swordMode(stack);
-        if (bySword == null) {
-            handDaggerMode = null;
-            handDaggerItem = null;
-            return;
-        }
-        int slot = player.getInventory().getSelectedSlot();
-        // Also once a second: another iron sword moved into the same slot keeps slot and item.
-        if (slot != handDaggerSlot || stack.getItem() != handDaggerItem || ++handDaggerTicks >= 20) {
-            handDaggerTicks = 0;
-            handDaggerSlot = slot;
-            handDaggerItem = stack.getItem();
-            handDaggerNamed = daggerMode(stack) != null;
-        }
-        handDaggerMode = handDaggerNamed ? bySword : null;
-    }
-
-    /** The mode a sword item stands for, without looking at its name; null for anything else. */
-    private static BlazeAttunement swordMode(ItemStack stack) {
-        if (stack.is(Items.STONE_SWORD)) {
-            return BlazeAttunement.ASHEN;
-        }
-        if (stack.is(Items.GOLDEN_SWORD)) {
-            return BlazeAttunement.AURIC;
-        }
-        if (stack.is(Items.IRON_SWORD)) {
-            return BlazeAttunement.SPIRIT;
-        }
-        if (stack.is(Items.DIAMOND_SWORD)) {
-            return BlazeAttunement.CRYSTAL;
-        }
-        return null;
+        handDaggerMode = player == null ? null : daggerMode(player.getMainHandItem());
     }
 
     /** The mode of the Blaze dagger in your main hand, or null when you are not holding one. */
@@ -1597,27 +1554,25 @@ public final class SlayerTracker {
     }
 
     /**
-     * The mode a hotbar slot is a dagger in, or {@code null} when it is not a dagger. The sword the
-     * item is built from IS the mode: stone Ashen, gold Auric, iron Spirit, diamond Crystal.
+     * The mode a stack is a dagger in, or {@code null} when it is not a dagger. The {@code Attuned:}
+     * lore line decides; the sword material (item model, then base item) is the fallback.
      */
     private static BlazeAttunement daggerMode(ItemStack stack) {
         if (stack.isEmpty()
                 || !strip(stack.getHoverName().getString()).toLowerCase(Locale.ROOT).contains("dagger")) {
             return null;
         }
-        if (stack.is(Items.STONE_SWORD)) {
-            return BlazeAttunement.ASHEN;
+        java.util.List<String> lore = null;
+        net.minecraft.world.item.component.ItemLore itemLore = stack.get(DataComponents.LORE);
+        if (itemLore != null) {
+            lore = new java.util.ArrayList<>(itemLore.lines().size());
+            for (Component line : itemLore.lines()) {
+                lore.add(line.getString());
+            }
         }
-        if (stack.is(Items.GOLDEN_SWORD)) {
-            return BlazeAttunement.AURIC;
-        }
-        if (stack.is(Items.IRON_SWORD)) {
-            return BlazeAttunement.SPIRIT;
-        }
-        if (stack.is(Items.DIAMOND_SWORD)) {
-            return BlazeAttunement.CRYSTAL;
-        }
-        return null;
+        Object model = stack.get(DataComponents.ITEM_MODEL);
+        String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        return BlazeDaggerReader.read(lore, model == null ? null : model.toString(), itemId);
     }
 
     /**

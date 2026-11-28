@@ -559,7 +559,8 @@ public final class PlayerViewerScreen extends Screen {
     private void layoutHeader() {
         long fetched = shownFetchedAt();
         long minutes = fetched <= 0 ? -1 : Math.max(0, (System.currentTimeMillis() - fetched) / 60_000);
-        String key = playerName + "|" + panelW + "|" + refreshButton.getX();
+        String cute = shownCuteName();
+        String key = playerName + "|" + cute + "|" + panelW + "|" + refreshButton.getX();
         if (key.equals(headerKey) && minutes == headerUpdatedMinutes) {
             return;
         }
@@ -570,7 +571,8 @@ public final class PlayerViewerScreen extends Screen {
         String updated = minutes < 0 ? ""
                 : minutes == 0 ? net.minecraft.client.resources.language.I18n.get("sbs.pv.updated.now")
                 : net.minecraft.client.resources.language.I18n.get("sbs.pv.updated.minutes", minutes);
-        String title = "Profile: §b" + playerName;
+        // "Profile:" names the SkyBlock profile (Apple, Banana...), not the player it belongs to.
+        String title = "§b" + playerName + (cute.isEmpty() ? "" : " §7- Profile: §b" + cute);
         int titleW = font.width(title);
         if (!updated.isEmpty() && titleW + 8 + font.width(updated) > room) {
             updated = "";
@@ -625,6 +627,16 @@ public final class PlayerViewerScreen extends Screen {
         }
         // Allowlisted host, opened only after the player's click and the link confirmation.
         sbs.modid.client.core.net.UrlGuard.openAfterClick(this, "https://sky.shiiyu.moe/stats/" + playerName);
+    }
+
+    /** The open profile's cute name ("Apple"), or empty while the profile list is loading. */
+    private String shownCuteName() {
+        PlayerProfileApi.Profiles current = profiles;
+        if (current == null || current.profiles().isEmpty()) {
+            return "";
+        }
+        var ref = current.profiles().get(Math.min(profileIndex, current.profiles().size() - 1));
+        return ref.cuteName() == null ? "" : ref.cuteName();
     }
 
     private JsonObject profile() {

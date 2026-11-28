@@ -76,6 +76,9 @@ public abstract class ContainerTooltipSuppressMixin {
                 .coversForTooltip(screen, mouseX, mouseY)) {
             return "Leap Screen";
         }
+        if (sbs.modid.client.economy.auctions.ui.AuctionViewPanel.coversForTooltip(screen, mouseX, mouseY)) {
+            return "Auction View";
+        }
         return null;
     }
 

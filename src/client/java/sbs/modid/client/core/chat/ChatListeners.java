@@ -346,6 +346,10 @@ final class ChatListeners {
                 || line.has("Kuudra Key") || line.has("KUUDRA DOWN!") || line.has("DEFEAT")
                 || sbs.modid.client.combat.kuudraprofit.logic.KuudraProfitTracker.probing(), (p, r, m) ->
                 sbs.modid.client.combat.kuudraprofit.logic.KuudraProfitTracker.getInstance().onChat(p));
+        // AhFlipChat.LITERALS: the player's own AH buys, bids, listings, sales and collects.
+        add(l, "AhFlipProfitTracker", ANY_ISLAND,
+                any(sbs.modid.client.economy.ahflipprofit.logic.AhFlipChat.LITERALS), (p, r, m) ->
+                sbs.modid.client.economy.ahflipprofit.logic.AhFlipProfitTracker.getInstance().onChat(p));
         // Trade Guard: remember items players link in chat ("Name: ..." lines only).
         add(l, "TradeGuard", ANY_ISLAND, any(":"), (p, r, m) ->
                 sbs.modid.client.economy.trade.logic.TradeGuardRuntime.getInstance().onChat(p, m));

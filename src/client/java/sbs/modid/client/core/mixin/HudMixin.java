@@ -870,6 +870,13 @@ public class HudMixin {
         }
     }
 
+    /** AH Flip Profit: session flips, profit, coins still held (self-hiding, own element). */
+    private void skyblockSimplified$ahFlipProfit(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
+        try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.ahFlipProfit")) {
+            sbs.modid.client.economy.ahflipprofit.render.AhFlipProfitHud.render(g);
+        }
+    }
+
     /** Glacite Cold card (self-hiding: Glacite zones with a known reading only). */
     private void skyblockSimplified$glacitCold(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.glacitCold")) {
@@ -1146,6 +1153,7 @@ public class HudMixin {
         skyblockSimplified$nucleusRun(g, deltaTracker);
         skyblockSimplified$dungeonProfit(g, deltaTracker);
         skyblockSimplified$kuudraProfit(g, deltaTracker);
+        skyblockSimplified$ahFlipProfit(g, deltaTracker);
         skyblockSimplified$glacitCold(g, deltaTracker);
         skyblockSimplified$pathfinding(g, deltaTracker);
         skyblockSimplified$secretRoutes(g, deltaTracker);

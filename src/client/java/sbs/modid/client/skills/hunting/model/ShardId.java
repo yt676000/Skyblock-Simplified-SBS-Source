@@ -9,6 +9,7 @@
 package sbs.modid.client.skills.hunting.model;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -40,6 +41,32 @@ public final class ShardId {
     /** Separates the name from the tier. */
     private static final char TIER_SEPARATOR = ';';
 
+    /**
+     * In-game names whose Bazaar id differs, keyed by the normalised in-game name. The id stays the
+     * Bazaar one, since prices resolve through it, so "Loch Emperor" read in a menu has to land on
+     * {@code SEA_EMPEROR}. Source: NEU-REPO {@code constants/attribute_shards.json}, where
+     * displayName differs from bazaarName (verified 2026-11-28).
+     */
+    private static final Map<String, String> RENAMED = Map.ofEntries(
+            Map.entry("ABYSSAL_LANTERNFISH", "ABYSSAL_LANTERN"),
+            Map.entry("BEETLE", "CROPEETLE"),
+            Map.entry("BOGGED", "SEA_ARCHER"),
+            Map.entry("CINDERBAT", "CINDER_BAT"),
+            Map.entry("EARTHWORM", "TERMITE"),
+            Map.entry("END_STONE_PROTECTOR", "ENDSTONE_PROTECTOR"),
+            Map.entry("FIELD_MOUSE", "PEST"),
+            Map.entry("FLIPFLOPPER", "FLIP_FLOPPER"),
+            Map.entry("INFERNO_DEMONLORD", "BURNINGSOUL"),
+            Map.entry("INKLING", "NIGHT_SQUID"),
+            Map.entry("LOCH_EMPEROR", "SEA_EMPEROR"),
+            Map.entry("LOTUSFISH", "LOTUS_FISH"),
+            Map.entry("PACKRAT", "PACKRAT_SKULL"),
+            Map.entry("RAINBUG", ""),
+            Map.entry("SEASHINE", "SEA_SHINE"),
+            Map.entry("STRIDERSURFER", "STRIDER_SURFER"),
+            Map.entry("WITHER_SPECTRE", "WITHER_SPECTER"),
+            Map.entry("ZEALOT_BRUISER", "BRUISER"));
+
     /** The tier a reading that did not state one is written with. */
     public static final int DEFAULT_TIER = 1;
 
@@ -57,6 +84,7 @@ public final class ShardId {
     /** The canonical id for a shard name at a stated tier, or {@code null} when the name is empty. */
     public static String of(String name, int tier) {
         String bare = normaliseName(name);
+        bare = bare == null ? null : RENAMED.getOrDefault(bare, bare);
         return bare == null ? null : PREFIX + bare + TIER_SEPARATOR + Math.max(1, tier);
     }
 

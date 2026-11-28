@@ -154,12 +154,26 @@ public record ItemAnalysis(
         }
 
         LinkedHashSet<String> keys = new LinkedHashSet<>();
+        boolean pet = lowerKeyId != null && lowerKeyId.equalsIgnoreCase("PET");
+        if (pet) {
+            // Type + rarity + level first (the LBIN crawl keys pets that way). The petInfo type and
+            // the name-derived one usually agree; both are tried in case they do not.
+            String tier = rarity != null ? rarity.name() : petTier(extra);
+            int level = sbs.modid.client.economy.prices.PetPriceKey.level(hoverName);
+            addIfPresent(keys, sbs.modid.client.economy.prices.PetPriceKey.of(petType(extra), tier, level));
+            addIfPresent(keys, sbs.modid.client.economy.prices.PetPriceKey.of(
+                    sbs.modid.client.economy.prices.PetPriceKey.typeFromName(hoverName), tier, level));
+        }
         // Only the lower-case "id" key selects a composed form, as the price lookup always did.
         String composed = composedKey(lowerKeyId, extra, hoverName);
         if (composed != null) {
             keys.add(composed);
         }
-        keys.addAll(base);
+        // A pet skips the bare "PET" and its name: those keys merge every rarity and level (and old
+        // backups still hold them), which priced a mythic at the cheapest common.
+        if (!pet) {
+            keys.addAll(base);
+        }
 
         return new ItemAnalysis(id, uuid, rarity, List.copyOf(base),
                 List.copyOf(keys), id != null ? id : registryPath);
@@ -201,6 +215,26 @@ public record ItemAnalysis(
             default -> {
                 return null;
             }
+        }
+    }
+
+    private static void addIfPresent(LinkedHashSet<String> keys, String key) {
+        if (key != null) {
+            keys.add(key);
+        }
+    }
+
+    /** The {@code "tier"} of the {@code petInfo} JSON string ("MYTHIC"), or {@code null}. */
+    private static String petTier(CompoundTag extra) {
+        String petInfo = extra.getStringOr("petInfo", "");
+        if (petInfo.isEmpty()) {
+            return null;
+        }
+        try {
+            JsonObject info = JsonParser.parseString(petInfo).getAsJsonObject();
+            return info.has("tier") ? info.get("tier").getAsString() : null;
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

@@ -370,6 +370,9 @@ public final class TickTasks {
                 // Arms on a live Kuudra run, flushes reward blocks, saves; keys are bought off the Hollow.
                 TickTask.of("tick.KuudraProfitTracker", ALWAYS,
                         () -> sbs.modid.client.combat.kuudraprofit.logic.KuudraProfitTracker.getInstance().onClientTick()),
+                // Saves the AH flip books on the throttle; AH lines arrive on any island.
+                TickTask.of("tick.AhFlipProfitTracker", ALWAYS,
+                        () -> sbs.modid.client.economy.ahflipprofit.logic.AhFlipProfitTracker.getInstance().onClientTick()),
                 TickTask.of("tick.DivanTracker", c -> c.on(Island.CRYSTAL_HOLLOWS),
                         () -> sbs.modid.client.skills.mining.metaldetector.logic.DivanTracker.getInstance().onClientTick()),
                 // Clears its waypoint anywhere when switched off.

@@ -63,6 +63,11 @@ public final class PriceTooltipLines {
     }
 
     private static List<Component> build(ItemStack stack) {
+        // Menu filler (blank glass pane) is decoration: "LBIN: Not Found / BZ: Not Found" on an
+        // empty-looking cell is noise, and in the Auction View it pokes out over the info cards.
+        if (sbs.modid.client.core.item.MenuFiller.isFiller(stack)) {
+            return List.of();
+        }
         SBSConfig.ItemOverlaySettings settings = ConfigManager.getInstance().get().itemOverlay;
         // With Shift held, every price is shown for the WHOLE stack (unit x count) instead of one
         // item; without it, a hint advertises the feature when the stack is bigger than one.

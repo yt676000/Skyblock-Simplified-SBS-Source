@@ -28,6 +28,7 @@ sbs.modid.client.dungeons.requeue.AutoRequeueModule
 sbs.modid.client.dungeons.secretroutes.SecretRoutesModule
 sbs.modid.client.dungeons.spiritbear.SpiritBearModule
 sbs.modid.client.dungeons.traps.TrapHighlightModule
+sbs.modid.client.economy.ahflipprofit.AhFlipProfitModule
 sbs.modid.client.economy.auctions.AhFlipAlertsModule
 sbs.modid.client.economy.bitsshop.BitsShopModule
 sbs.modid.client.economy.calculator.CalculatorModule

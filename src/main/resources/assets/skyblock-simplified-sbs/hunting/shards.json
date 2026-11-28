@@ -1,1630 +1,3313 @@
 {
  "schemaVersion": 1,
- "dataVersion": 3,
- "generatedAt": "2026-10-06T00:00:00Z",
- "source": "api.hypixel.net/v2/skyblock/bazaar (keyless) SHARD_* products",
- "levelling": {},
- "unconsumable": [],
+ "dataVersion": 4,
+ "generatedAt": "2026-11-27T00:00:00Z",
+ "source": "api.hypixel.net/v2/skyblock/bazaar (keyless) SHARD_* products + public community item repo constants/attribute_shards.json (rarity, levelling, unconsumable)",
+ "levelling": {
+  "COMMON": [
+   1,
+   3,
+   5,
+   6,
+   7,
+   8,
+   10,
+   14,
+   18,
+   24
+  ],
+  "UNCOMMON": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   12,
+   16
+  ],
+  "RARE": [
+   1,
+   2,
+   3,
+   3,
+   4,
+   4,
+   5,
+   6,
+   8,
+   12
+  ],
+  "EPIC": [
+   1,
+   1,
+   2,
+   2,
+   3,
+   3,
+   4,
+   4,
+   5,
+   7
+  ],
+  "LEGENDARY": [
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   3,
+   3,
+   4,
+   5
+  ]
+ },
+ "unconsumable": [
+  "CHAMELEON"
+ ],
  "shards": [
   {
    "name": "ABYSSAL_LANTERN",
-   "displayName": "Abyssal Lantern",
-   "canonicalId": "ATTRIBUTE_SHARD_ABYSSAL_LANTERN;1"
+   "displayName": "Abyssal Lanternfish",
+   "canonicalId": "ATTRIBUTE_SHARD_ABYSSAL_LANTERN;1",
+   "rarity": "RARE",
+   "ability": "Dwarven Serendipity",
+   "alignment": "Water",
+   "family": "Treasure Fish",
+   "shardId": "R23"
   },
   {
    "name": "ABYSSAL_MINER",
    "displayName": "Abyssal Miner",
-   "canonicalId": "ATTRIBUTE_SHARD_ABYSSAL_MINER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ABYSSAL_MINER;1",
+   "rarity": "EPIC",
+   "ability": "Pickaxe Cooldown",
+   "alignment": "Water",
+   "family": "Cave Dweller, Elusive",
+   "shardId": "E8"
   },
   {
    "name": "AERO",
    "displayName": "Aero",
-   "canonicalId": "ATTRIBUTE_SHARD_AERO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_AERO;1",
+   "rarity": "EPIC",
+   "ability": "Wind Elemental",
+   "alignment": "Combat",
+   "family": "Elemental",
+   "shardId": "E3"
   },
   {
    "name": "ALLIGATOR",
    "displayName": "Alligator",
-   "canonicalId": "ATTRIBUTE_SHARD_ALLIGATOR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ALLIGATOR;1",
+   "rarity": "EPIC",
+   "ability": "Echo of Resistance",
+   "alignment": "Combat",
+   "family": "Reptile, Croco",
+   "shardId": "E6"
   },
   {
    "name": "ANANKE",
    "displayName": "Ananke",
-   "canonicalId": "ATTRIBUTE_SHARD_ANANKE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ANANKE;1",
+   "rarity": "LEGENDARY",
+   "ability": "Wings of Destiny",
+   "alignment": "Combat",
+   "family": "Demon, Bird",
+   "shardId": "L24"
   },
   {
    "name": "ANT",
    "displayName": "Ant",
-   "canonicalId": "ATTRIBUTE_SHARD_ANT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ANT;1",
+   "rarity": "COMMON",
+   "ability": "Queen Tracker",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "C40"
   },
   {
    "name": "ANTEATER",
    "displayName": "Anteater",
-   "canonicalId": "ATTRIBUTE_SHARD_ANTEATER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ANTEATER;1",
+   "rarity": "RARE",
+   "ability": "Floor Fortune",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "R70"
   },
   {
    "name": "APEX_DRAGON",
    "displayName": "Apex Dragon",
-   "canonicalId": "ATTRIBUTE_SHARD_APEX_DRAGON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_APEX_DRAGON;1",
+   "rarity": "LEGENDARY",
+   "ability": "Veteran",
+   "alignment": "Combat",
+   "family": "Dragon",
+   "shardId": "L33"
   },
   {
    "name": "ARACHNE",
    "displayName": "Arachne",
-   "canonicalId": "ATTRIBUTE_SHARD_ARACHNE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ARACHNE;1",
+   "rarity": "RARE",
+   "ability": "Essence of Arthropods",
+   "alignment": "Combat",
+   "family": "Spider",
+   "shardId": "R24"
   },
   {
    "name": "AREITA",
    "displayName": "Areita",
-   "canonicalId": "ATTRIBUTE_SHARD_AREITA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_AREITA;1",
+   "rarity": "UNCOMMON",
+   "ability": "Battle Arachnid",
+   "alignment": "Combat",
+   "family": "Spider",
+   "shardId": "U45"
   },
   {
    "name": "AZURE",
    "displayName": "Azure",
-   "canonicalId": "ATTRIBUTE_SHARD_AZURE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_AZURE;1",
+   "rarity": "COMMON",
+   "ability": "Forest Strength",
+   "alignment": "Water",
+   "family": "Tropical Fish",
+   "shardId": "C29"
   },
   {
    "name": "BADGER",
    "displayName": "Badger",
-   "canonicalId": "ATTRIBUTE_SHARD_BADGER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BADGER;1",
+   "rarity": "RARE",
+   "ability": "Battle Tracker",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "R40"
   },
   {
    "name": "BAL",
    "displayName": "Bal",
-   "canonicalId": "ATTRIBUTE_SHARD_BAL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BAL;1",
+   "rarity": "EPIC",
+   "ability": "Deep Technique",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "E15"
   },
   {
    "name": "BAMBLOOM",
    "displayName": "Bambloom",
-   "canonicalId": "ATTRIBUTE_SHARD_BAMBLOOM;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BAMBLOOM;1",
+   "rarity": "RARE",
+   "ability": "Animal Expertise",
+   "alignment": "Forest",
+   "family": "Panda",
+   "shardId": "R4"
   },
   {
    "name": "BAMBULEAF",
    "displayName": "Bambuleaf",
-   "canonicalId": "ATTRIBUTE_SHARD_BAMBULEAF;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BAMBULEAF;1",
+   "rarity": "UNCOMMON",
+   "ability": "Strong Arms",
+   "alignment": "Forest",
+   "family": "Panda",
+   "shardId": "U25"
   },
   {
    "name": "BARBARIAN_DUKE_X",
    "displayName": "Barbarian Duke X",
-   "canonicalId": "ATTRIBUTE_SHARD_BARBARIAN_DUKE_X;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BARBARIAN_DUKE_X;1",
+   "rarity": "EPIC",
+   "ability": "Warrior",
+   "alignment": "Combat",
+   "family": "Elusive",
+   "shardId": "E27"
   },
   {
    "name": "BASILISK",
    "displayName": "Basilisk",
-   "canonicalId": "ATTRIBUTE_SHARD_BASILISK;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BASILISK;1",
+   "rarity": "EPIC",
+   "ability": "Hunter's Suppress",
+   "alignment": "Combat",
+   "family": "Reptile, Serpent",
+   "shardId": "E9"
   },
   {
    "name": "BAYOU_SLUDGE",
    "displayName": "Bayou Sludge",
-   "canonicalId": "ATTRIBUTE_SHARD_BAYOU_SLUDGE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BAYOU_SLUDGE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Compost Speed",
+   "alignment": "Water",
+   "family": "Trash Lover",
+   "shardId": "U44"
   },
   {
    "name": "BEACONMITE",
    "displayName": "Beaconmite",
-   "canonicalId": "ATTRIBUTE_SHARD_BEACONMITE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BEACONMITE;1",
+   "rarity": "RARE",
+   "ability": "Beacon Zealot",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "R7"
   },
   {
    "name": "BEEHEEMOTH",
    "displayName": "Beeheemoth",
-   "canonicalId": "ATTRIBUTE_SHARD_BEEHEEMOTH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BEEHEEMOTH;1",
+   "rarity": "EPIC",
+   "ability": "Lathering Greed",
+   "alignment": "Forest",
+   "family": "Bug, Elusive",
+   "shardId": "E52"
+  },
+  {
+   "name": "CROPEETLE",
+   "displayName": "Beetle",
+   "canonicalId": "ATTRIBUTE_SHARD_CROPEETLE;1",
+   "rarity": "RARE",
+   "ability": "Crop Bug",
+   "alignment": "Forest",
+   "family": "Bug, Trash Lover",
+   "shardId": "R16"
   },
   {
    "name": "BEZAL",
    "displayName": "Bezal",
-   "canonicalId": "ATTRIBUTE_SHARD_BEZAL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BEZAL;1",
+   "rarity": "COMMON",
+   "ability": "Blazing Resistance",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "C30"
   },
   {
    "name": "BILLYGOAT",
    "displayName": "Billygoat",
-   "canonicalId": "ATTRIBUTE_SHARD_BILLYGOAT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BILLYGOAT;1",
+   "rarity": "RARE",
+   "ability": "Frozen Fortune",
+   "alignment": "Combat",
+   "family": "Arctic",
+   "shardId": "R78"
   },
   {
    "name": "BIRRIES",
    "displayName": "Birries",
-   "canonicalId": "ATTRIBUTE_SHARD_BIRRIES;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BIRRIES;1",
+   "rarity": "COMMON",
+   "ability": "Yummy",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "C17"
   },
   {
    "name": "BITBUG",
    "displayName": "Bitbug",
-   "canonicalId": "ATTRIBUTE_SHARD_BITBUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BITBUG;1",
+   "rarity": "RARE",
+   "ability": "Cookie Eater",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "R25"
   },
   {
    "name": "BLACK_WIDOW",
    "displayName": "Black Widow",
-   "canonicalId": "ATTRIBUTE_SHARD_BLACK_WIDOW;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BLACK_WIDOW;1",
+   "rarity": "RARE",
+   "ability": "Arthropod Fortune",
+   "alignment": "Combat",
+   "family": "Spider, Elusive",
+   "shardId": "R87"
   },
   {
    "name": "BLIZZARD",
    "displayName": "Blizzard",
-   "canonicalId": "ATTRIBUTE_SHARD_BLIZZARD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BLIZZARD;1",
+   "rarity": "LEGENDARY",
+   "ability": "Snow Elemental",
+   "alignment": "Water",
+   "family": "Elemental",
+   "shardId": "L2"
   },
   {
    "name": "BLOODBAT",
    "displayName": "Bloodbat",
-   "canonicalId": "ATTRIBUTE_SHARD_BLOODBAT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BLOODBAT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Bartender Discount",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "U64"
   },
   {
    "name": "BLUE_CRAB",
    "displayName": "Blue Crab",
-   "canonicalId": "ATTRIBUTE_SHARD_BLUE_CRAB;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BLUE_CRAB;1",
+   "rarity": "EPIC",
+   "ability": "Outstanding Fisher",
+   "alignment": "Water",
+   "family": "Crustacean",
+   "shardId": "E23"
   },
   {
    "name": "BLUE_JAY",
    "displayName": "Blue Jay",
-   "canonicalId": "ATTRIBUTE_SHARD_BLUE_JAY;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BLUE_JAY;1",
+   "rarity": "COMMON",
+   "ability": "Airborne Resistance",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "C58"
   },
   {
    "name": "BLUEBIRD",
    "displayName": "Bluebird",
-   "canonicalId": "ATTRIBUTE_SHARD_BLUEBIRD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BLUEBIRD;1",
+   "rarity": "UNCOMMON",
+   "ability": "Airborne Ruler",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "U46"
+  },
+  {
+   "name": "SEA_ARCHER",
+   "displayName": "Bogged",
+   "canonicalId": "ATTRIBUTE_SHARD_SEA_ARCHER;1",
+   "rarity": "COMMON",
+   "ability": "Creature Fisher",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "C14"
   },
   {
    "name": "BOLT",
    "displayName": "Bolt",
-   "canonicalId": "ATTRIBUTE_SHARD_BOLT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BOLT;1",
+   "rarity": "RARE",
+   "ability": "Lightning Elemental",
+   "alignment": "Combat",
+   "family": "Elemental",
+   "shardId": "R3"
   },
   {
    "name": "BONZO",
    "displayName": "Bonzo",
-   "canonicalId": "ATTRIBUTE_SHARD_BONZO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BONZO;1",
+   "rarity": "EPIC",
+   "ability": "Catacombs Explorer",
+   "alignment": "Combat",
+   "family": "Demon",
+   "shardId": "E51"
   },
   {
    "name": "BOREAL_OWL",
    "displayName": "Boreal Owl",
-   "canonicalId": "ATTRIBUTE_SHARD_BOREAL_OWL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BOREAL_OWL;1",
+   "rarity": "COMMON",
+   "ability": "Owl Friend",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "C34"
   },
   {
    "name": "BRAMBLE",
    "displayName": "Bramble",
-   "canonicalId": "ATTRIBUTE_SHARD_BRAMBLE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BRAMBLE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Wood Elemental",
+   "alignment": "Forest",
+   "family": "Elemental",
+   "shardId": "U1"
   },
   {
    "name": "BRINELING",
    "displayName": "Brineling",
-   "canonicalId": "ATTRIBUTE_SHARD_BRINELING;1"
-  },
-  {
-   "name": "BRUISER",
-   "displayName": "Bruiser",
-   "canonicalId": "ATTRIBUTE_SHARD_BRUISER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BRINELING;1",
+   "rarity": "COMMON",
+   "ability": "Arcane Resistance",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "C47"
   },
   {
    "name": "BULLFROG",
    "displayName": "Bullfrog",
-   "canonicalId": "ATTRIBUTE_SHARD_BULLFROG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BULLFROG;1",
+   "rarity": "RARE",
+   "ability": "Berry Enjoyer",
+   "alignment": "Water",
+   "family": "Frog, Amphibian",
+   "shardId": "R47"
   },
   {
    "name": "BUNBUN",
    "displayName": "Bunbun",
-   "canonicalId": "ATTRIBUTE_SHARD_BUNBUN;1"
-  },
-  {
-   "name": "BURNINGSOUL",
-   "displayName": "Burningsoul",
-   "canonicalId": "ATTRIBUTE_SHARD_BURNINGSOUL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_BUNBUN;1",
+   "rarity": "COMMON",
+   "ability": "Chocolate Speed",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "C61"
   },
   {
    "name": "CAIMAN",
    "displayName": "Caiman",
-   "canonicalId": "ATTRIBUTE_SHARD_CAIMAN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CAIMAN;1",
+   "rarity": "EPIC",
+   "ability": "Echo of Ruler",
+   "alignment": "Combat",
+   "family": "Reptile, Croco",
+   "shardId": "E30"
   },
   {
    "name": "CARROT_KING",
    "displayName": "Carrot King",
-   "canonicalId": "ATTRIBUTE_SHARD_CARROT_KING;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CARROT_KING;1",
+   "rarity": "RARE",
+   "ability": "Rabbit Crew",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "R38"
   },
   {
    "name": "CASCADE",
    "displayName": "Cascade",
-   "canonicalId": "ATTRIBUTE_SHARD_CASCADE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CASCADE;1",
+   "rarity": "RARE",
+   "ability": "Torrent Elemental",
+   "alignment": "Water",
+   "family": "Elemental",
+   "shardId": "R2"
   },
   {
    "name": "CAVERNFISH",
    "displayName": "Cavernfish",
-   "canonicalId": "ATTRIBUTE_SHARD_CAVERNFISH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CAVERNFISH;1",
+   "rarity": "COMMON",
+   "ability": "Cave Fishing",
+   "alignment": "Water",
+   "family": "Tropical Fish, Cave Dweller",
+   "shardId": "C41"
   },
   {
    "name": "CAVERNSHADE",
    "displayName": "Cavernshade",
-   "canonicalId": "ATTRIBUTE_SHARD_CAVERNSHADE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CAVERNSHADE;1",
+   "rarity": "EPIC",
+   "ability": "Cavern Wisdom",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "E36"
   },
   {
    "name": "CHAMELEON",
    "displayName": "Chameleon",
-   "canonicalId": "ATTRIBUTE_SHARD_CHAMELEON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CHAMELEON;1",
+   "rarity": "LEGENDARY",
+   "ability": "Reptiloid",
+   "alignment": "Forest",
+   "family": "Reptile",
+   "shardId": "L4"
   },
   {
    "name": "CHEEKY_TIKI",
    "displayName": "Cheeky Tiki",
-   "canonicalId": "ATTRIBUTE_SHARD_CHEEKY_TIKI;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CHEEKY_TIKI;1",
+   "rarity": "UNCOMMON",
+   "ability": "Bayou Treasure",
+   "alignment": "Combat",
+   "family": "Creation",
+   "shardId": "U69"
   },
   {
    "name": "CHILL",
    "displayName": "Chill",
-   "canonicalId": "ATTRIBUTE_SHARD_CHILL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CHILL;1",
+   "rarity": "COMMON",
+   "ability": "Skeletal Ruler",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "C12"
   },
   {
    "name": "CHOCOBUN",
    "displayName": "Chocobun",
-   "canonicalId": "ATTRIBUTE_SHARD_CHOCOBUN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CHOCOBUN;1",
+   "rarity": "COMMON",
+   "ability": "Rabbit Youth",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "C48"
   },
   {
    "name": "CHUCKWALLA",
    "displayName": "Chuckwalla",
-   "canonicalId": "ATTRIBUTE_SHARD_CHUCKWALLA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CHUCKWALLA;1",
+   "rarity": "RARE",
+   "ability": "Subterranean Fortune",
+   "alignment": "Combat",
+   "family": "Reptile, Lizard",
+   "shardId": "R75"
   },
   {
    "name": "CINDER_BAT",
-   "displayName": "Cinder Bat",
-   "canonicalId": "ATTRIBUTE_SHARD_CINDER_BAT;1"
+   "displayName": "Cinderbat",
+   "canonicalId": "ATTRIBUTE_SHARD_CINDER_BAT;1",
+   "rarity": "LEGENDARY",
+   "ability": "Magic Find",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "L28"
   },
   {
    "name": "COCOALEECH",
    "displayName": "Cocoaleech",
-   "canonicalId": "ATTRIBUTE_SHARD_COCOALEECH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_COCOALEECH;1",
+   "rarity": "LEGENDARY",
+   "ability": "Groovy Radar",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "L46"
   },
   {
    "name": "COD",
    "displayName": "Cod",
-   "canonicalId": "ATTRIBUTE_SHARD_COD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_COD;1",
+   "rarity": "COMMON",
+   "ability": "Cheapstake",
+   "alignment": "Water",
+   "family": "Tropical Fish",
+   "shardId": "C5"
   },
   {
    "name": "CONDOR",
    "displayName": "Condor",
-   "canonicalId": "ATTRIBUTE_SHARD_CONDOR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CONDOR;1",
+   "rarity": "LEGENDARY",
+   "ability": "Pet Wisdom",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "L31"
   },
   {
    "name": "CORALOT",
    "displayName": "Coralot",
-   "canonicalId": "ATTRIBUTE_SHARD_CORALOT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CORALOT;1",
+   "rarity": "COMMON",
+   "ability": "Bucket Lover",
+   "alignment": "Water",
+   "family": "Axolotl, Amphibian",
+   "shardId": "C23"
   },
   {
    "name": "CRETAN_BULL",
    "displayName": "Cretan Bull",
-   "canonicalId": "ATTRIBUTE_SHARD_CRETAN_BULL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CRETAN_BULL;1",
+   "rarity": "COMMON",
+   "ability": "Mythological Resistance",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "C39"
   },
   {
    "name": "CRICKET",
    "displayName": "Cricket",
-   "canonicalId": "ATTRIBUTE_SHARD_CRICKET;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CRICKET;1",
+   "rarity": "UNCOMMON",
+   "ability": "Pest Fortune",
+   "alignment": "Forest",
+   "family": "Bug, Trash Lover",
+   "shardId": "U19"
   },
   {
    "name": "CROCODILE",
    "displayName": "Crocodile",
-   "canonicalId": "ATTRIBUTE_SHARD_CROCODILE;1"
-  },
-  {
-   "name": "CROPEETLE",
-   "displayName": "Cropeetle",
-   "canonicalId": "ATTRIBUTE_SHARD_CROPEETLE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CROCODILE;1",
+   "rarity": "RARE",
+   "ability": "Pure Reptile",
+   "alignment": "Combat",
+   "family": "Reptile, Croco",
+   "shardId": "R45"
   },
   {
    "name": "CROW",
    "displayName": "Crow",
-   "canonicalId": "ATTRIBUTE_SHARD_CROW;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CROW;1",
+   "rarity": "COMMON",
+   "ability": "Fig Sharpening",
+   "alignment": "Forest",
+   "family": "Bird, Trash Lover",
+   "shardId": "C19"
   },
   {
    "name": "CRYO",
    "displayName": "Cryo",
-   "canonicalId": "ATTRIBUTE_SHARD_CRYO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CRYO;1",
+   "rarity": "EPIC",
+   "ability": "Frost Elemental",
+   "alignment": "Water",
+   "family": "Elemental",
+   "shardId": "E2"
   },
   {
    "name": "CUBOA",
    "displayName": "Cuboa",
-   "canonicalId": "ATTRIBUTE_SHARD_CUBOA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_CUBOA;1",
+   "rarity": "UNCOMMON",
+   "ability": "Echo of Boxes",
+   "alignment": "Combat",
+   "family": "Reptile, Serpent",
+   "shardId": "U9"
   },
   {
    "name": "DAEMON",
    "displayName": "Daemon",
-   "canonicalId": "ATTRIBUTE_SHARD_DAEMON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DAEMON;1",
+   "rarity": "LEGENDARY",
+   "ability": "Pity",
+   "alignment": "Combat",
+   "family": "Demon",
+   "shardId": "L18"
   },
   {
    "name": "DIVE_GHAST",
    "displayName": "Dive Ghast",
-   "canonicalId": "ATTRIBUTE_SHARD_DIVE_GHAST;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DIVE_GHAST;1",
+   "rarity": "EPIC",
+   "ability": "Ghastly Distraction",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "E43"
   },
   {
    "name": "DODO",
    "displayName": "Dodo",
-   "canonicalId": "ATTRIBUTE_SHARD_DODO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DODO;1",
+   "rarity": "LEGENDARY",
+   "ability": "Tracking",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "L34"
   },
   {
    "name": "DOOMSPIRAL",
    "displayName": "Doomspiral",
-   "canonicalId": "ATTRIBUTE_SHARD_DOOMSPIRAL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DOOMSPIRAL;1",
+   "rarity": "LEGENDARY",
+   "ability": "Echo of Tracking",
+   "alignment": "Combat",
+   "family": "Demon, Elemental",
+   "shardId": "L21"
   },
   {
    "name": "DRACONIC",
    "displayName": "Draconic",
-   "canonicalId": "ATTRIBUTE_SHARD_DRACONIC;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DRACONIC;1",
+   "rarity": "RARE",
+   "ability": "Essence of Dragons",
+   "alignment": "Combat",
+   "family": "Dragon",
+   "shardId": "R57"
   },
   {
    "name": "DRAGONFLY",
    "displayName": "Dragonfly",
-   "canonicalId": "ATTRIBUTE_SHARD_DRAGONFLY;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DRAGONFLY;1",
+   "rarity": "EPIC",
+   "ability": "Garden Wisdom",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "E37"
   },
   {
    "name": "DREADWING",
    "displayName": "Dreadwing",
-   "canonicalId": "ATTRIBUTE_SHARD_DREADWING;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DREADWING;1",
+   "rarity": "RARE",
+   "ability": "Essence of the Forest",
+   "alignment": "Forest",
+   "family": "Phantom",
+   "shardId": "R49"
   },
   {
    "name": "DRIFTLING",
    "displayName": "Driftling",
-   "canonicalId": "ATTRIBUTE_SHARD_DRIFTLING;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DRIFTLING;1",
+   "rarity": "UNCOMMON",
+   "ability": "Subterranean Ruler",
+   "alignment": "Forest",
+   "family": "Cave Dweller",
+   "shardId": "U58"
   },
   {
    "name": "DROWNED",
    "displayName": "Drowned",
-   "canonicalId": "ATTRIBUTE_SHARD_DROWNED;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DROWNED;1",
+   "rarity": "RARE",
+   "ability": "Undead Fortune",
+   "alignment": "Combat",
+   "family": "Drowned",
+   "shardId": "R18"
   },
   {
    "name": "DRYBARK",
    "displayName": "Drybark",
-   "canonicalId": "ATTRIBUTE_SHARD_DRYBARK;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DRYBARK;1",
+   "rarity": "RARE",
+   "ability": "Axe Cooldown",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "R97"
   },
   {
    "name": "DUMPSTER_DIVER",
    "displayName": "Dumpster Diver",
-   "canonicalId": "ATTRIBUTE_SHARD_DUMPSTER_DIVER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DUMPSTER_DIVER;1",
+   "rarity": "COMMON",
+   "ability": "Aquatic Resistance",
+   "alignment": "Water",
+   "family": "Trash Lover",
+   "shardId": "C8"
   },
   {
    "name": "DUNG_BEETLE",
    "displayName": "Dung Beetle",
-   "canonicalId": "ATTRIBUTE_SHARD_DUNG_BEETLE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DUNG_BEETLE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Visitor Dung",
+   "alignment": "Forest",
+   "family": "Bug, Trash Lover",
+   "shardId": "U88"
   },
   {
    "name": "DUPLICO",
    "displayName": "Duplico",
-   "canonicalId": "ATTRIBUTE_SHARD_DUPLICO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DUPLICO;1",
+   "rarity": "UNCOMMON",
+   "ability": "Arcane Ruler",
+   "alignment": "Combat",
+   "family": "Poltergeist",
+   "shardId": "U48"
   },
   {
    "name": "DUSTYBIT",
    "displayName": "Dustybit",
-   "canonicalId": "ATTRIBUTE_SHARD_DUSTYBIT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_DUSTYBIT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Combat Trap",
+   "alignment": "Water",
+   "family": "Frog",
+   "shardId": "U65"
+  },
+  {
+   "name": "TERMITE",
+   "displayName": "Earthworm",
+   "canonicalId": "ATTRIBUTE_SHARD_TERMITE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Infiltration",
+   "alignment": "Forest",
+   "family": "Trash Lover",
+   "shardId": "U40"
   },
   {
    "name": "EEL",
    "displayName": "Eel",
-   "canonicalId": "ATTRIBUTE_SHARD_EEL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_EEL;1",
+   "rarity": "RARE",
+   "ability": "Eelastic",
+   "alignment": "Water",
+   "family": "Eel, Amphibian",
+   "shardId": "R53"
   },
   {
    "name": "EMBER",
    "displayName": "Ember",
-   "canonicalId": "ATTRIBUTE_SHARD_EMBER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_EMBER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Galatea Training",
+   "alignment": "Water",
+   "family": "Tropical Fish",
+   "shardId": "U68"
   },
   {
    "name": "ENDSTONE_PROTECTOR",
-   "displayName": "Endstone Protector",
-   "canonicalId": "ATTRIBUTE_SHARD_ENDSTONE_PROTECTOR;1"
+   "displayName": "End Stone Protector",
+   "canonicalId": "ATTRIBUTE_SHARD_ENDSTONE_PROTECTOR;1",
+   "rarity": "LEGENDARY",
+   "ability": "Unlimited Fortitude",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "L9"
   },
   {
    "name": "ENT",
    "displayName": "Ent",
-   "canonicalId": "ATTRIBUTE_SHARD_ENT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ENT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Woodland Ruler",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "U29"
   },
   {
    "name": "ETHERDRAKE",
    "displayName": "Etherdrake",
-   "canonicalId": "ATTRIBUTE_SHARD_ETHERDRAKE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ETHERDRAKE;1",
+   "rarity": "LEGENDARY",
+   "ability": "Unlimited Energy",
+   "alignment": "Combat",
+   "family": "Demon, Dragon",
+   "shardId": "L39"
   },
   {
    "name": "FALCON",
    "displayName": "Falcon",
-   "canonicalId": "ATTRIBUTE_SHARD_FALCON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FALCON;1",
+   "rarity": "RARE",
+   "ability": "Battle Experience",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "R58"
   },
   {
    "name": "FENLORD",
    "displayName": "Fenlord",
-   "canonicalId": "ATTRIBUTE_SHARD_FENLORD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FENLORD;1",
+   "rarity": "EPIC",
+   "ability": "Berry Mogul",
+   "alignment": "Forest",
+   "family": "Frog, Amphibian",
+   "shardId": "E7"
+  },
+  {
+   "name": "PEST",
+   "displayName": "Field Mouse",
+   "canonicalId": "ATTRIBUTE_SHARD_PEST;1",
+   "rarity": "UNCOMMON",
+   "ability": "Pest Luck",
+   "alignment": "Forest",
+   "family": "Trash Lover, Elusive",
+   "shardId": "U10"
   },
   {
    "name": "FIRE_EEL",
    "displayName": "Fire Eel",
-   "canonicalId": "ATTRIBUTE_SHARD_FIRE_EEL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FIRE_EEL;1",
+   "rarity": "EPIC",
+   "ability": "Trophy Hunter",
+   "alignment": "Water",
+   "family": "Eel, Amphibian",
+   "shardId": "E14"
   },
   {
    "name": "FIREFLY",
    "displayName": "Firefly",
-   "canonicalId": "ATTRIBUTE_SHARD_FIREFLY;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FIREFLY;1",
+   "rarity": "EPIC",
+   "ability": "Solar Power",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "E31"
   },
   {
    "name": "FIREFOX",
    "displayName": "Firefox",
-   "canonicalId": "ATTRIBUTE_SHARD_FIREFOX;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FIREFOX;1",
+   "rarity": "COMMON",
+   "ability": "Torrhus Mastery",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "C52"
   },
   {
    "name": "FLAMING_SPIDER",
    "displayName": "Flaming Spider",
-   "canonicalId": "ATTRIBUTE_SHARD_FLAMING_SPIDER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FLAMING_SPIDER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Arthropod Ruler",
+   "alignment": "Combat",
+   "family": "Spider",
+   "shardId": "U33"
   },
   {
    "name": "FLARE",
    "displayName": "Flare",
-   "canonicalId": "ATTRIBUTE_SHARD_FLARE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FLARE;1",
+   "rarity": "EPIC",
+   "ability": "Infernal Ruler",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "E18"
   },
   {
    "name": "FLASH",
    "displayName": "Flash",
-   "canonicalId": "ATTRIBUTE_SHARD_FLASH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FLASH;1",
+   "rarity": "COMMON",
+   "ability": "Light Elemental",
+   "alignment": "Combat",
+   "family": "Elemental",
+   "shardId": "C3"
   },
   {
    "name": "FLIP_FLOPPER",
-   "displayName": "Flip Flopper",
-   "canonicalId": "ATTRIBUTE_SHARD_FLIP_FLOPPER;1"
+   "displayName": "Flipflopper",
+   "canonicalId": "ATTRIBUTE_SHARD_FLIP_FLOPPER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Golden Frog",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "U41"
   },
   {
    "name": "FLITTER",
    "displayName": "Flitter",
-   "canonicalId": "ATTRIBUTE_SHARD_FLITTER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FLITTER;1",
+   "rarity": "COMMON",
+   "ability": "Fortunate Miner",
+   "alignment": "Forest",
+   "family": "Cave Dweller",
+   "shardId": "C37"
   },
   {
    "name": "FLORA",
    "displayName": "Flora",
-   "canonicalId": "ATTRIBUTE_SHARD_FLORA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FLORA;1",
+   "rarity": "LEGENDARY",
+   "ability": "Unique Bonus",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "L52"
   },
   {
    "name": "FLUFFLING",
    "displayName": "Fluffling",
-   "canonicalId": "ATTRIBUTE_SHARD_FLUFFLING;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FLUFFLING;1",
+   "rarity": "RARE",
+   "ability": "Foraging Tracker",
+   "alignment": "Forest",
+   "family": "Panda",
+   "shardId": "R82"
   },
   {
    "name": "FLY",
    "displayName": "Fly",
-   "canonicalId": "ATTRIBUTE_SHARD_FLY;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FLY;1",
+   "rarity": "COMMON",
+   "ability": "Fortunate Farmer",
+   "alignment": "Forest",
+   "family": "Bug, Trash Lover",
+   "shardId": "C13"
   },
   {
    "name": "FOLF",
    "displayName": "Folf",
-   "canonicalId": "ATTRIBUTE_SHARD_FOLF;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FOLF;1",
+   "rarity": "RARE",
+   "ability": "Catacombs Cap",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R28"
   },
   {
    "name": "FOXTROT",
    "displayName": "Foxtrot",
-   "canonicalId": "ATTRIBUTE_SHARD_FOXTROT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FOXTROT;1",
+   "rarity": "COMMON",
+   "ability": "Foraging Speed",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "C49"
   },
   {
    "name": "FUNGLOOM",
    "displayName": "Fungloom",
-   "canonicalId": "ATTRIBUTE_SHARD_FUNGLOOM;1"
+   "canonicalId": "ATTRIBUTE_SHARD_FUNGLOOM;1",
+   "rarity": "RARE",
+   "ability": "Fungy Luck",
+   "alignment": "Forest",
+   "family": "Cave Dweller",
+   "shardId": "R52"
   },
   {
    "name": "GALAXY_FISH",
    "displayName": "Galaxy Fish",
-   "canonicalId": "ATTRIBUTE_SHARD_GALAXY_FISH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GALAXY_FISH;1",
+   "rarity": "LEGENDARY",
+   "ability": "Ultimate DNA",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "L41"
   },
   {
    "name": "GAZER",
    "displayName": "Gazer",
-   "canonicalId": "ATTRIBUTE_SHARD_GAZER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GAZER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Zealot Tracker",
+   "alignment": "Combat",
+   "family": "Demon",
+   "shardId": "U51"
   },
   {
    "name": "GECKO",
    "displayName": "Gecko",
-   "canonicalId": "ATTRIBUTE_SHARD_GECKO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GECKO;1",
+   "rarity": "RARE",
+   "ability": "Echo of Sharpening",
+   "alignment": "Forest",
+   "family": "Reptile, Scaled",
+   "shardId": "R61"
   },
   {
    "name": "GEMZIE",
    "displayName": "Gemzie",
-   "canonicalId": "ATTRIBUTE_SHARD_GEMZIE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GEMZIE;1",
+   "rarity": "EPIC",
+   "ability": "Devouring Spread",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "E45"
   },
   {
    "name": "GHOST",
    "displayName": "Ghost",
-   "canonicalId": "ATTRIBUTE_SHARD_GHOST;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GHOST;1",
+   "rarity": "EPIC",
+   "ability": "Veil",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "E33"
   },
   {
    "name": "GHOST_CRAB",
    "displayName": "Ghost Crab",
-   "canonicalId": "ATTRIBUTE_SHARD_GHOST_CRAB;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GHOST_CRAB;1",
+   "rarity": "LEGENDARY",
+   "ability": "Treasure Fisher",
+   "alignment": "Water",
+   "family": "Crustacean",
+   "shardId": "L38"
   },
   {
    "name": "GIANT_ISOPOD",
    "displayName": "Giant Isopod",
-   "canonicalId": "ATTRIBUTE_SHARD_GIANT_ISOPOD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GIANT_ISOPOD;1",
+   "rarity": "EPIC",
+   "ability": "Fisher's Fortune",
+   "alignment": "Water",
+   "family": "Crustacean, Elusive",
+   "shardId": "E47"
   },
   {
    "name": "GIANT_WATER_BUG",
    "displayName": "Giant Water Bug",
-   "canonicalId": "ATTRIBUTE_SHARD_GIANT_WATER_BUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GIANT_WATER_BUG;1",
+   "rarity": "RARE",
+   "ability": "Aquatic Fortune",
+   "alignment": "Water",
+   "family": "Bug",
+   "shardId": "R89"
   },
   {
    "name": "GIMMIEGOLD",
    "displayName": "Gimmiegold",
-   "canonicalId": "ATTRIBUTE_SHARD_GIMMIEGOLD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GIMMIEGOLD;1",
+   "rarity": "RARE",
+   "ability": "Greedy Goblin",
+   "alignment": "Water",
+   "family": "Treasure Fish",
+   "shardId": "R77"
   },
   {
    "name": "GLACITE_WALKER",
    "displayName": "Glacite Walker",
-   "canonicalId": "ATTRIBUTE_SHARD_GLACITE_WALKER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GLACITE_WALKER;1",
+   "rarity": "RARE",
+   "ability": "Essence of Ice",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R6"
   },
   {
    "name": "GOLDEN_GHOUL",
    "displayName": "Golden Ghoul",
-   "canonicalId": "ATTRIBUTE_SHARD_GOLDEN_GHOUL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GOLDEN_GHOUL;1",
+   "rarity": "COMMON",
+   "ability": "Midas Touch",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "C27"
   },
   {
    "name": "GOLDFIN",
    "displayName": "Goldfin",
-   "canonicalId": "ATTRIBUTE_SHARD_GOLDFIN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GOLDFIN;1",
+   "rarity": "UNCOMMON",
+   "ability": "Gold Bait",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "U5"
   },
   {
    "name": "GOLDOLOT",
    "displayName": "Goldolot",
-   "canonicalId": "ATTRIBUTE_SHARD_GOLDOLOT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GOLDOLOT;1",
+   "rarity": "RARE",
+   "ability": "Echo of Buckets",
+   "alignment": "Water",
+   "family": "Axolotl",
+   "shardId": "R92"
   },
   {
    "name": "GRIZZLY_BEAR",
    "displayName": "Grizzly Bear",
-   "canonicalId": "ATTRIBUTE_SHARD_GRIZZLY_BEAR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GRIZZLY_BEAR;1",
+   "rarity": "LEGENDARY",
+   "ability": "Tough Claws",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "L40"
   },
   {
    "name": "GROUNDHOG",
    "displayName": "Groundhog",
-   "canonicalId": "ATTRIBUTE_SHARD_GROUNDHOG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GROUNDHOG;1",
+   "rarity": "COMMON",
+   "ability": "Diurnal Animal",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "C55"
   },
   {
    "name": "GROVE",
    "displayName": "Grove",
-   "canonicalId": "ATTRIBUTE_SHARD_GROVE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_GROVE;1",
+   "rarity": "COMMON",
+   "ability": "Nature Elemental",
+   "alignment": "Forest",
+   "family": "Elemental",
+   "shardId": "C1"
   },
   {
    "name": "HAGGARD",
    "displayName": "Haggard",
-   "canonicalId": "ATTRIBUTE_SHARD_HAGGARD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HAGGARD;1",
+   "rarity": "COMMON",
+   "ability": "Skeletal Resistance",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "C44"
   },
   {
    "name": "HARPY",
    "displayName": "Harpy",
-   "canonicalId": "ATTRIBUTE_SHARD_HARPY;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HARPY;1",
+   "rarity": "COMMON",
+   "ability": "Tree Lurker",
+   "alignment": "Combat",
+   "family": "Bird",
+   "shardId": "C24"
   },
   {
    "name": "HAWK",
    "displayName": "Hawk",
-   "canonicalId": "ATTRIBUTE_SHARD_HAWK;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HAWK;1",
+   "rarity": "UNCOMMON",
+   "ability": "Helix Collector",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "U82"
   },
   {
    "name": "HELLWISP",
    "displayName": "Hellwisp",
-   "canonicalId": "ATTRIBUTE_SHARD_HELLWISP;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HELLWISP;1",
+   "rarity": "LEGENDARY",
+   "ability": "Matriarch Cubs",
+   "alignment": "Combat",
+   "family": "Demon",
+   "shardId": "L27"
   },
   {
    "name": "HERON",
    "displayName": "Heron",
-   "canonicalId": "ATTRIBUTE_SHARD_HERON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HERON;1",
+   "rarity": "UNCOMMON",
+   "ability": "Mangrove Sharpening",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "U16"
   },
   {
    "name": "HEWVER",
    "displayName": "Hewver",
-   "canonicalId": "ATTRIBUTE_SHARD_HEWVER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HEWVER;1",
+   "rarity": "RARE",
+   "ability": "Critter Fortune",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "R55"
   },
   {
    "name": "HIDEONBOX",
    "displayName": "Hideonbox",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONBOX;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONBOX;1",
+   "rarity": "LEGENDARY",
+   "ability": "Tuning Box",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "L25"
   },
   {
    "name": "HIDEONCAVE",
    "displayName": "Hideoncave",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONCAVE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONCAVE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Bigger Box",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "U7"
   },
   {
    "name": "HIDEONDRA",
    "displayName": "Hideondra",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONDRA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONDRA;1",
+   "rarity": "RARE",
+   "ability": "Kuudra's Box",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "R22"
   },
   {
    "name": "HIDEONFLOOR",
    "displayName": "Hideonfloor",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONFLOOR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONFLOOR;1",
+   "rarity": "RARE",
+   "ability": "Woodland Fortune",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "R76"
   },
   {
    "name": "HIDEONGEON",
    "displayName": "Hideongeon",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONGEON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONGEON;1",
+   "rarity": "RARE",
+   "ability": "Catacombs Box",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "R13"
   },
   {
    "name": "HIDEONGIFT",
    "displayName": "Hideongift",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONGIFT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONGIFT;1",
+   "rarity": "COMMON",
+   "ability": "Happy Box",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "C16"
   },
   {
    "name": "HIDEONLEAF",
    "displayName": "Hideonleaf",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONLEAF;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONLEAF;1",
+   "rarity": "COMMON",
+   "ability": "Mossy Box",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "C10"
   },
   {
    "name": "HIDEONRING",
    "displayName": "Hideonring",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONRING;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONRING;1",
+   "rarity": "RARE",
+   "ability": "Accessory Size",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "R34"
   },
   {
    "name": "HIDEONSACK",
    "displayName": "Hideonsack",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONSACK;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONSACK;1",
+   "rarity": "EPIC",
+   "ability": "Sack Size",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "E16"
   },
   {
    "name": "HIDEONSUN",
    "displayName": "Hideonsun",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONSUN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONSUN;1",
+   "rarity": "COMMON",
+   "ability": "Gold Box",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "C43"
   },
   {
    "name": "HIDEONWALL",
    "displayName": "Hideonwall",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEONWALL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEONWALL;1",
+   "rarity": "RARE",
+   "ability": "Arcane Fortune",
+   "alignment": "Forest",
+   "family": "Shulker",
+   "shardId": "R79"
   },
   {
    "name": "HIDEYHO",
    "displayName": "Hideyho",
-   "canonicalId": "ATTRIBUTE_SHARD_HIDEYHO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIDEYHO;1",
+   "rarity": "RARE",
+   "ability": "Elusive Fortune",
+   "alignment": "Forest",
+   "family": "Poltergeist",
+   "shardId": "R73"
   },
   {
    "name": "HIVETHIEF",
    "displayName": "Hivethief",
-   "canonicalId": "ATTRIBUTE_SHARD_HIVETHIEF;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HIVETHIEF;1",
+   "rarity": "RARE",
+   "ability": "Cubic Fortune",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "R64"
   },
   {
    "name": "HONEY_BADGER",
    "displayName": "Honey Badger",
-   "canonicalId": "ATTRIBUTE_SHARD_HONEY_BADGER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HONEY_BADGER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Honey Serendipity",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U57"
   },
   {
    "name": "HONEYBUG",
    "displayName": "Honeybug",
-   "canonicalId": "ATTRIBUTE_SHARD_HONEYBUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HONEYBUG;1",
+   "rarity": "UNCOMMON",
+   "ability": "Visitor Honey",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "U52"
   },
   {
    "name": "HONEYBUZZ",
    "displayName": "Honeybuzz",
-   "canonicalId": "ATTRIBUTE_SHARD_HONEYBUZZ;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HONEYBUZZ;1",
+   "rarity": "COMMON",
+   "ability": "Honey Haul",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "C64"
   },
   {
    "name": "HONEYHOG",
    "displayName": "Honeyhog",
-   "canonicalId": "ATTRIBUTE_SHARD_HONEYHOG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HONEYHOG;1",
+   "rarity": "COMMON",
+   "ability": "Honey Speed",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "C45"
   },
   {
    "name": "HONEYMITE",
    "displayName": "Honeymite",
-   "canonicalId": "ATTRIBUTE_SHARD_HONEYMITE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HONEYMITE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Mite Spawner",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U78"
   },
   {
    "name": "HOWLING_SPIRIT",
    "displayName": "Howling Spirit",
-   "canonicalId": "ATTRIBUTE_SHARD_HOWLING_SPIRIT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HOWLING_SPIRIT;1",
+   "rarity": "COMMON",
+   "ability": "Animal Resistance",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "C6"
   },
   {
    "name": "HUMMINGBIRD",
    "displayName": "Hummingbird",
-   "canonicalId": "ATTRIBUTE_SHARD_HUMMINGBIRD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_HUMMINGBIRD;1",
+   "rarity": "RARE",
+   "ability": "Chop",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "R37"
   },
   {
    "name": "IGUANA",
    "displayName": "Iguana",
-   "canonicalId": "ATTRIBUTE_SHARD_IGUANA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_IGUANA;1",
+   "rarity": "EPIC",
+   "ability": "Echo of Atomized",
+   "alignment": "Forest",
+   "family": "Reptile, Scaled",
+   "shardId": "E10"
+  },
+  {
+   "name": "BURNINGSOUL",
+   "displayName": "Inferno Demonlord",
+   "canonicalId": "ATTRIBUTE_SHARD_BURNINGSOUL;1",
+   "rarity": "EPIC",
+   "ability": "Attack Speed",
+   "alignment": "Combat",
+   "family": "Demon",
+   "shardId": "E48"
   },
   {
    "name": "INFERNO_KOI",
    "displayName": "Inferno Koi",
-   "canonicalId": "ATTRIBUTE_SHARD_INFERNO_KOI;1"
+   "canonicalId": "ATTRIBUTE_SHARD_INFERNO_KOI;1",
+   "rarity": "RARE",
+   "ability": "Crimson Serendipity",
+   "alignment": "Water",
+   "family": "Treasure Fish",
+   "shardId": "R59"
+  },
+  {
+   "name": "NIGHT_SQUID",
+   "displayName": "Inkling",
+   "canonicalId": "ATTRIBUTE_SHARD_NIGHT_SQUID;1",
+   "rarity": "COMMON",
+   "ability": "Fisherman",
+   "alignment": "Water",
+   "family": "Squid",
+   "shardId": "C32"
   },
   {
    "name": "INVISIBUG",
    "displayName": "Invisibug",
-   "canonicalId": "ATTRIBUTE_SHARD_INVISIBUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_INVISIBUG;1",
+   "rarity": "RARE",
+   "ability": "Fancy Visit",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "R10"
   },
   {
    "name": "JORMUNG",
    "displayName": "Jormung",
-   "canonicalId": "ATTRIBUTE_SHARD_JORMUNG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_JORMUNG;1",
+   "rarity": "LEGENDARY",
+   "ability": "Unlimited Power",
+   "alignment": "Combat",
+   "family": "Demon, Dragon",
+   "shardId": "L36"
   },
   {
    "name": "JOYDIVE",
    "displayName": "Joydive",
-   "canonicalId": "ATTRIBUTE_SHARD_JOYDIVE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_JOYDIVE;1",
+   "rarity": "RARE",
+   "ability": "Deep Diving",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "R50"
   },
   {
    "name": "JUNE_BUG",
    "displayName": "June Bug",
-   "canonicalId": "ATTRIBUTE_SHARD_JUNE_BUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_JUNE_BUG;1",
+   "rarity": "UNCOMMON",
+   "ability": "Ticket Discount",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "U85"
   },
   {
    "name": "KADA_KNIGHT",
    "displayName": "Kada Knight",
-   "canonicalId": "ATTRIBUTE_SHARD_KADA_KNIGHT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_KADA_KNIGHT;1",
+   "rarity": "RARE",
+   "ability": "Lifeline",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R36"
   },
   {
    "name": "KEELED_SLUG",
    "displayName": "Keeled Slug",
-   "canonicalId": "ATTRIBUTE_SHARD_KEELED_SLUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_KEELED_SLUG;1",
+   "rarity": "UNCOMMON",
+   "ability": "Bonus Pest Chance",
+   "alignment": "Forest",
+   "family": "Trash Lover",
+   "shardId": "U94"
   },
   {
    "name": "KING_COBRA",
    "displayName": "King Cobra",
-   "canonicalId": "ATTRIBUTE_SHARD_KING_COBRA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_KING_COBRA;1",
+   "rarity": "RARE",
+   "ability": "Hunter's Grasp",
+   "alignment": "Combat",
+   "family": "Reptile, Serpent",
+   "shardId": "R54"
   },
   {
    "name": "KING_MINOS",
    "displayName": "King Minos",
-   "canonicalId": "ATTRIBUTE_SHARD_KING_MINOS;1"
+   "canonicalId": "ATTRIBUTE_SHARD_KING_MINOS;1",
+   "rarity": "EPIC",
+   "ability": "King of Greed",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "E42"
   },
   {
    "name": "KIWI",
    "displayName": "Kiwi",
-   "canonicalId": "ATTRIBUTE_SHARD_KIWI;1"
+   "canonicalId": "ATTRIBUTE_SHARD_KIWI;1",
+   "rarity": "UNCOMMON",
+   "ability": "Kat's Favorite",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "U34"
   },
   {
    "name": "KOMODO_DRAGON",
    "displayName": "Komodo Dragon",
-   "canonicalId": "ATTRIBUTE_SHARD_KOMODO_DRAGON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_KOMODO_DRAGON;1",
+   "rarity": "EPIC",
+   "ability": "Echo of Essence",
+   "alignment": "Forest",
+   "family": "Reptile, Scaled",
+   "shardId": "E22"
   },
   {
    "name": "KRAKEN",
    "displayName": "Kraken",
-   "canonicalId": "ATTRIBUTE_SHARD_KRAKEN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_KRAKEN;1",
+   "rarity": "LEGENDARY",
+   "ability": "Vitality",
+   "alignment": "Combat",
+   "family": "Demon",
+   "shardId": "L15"
   },
   {
    "name": "LADYBUG",
    "displayName": "Ladybug",
-   "canonicalId": "ATTRIBUTE_SHARD_LADYBUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LADYBUG;1",
+   "rarity": "RARE",
+   "ability": "Visitor Copper",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "R43"
   },
   {
    "name": "LAPIS_CREEPER",
    "displayName": "Lapis Creeper",
-   "canonicalId": "ATTRIBUTE_SHARD_LAPIS_CREEPER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LAPIS_CREEPER;1",
+   "rarity": "LEGENDARY",
+   "ability": "Book Wisdom",
+   "alignment": "Combat",
+   "family": "Lapis",
+   "shardId": "L12"
   },
   {
    "name": "LAPIS_SKELETON",
    "displayName": "Lapis Skeleton",
-   "canonicalId": "ATTRIBUTE_SHARD_LAPIS_SKELETON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LAPIS_SKELETON;1",
+   "rarity": "RARE",
+   "ability": "Bone Font",
+   "alignment": "Combat",
+   "family": "Lapis",
+   "shardId": "R15"
   },
   {
    "name": "LAPIS_ZOMBIE",
    "displayName": "Lapis Zombie",
-   "canonicalId": "ATTRIBUTE_SHARD_LAPIS_ZOMBIE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LAPIS_ZOMBIE;1",
+   "rarity": "COMMON",
+   "ability": "Experience",
+   "alignment": "Combat",
+   "family": "Lapis",
+   "shardId": "C9"
   },
   {
    "name": "LAVA_FLAME",
    "displayName": "Lava Flame",
-   "canonicalId": "ATTRIBUTE_SHARD_LAVA_FLAME;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LAVA_FLAME;1",
+   "rarity": "RARE",
+   "ability": "Blazing Fortune",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "R56"
   },
   {
    "name": "LAVA_LEECH",
    "displayName": "Lava Leech",
-   "canonicalId": "ATTRIBUTE_SHARD_LAVA_LEECH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LAVA_LEECH;1",
+   "rarity": "RARE",
+   "ability": "Essence of Crimson",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "R26"
   },
   {
    "name": "LEATHERBACK",
    "displayName": "Leatherback",
-   "canonicalId": "ATTRIBUTE_SHARD_LEATHERBACK;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LEATHERBACK;1",
+   "rarity": "EPIC",
+   "ability": "Hunt Wisdom",
+   "alignment": "Water",
+   "family": "Reptile, Turtle",
+   "shardId": "E35"
   },
   {
    "name": "LEVIATHAN",
    "displayName": "Leviathan",
-   "canonicalId": "ATTRIBUTE_SHARD_LEVIATHAN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LEVIATHAN;1",
+   "rarity": "EPIC",
+   "ability": "Excellent Karma",
+   "alignment": "Water",
+   "family": "Reptile, Lizard",
+   "shardId": "E5"
   },
   {
    "name": "LITTERBUG",
    "displayName": "Litterbug",
-   "canonicalId": "ATTRIBUTE_SHARD_LITTERBUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LITTERBUG;1",
+   "rarity": "UNCOMMON",
+   "ability": "Buckle Fisher",
+   "alignment": "Forest",
+   "family": "Bug, Trash Lover",
+   "shardId": "U49"
   },
   {
    "name": "LITTLEFOOT",
    "displayName": "Littlefoot",
-   "canonicalId": "ATTRIBUTE_SHARD_LITTLEFOOT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LITTLEFOOT;1",
+   "rarity": "EPIC",
+   "ability": "Freezing Spread",
+   "alignment": "Combat",
+   "family": "Arctic",
+   "shardId": "E66"
   },
   {
    "name": "LIZARD_KING",
    "displayName": "Lizard King",
-   "canonicalId": "ATTRIBUTE_SHARD_LIZARD_KING;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LIZARD_KING;1",
+   "rarity": "RARE",
+   "ability": "Great Karma",
+   "alignment": "Water",
+   "family": "Reptile, Lizard",
+   "shardId": "R8"
+  },
+  {
+   "name": "SEA_EMPEROR",
+   "displayName": "Loch Emperor",
+   "canonicalId": "ATTRIBUTE_SHARD_SEA_EMPEROR;1",
+   "rarity": "EPIC",
+   "ability": "Sea Wisdom",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "E20"
   },
   {
    "name": "LOCUST",
    "displayName": "Locust",
-   "canonicalId": "ATTRIBUTE_SHARD_LOCUST;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LOCUST;1",
+   "rarity": "COMMON",
+   "ability": "Crop Speed",
+   "alignment": "Forest",
+   "family": "Bug, Trash Lover",
+   "shardId": "C28"
   },
   {
    "name": "LORD_JAWBUS",
    "displayName": "Lord Jawbus",
-   "canonicalId": "ATTRIBUTE_SHARD_LORD_JAWBUS;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LORD_JAWBUS;1",
+   "rarity": "LEGENDARY",
+   "ability": "Crimson Hook",
+   "alignment": "Water",
+   "family": "Creation, Elusive",
+   "shardId": "L26"
   },
   {
    "name": "LOTUM",
    "displayName": "Lotum",
-   "canonicalId": "ATTRIBUTE_SHARD_LOTUM;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LOTUM;1",
+   "rarity": "UNCOMMON",
+   "ability": "Lily Tracker",
+   "alignment": "Water",
+   "family": "Frog, Amphibian",
+   "shardId": "U23"
   },
   {
    "name": "LOTUS_FISH",
-   "displayName": "Lotus Fish",
-   "canonicalId": "ATTRIBUTE_SHARD_LOTUS_FISH;1"
+   "displayName": "Lotusfish",
+   "canonicalId": "ATTRIBUTE_SHARD_LOTUS_FISH;1",
+   "rarity": "COMMON",
+   "ability": "Lotus Trophy",
+   "alignment": "Water",
+   "family": "Tropical Fish",
+   "shardId": "C26"
   },
   {
    "name": "LUMISQUID",
    "displayName": "Lumisquid",
-   "canonicalId": "ATTRIBUTE_SHARD_LUMISQUID;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LUMISQUID;1",
+   "rarity": "RARE",
+   "ability": "Extreme Pressure",
+   "alignment": "Water",
+   "family": "Squid",
+   "shardId": "R44"
   },
   {
    "name": "LUNAR_MOTH",
    "displayName": "Lunar Moth",
-   "canonicalId": "ATTRIBUTE_SHARD_LUNAR_MOTH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_LUNAR_MOTH;1",
+   "rarity": "EPIC",
+   "ability": "Lunar Power",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "E13"
   },
   {
    "name": "MACAW",
    "displayName": "Macaw",
-   "canonicalId": "ATTRIBUTE_SHARD_MACAW;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MACAW;1",
+   "rarity": "LEGENDARY",
+   "ability": "Splendor",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "L22"
   },
   {
    "name": "MAGGOT",
    "displayName": "Maggot",
-   "canonicalId": "ATTRIBUTE_SHARD_MAGGOT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MAGGOT;1",
+   "rarity": "RARE",
+   "ability": "Boot Fisher",
+   "alignment": "Water",
+   "family": "Bug, Trash Lover",
+   "shardId": "R65"
   },
   {
    "name": "MAGMA_SLUG",
    "displayName": "Magma Slug",
-   "canonicalId": "ATTRIBUTE_SHARD_MAGMA_SLUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MAGMA_SLUG;1",
+   "rarity": "UNCOMMON",
+   "ability": "Infection",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "U32"
   },
   {
    "name": "MANTIS_SHRIMP",
    "displayName": "Mantis Shrimp",
-   "canonicalId": "ATTRIBUTE_SHARD_MANTIS_SHRIMP;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MANTIS_SHRIMP;1",
+   "rarity": "RARE",
+   "ability": "Great Treasure",
+   "alignment": "Water",
+   "family": "Crustacean",
+   "shardId": "R74"
   },
   {
    "name": "MATCHO",
    "displayName": "Matcho",
-   "canonicalId": "ATTRIBUTE_SHARD_MATCHO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MATCHO;1",
+   "rarity": "RARE",
+   "ability": "Ignition",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R42"
   },
   {
    "name": "MEGALITH",
    "displayName": "Megalith",
-   "canonicalId": "ATTRIBUTE_SHARD_MEGALITH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MEGALITH;1",
+   "rarity": "LEGENDARY",
+   "ability": "Hunter's Karma",
+   "alignment": "Water",
+   "family": "Reptile, Turtle",
+   "shardId": "L29"
   },
   {
    "name": "MIMIC",
    "displayName": "Mimic",
-   "canonicalId": "ATTRIBUTE_SHARD_MIMIC;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MIMIC;1",
+   "rarity": "EPIC",
+   "ability": "Faker",
+   "alignment": "Combat",
+   "family": "Elusive, Poltergeist",
+   "shardId": "E24"
   },
   {
    "name": "MINER_ZOMBIE",
    "displayName": "Miner Zombie",
-   "canonicalId": "ATTRIBUTE_SHARD_MINER_ZOMBIE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MINER_ZOMBIE;1",
+   "rarity": "COMMON",
+   "ability": "Rotten Pickaxe",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "C36"
   },
   {
    "name": "MINOS_HUNTER",
    "displayName": "Minos Hunter",
-   "canonicalId": "ATTRIBUTE_SHARD_MINOS_HUNTER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MINOS_HUNTER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Mythological Ruler",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U60"
   },
   {
    "name": "MINOTAUR",
    "displayName": "Minotaur",
-   "canonicalId": "ATTRIBUTE_SHARD_MINOTAUR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MINOTAUR;1",
+   "rarity": "RARE",
+   "ability": "Mythological Fortune",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R63"
   },
   {
    "name": "MIST",
    "displayName": "Mist",
-   "canonicalId": "ATTRIBUTE_SHARD_MIST;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MIST;1",
+   "rarity": "COMMON",
+   "ability": "Fog Elemental",
+   "alignment": "Water",
+   "family": "Elemental",
+   "shardId": "C2"
   },
   {
    "name": "MITE",
    "displayName": "Mite",
-   "canonicalId": "ATTRIBUTE_SHARD_MITE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MITE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Filter Upgrade",
+   "alignment": "Forest",
+   "family": "Trash Lover",
+   "shardId": "U97"
   },
   {
    "name": "MOCHIBEAR",
    "displayName": "Mochibear",
-   "canonicalId": "ATTRIBUTE_SHARD_MOCHIBEAR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MOCHIBEAR;1",
+   "rarity": "UNCOMMON",
+   "ability": "Strong Legs",
+   "alignment": "Forest",
+   "family": "Panda",
+   "shardId": "U31"
   },
   {
    "name": "MOLTENFISH",
    "displayName": "Moltenfish",
-   "canonicalId": "ATTRIBUTE_SHARD_MOLTENFISH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MOLTENFISH;1",
+   "rarity": "LEGENDARY",
+   "ability": "Star Bait",
+   "alignment": "Water",
+   "family": "Demon",
+   "shardId": "L20"
   },
   {
    "name": "MOLTHORN",
    "displayName": "Molthorn",
-   "canonicalId": "ATTRIBUTE_SHARD_MOLTHORN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MOLTHORN;1",
+   "rarity": "LEGENDARY",
+   "ability": "Almighty Echo",
+   "alignment": "Combat",
+   "family": "Demon, Dragon",
+   "shardId": "L42"
   },
   {
    "name": "MORAY_EEL",
    "displayName": "Moray Eel",
-   "canonicalId": "ATTRIBUTE_SHARD_MORAY_EEL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MORAY_EEL;1",
+   "rarity": "EPIC",
+   "ability": "Lucky Rod",
+   "alignment": "Water",
+   "family": "Eel, Amphibian",
+   "shardId": "E11"
   },
   {
    "name": "MOSQUITO",
    "displayName": "Mosquito",
-   "canonicalId": "ATTRIBUTE_SHARD_MOSQUITO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MOSQUITO;1",
+   "rarity": "UNCOMMON",
+   "ability": "Enchanted Farmer",
+   "alignment": "Forest",
+   "family": "Bug, Trash Lover",
+   "shardId": "U103"
   },
   {
    "name": "MOSSYBIT",
    "displayName": "Mossybit",
-   "canonicalId": "ATTRIBUTE_SHARD_MOSSYBIT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MOSSYBIT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Forest Trap",
+   "alignment": "Water",
+   "family": "Frog, Amphibian",
+   "shardId": "U11"
   },
   {
    "name": "MOTH",
    "displayName": "Moth",
-   "canonicalId": "ATTRIBUTE_SHARD_MOTH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MOTH;1",
+   "rarity": "UNCOMMON",
+   "ability": "Pest Cooldown",
+   "alignment": "Forest",
+   "family": "Bug, Trash Lover",
+   "shardId": "U100"
   },
   {
    "name": "MOUNTAIN_GOAT",
    "displayName": "Mountain Goat",
-   "canonicalId": "ATTRIBUTE_SHARD_MOUNTAIN_GOAT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MOUNTAIN_GOAT;1",
+   "rarity": "EPIC",
+   "ability": "Social Wisdom",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "E58"
   },
   {
    "name": "MUDWORM",
    "displayName": "Mudworm",
-   "canonicalId": "ATTRIBUTE_SHARD_MUDWORM;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MUDWORM;1",
+   "rarity": "COMMON",
+   "ability": "Visitor Speed",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "C25"
   },
   {
    "name": "MURDERWING",
    "displayName": "Murderwing",
-   "canonicalId": "ATTRIBUTE_SHARD_MURDERWING;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MURDERWING;1",
+   "rarity": "EPIC",
+   "ability": "Sky High",
+   "alignment": "Forest",
+   "family": "Phantom",
+   "shardId": "E19"
   },
   {
    "name": "MURKBAT",
    "displayName": "Murkbat",
-   "canonicalId": "ATTRIBUTE_SHARD_MURKBAT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_MURKBAT;1",
+   "rarity": "RARE",
+   "ability": "Rekindle",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "R91"
   },
   {
    "name": "NAGA",
    "displayName": "Naga",
-   "canonicalId": "ATTRIBUTE_SHARD_NAGA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_NAGA;1",
+   "rarity": "LEGENDARY",
+   "ability": "Charmed",
+   "alignment": "Water",
+   "family": "Eel, Amphibian",
+   "shardId": "L11"
   },
   {
    "name": "NESSIE",
    "displayName": "Nessie",
-   "canonicalId": "ATTRIBUTE_SHARD_NESSIE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_NESSIE;1",
+   "rarity": "LEGENDARY",
+   "ability": "Loch Hook",
+   "alignment": "Water",
+   "family": "Reptile",
+   "shardId": "L5"
   },
   {
    "name": "NEWT",
    "displayName": "Newt",
-   "canonicalId": "ATTRIBUTE_SHARD_NEWT;1"
-  },
-  {
-   "name": "NIGHT_SQUID",
-   "displayName": "Night Squid",
-   "canonicalId": "ATTRIBUTE_SHARD_NIGHT_SQUID;1"
+   "canonicalId": "ATTRIBUTE_SHARD_NEWT;1",
+   "rarity": "COMMON",
+   "ability": "Decent Karma",
+   "alignment": "Water",
+   "family": "Reptile, Lizard",
+   "shardId": "C35"
   },
   {
    "name": "NILBOG",
    "displayName": "Nilbog",
-   "canonicalId": "ATTRIBUTE_SHARD_NILBOG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_NILBOG;1",
+   "rarity": "EPIC",
+   "ability": "Royal Riches",
+   "alignment": "Combat",
+   "family": "Poltergeist, Cave Dweller",
+   "shardId": "E63"
   },
   {
    "name": "NOZZLENOSE",
    "displayName": "Nozzlenose",
-   "canonicalId": "ATTRIBUTE_SHARD_NOZZLENOSE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_NOZZLENOSE;1",
+   "rarity": "RARE",
+   "ability": "Underwater Tracker",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "R80"
   },
   {
    "name": "OBSIDIAN_DEFENDER",
    "displayName": "Obsidian Defender",
-   "canonicalId": "ATTRIBUTE_SHARD_OBSIDIAN_DEFENDER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_OBSIDIAN_DEFENDER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Speed",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U18"
   },
   {
    "name": "OSEDAX",
    "displayName": "Osedax",
-   "canonicalId": "ATTRIBUTE_SHARD_OSEDAX;1"
+   "canonicalId": "ATTRIBUTE_SHARD_OSEDAX;1",
+   "rarity": "UNCOMMON",
+   "ability": "Flexible Fisher",
+   "alignment": "Water",
+   "family": "Elusive",
+   "shardId": "U47"
   },
   {
    "name": "PACKRAT_SKULL",
-   "displayName": "Packrat Skull",
-   "canonicalId": "ATTRIBUTE_SHARD_PACKRAT_SKULL;1"
+   "displayName": "Packrat",
+   "canonicalId": "ATTRIBUTE_SHARD_PACKRAT_SKULL;1",
+   "rarity": "UNCOMMON",
+   "ability": "Fiesta Fortune",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "U73"
   },
   {
    "name": "PANDARAI",
    "displayName": "Pandarai",
-   "canonicalId": "ATTRIBUTE_SHARD_PANDARAI;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PANDARAI;1",
+   "rarity": "EPIC",
+   "ability": "Foraging Wisdom",
+   "alignment": "Forest",
+   "family": "Panda",
+   "shardId": "E4"
   },
   {
    "name": "PANGOLIN",
    "displayName": "Pangolin",
-   "canonicalId": "ATTRIBUTE_SHARD_PANGOLIN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PANGOLIN;1",
+   "rarity": "RARE",
+   "ability": "Atomized Whispers",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "R88"
   },
   {
    "name": "PARAGON",
    "displayName": "Paragon",
-   "canonicalId": "ATTRIBUTE_SHARD_PARAGON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PARAGON;1",
+   "rarity": "LEGENDARY",
+   "ability": "Slayer Discount",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "L54"
   },
   {
    "name": "PARAKEET",
    "displayName": "Parakeet",
-   "canonicalId": "ATTRIBUTE_SHARD_PARAKEET;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PARAKEET;1",
+   "rarity": "RARE",
+   "ability": "Flying Fortune",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "R67"
   },
   {
    "name": "PARCHED",
    "displayName": "Parched",
-   "canonicalId": "ATTRIBUTE_SHARD_PARCHED;1"
-  },
-  {
-   "name": "PEST",
-   "displayName": "Pest",
-   "canonicalId": "ATTRIBUTE_SHARD_PEST;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PARCHED;1",
+   "rarity": "UNCOMMON",
+   "ability": "Visitor Compost",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U63"
   },
   {
    "name": "PHANFLARE",
    "displayName": "Phanflare",
-   "canonicalId": "ATTRIBUTE_SHARD_PHANFLARE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PHANFLARE;1",
+   "rarity": "COMMON",
+   "ability": "Moonglade Mastery",
+   "alignment": "Forest",
+   "family": "Phantom",
+   "shardId": "C7"
   },
   {
    "name": "PHANPYRE",
    "displayName": "Phanpyre",
-   "canonicalId": "ATTRIBUTE_SHARD_PHANPYRE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PHANPYRE;1",
+   "rarity": "COMMON",
+   "ability": "Nocturnal Animal",
+   "alignment": "Forest",
+   "family": "Phantom",
+   "shardId": "C4"
   },
   {
    "name": "PIRANHA",
    "displayName": "Piranha",
-   "canonicalId": "ATTRIBUTE_SHARD_PIRANHA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PIRANHA;1",
+   "rarity": "RARE",
+   "ability": "Moonglade Serendipity",
+   "alignment": "Water",
+   "family": "Treasure Fish",
+   "shardId": "R11"
   },
   {
    "name": "POLARIS",
    "displayName": "Polaris",
-   "canonicalId": "ATTRIBUTE_SHARD_POLARIS;1"
+   "canonicalId": "ATTRIBUTE_SHARD_POLARIS;1",
+   "rarity": "UNCOMMON",
+   "ability": "Frozen Ruler",
+   "alignment": "Combat",
+   "family": "Arctic",
+   "shardId": "U42"
   },
   {
    "name": "POLLENDART",
    "displayName": "Pollendart",
-   "canonicalId": "ATTRIBUTE_SHARD_POLLENDART;1"
+   "canonicalId": "ATTRIBUTE_SHARD_POLLENDART;1",
+   "rarity": "COMMON",
+   "ability": "Honey Luck",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "C67"
   },
   {
    "name": "POWER_DRAGON",
    "displayName": "Power Dragon",
-   "canonicalId": "ATTRIBUTE_SHARD_POWER_DRAGON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_POWER_DRAGON;1",
+   "rarity": "LEGENDARY",
+   "ability": "Elite",
+   "alignment": "Combat",
+   "family": "Dragon",
+   "shardId": "L30"
   },
   {
    "name": "PRAYING_MANTIS",
    "displayName": "Praying Mantis",
-   "canonicalId": "ATTRIBUTE_SHARD_PRAYING_MANTIS;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PRAYING_MANTIS;1",
+   "rarity": "UNCOMMON",
+   "ability": "Pest Ruler",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "U22"
   },
   {
    "name": "PRIMORDIAL",
    "displayName": "Primordial",
-   "canonicalId": "ATTRIBUTE_SHARD_PRIMORDIAL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PRIMORDIAL;1",
+   "rarity": "LEGENDARY",
+   "ability": "Cocoon Chance",
+   "alignment": "Combat",
+   "family": "Spider",
+   "shardId": "L45"
   },
   {
    "name": "PRINCE",
    "displayName": "Prince",
-   "canonicalId": "ATTRIBUTE_SHARD_PRINCE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PRINCE;1",
+   "rarity": "EPIC",
+   "ability": "Reborn",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "E21"
   },
   {
    "name": "PUCK",
    "displayName": "Puck",
-   "canonicalId": "ATTRIBUTE_SHARD_PUCK;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PUCK;1",
+   "rarity": "RARE",
+   "ability": "Forest Serendipity",
+   "alignment": "Forest",
+   "family": "Poltergeist",
+   "shardId": "R85"
   },
   {
    "name": "PYTHON",
    "displayName": "Python",
-   "canonicalId": "ATTRIBUTE_SHARD_PYTHON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_PYTHON;1",
+   "rarity": "RARE",
+   "ability": "Hunter's Pressure",
+   "alignment": "Combat",
+   "family": "Reptile, Serpent",
+   "shardId": "R9"
   },
   {
    "name": "QUAKE",
    "displayName": "Quake",
-   "canonicalId": "ATTRIBUTE_SHARD_QUAKE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_QUAKE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Stone Elemental",
+   "alignment": "Combat",
+   "family": "Elemental",
+   "shardId": "U3"
   },
   {
    "name": "QUARTZFANG",
    "displayName": "Quartzfang",
-   "canonicalId": "ATTRIBUTE_SHARD_QUARTZFANG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_QUARTZFANG;1",
+   "rarity": "RARE",
+   "ability": "Quartz Speed",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "R33"
   },
   {
    "name": "QUEEN_ANT",
    "displayName": "Queen Ant",
-   "canonicalId": "ATTRIBUTE_SHARD_QUEEN_ANT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_QUEEN_ANT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Elusive Ruler",
+   "alignment": "Forest",
+   "family": "Bug, Elusive",
+   "shardId": "U79"
   },
   {
    "name": "QUEEN_BEE",
    "displayName": "Queen Bee",
-   "canonicalId": "ATTRIBUTE_SHARD_QUEEN_BEE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_QUEEN_BEE;1",
+   "rarity": "EPIC",
+   "ability": "Honey Refill",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "E49"
   },
   {
    "name": "QUEEN_SNAKE",
    "displayName": "Queen Snake",
-   "canonicalId": "ATTRIBUTE_SHARD_QUEEN_SNAKE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_QUEEN_SNAKE;1",
+   "rarity": "LEGENDARY",
+   "ability": "Queenly Echo",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "L35"
   },
   {
    "name": "RABBIT_CAT",
    "displayName": "Rabbit Cat",
-   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_CAT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_CAT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Legendary Rabbit Luck",
+   "alignment": "Forest",
+   "family": "Crime",
+   "shardId": "U106"
   },
   {
    "name": "RABBIT_GODFATHER",
    "displayName": "Rabbit Godfather",
-   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_GODFATHER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_GODFATHER;1",
+   "rarity": "LEGENDARY",
+   "ability": "Egg Finder",
+   "alignment": "Forest",
+   "family": "Crime",
+   "shardId": "L10"
   },
   {
    "name": "RABBIT_GODMOTHER",
    "displayName": "Rabbit Godmother",
-   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_GODMOTHER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_GODMOTHER;1",
+   "rarity": "EPIC",
+   "ability": "Divine Rabbit Luck",
+   "alignment": "Forest",
+   "family": "Crime",
+   "shardId": "E46"
   },
   {
    "name": "RABBIT_MAFIOSO",
    "displayName": "Rabbit Mafioso",
-   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_MAFIOSO;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_MAFIOSO;1",
+   "rarity": "COMMON",
+   "ability": "Hitman Cooldown",
+   "alignment": "Forest",
+   "family": "Crime",
+   "shardId": "C22"
   },
   {
    "name": "RABBIT_NEIGHBOR",
    "displayName": "Rabbit Neighbor",
-   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_NEIGHBOR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RABBIT_NEIGHBOR;1",
+   "rarity": "RARE",
+   "ability": "Mythic Rabbit Luck",
+   "alignment": "Forest",
+   "family": "Crime",
+   "shardId": "R94"
   },
   {
    "name": "RAIN_SLIME",
    "displayName": "Rain Slime",
-   "canonicalId": "ATTRIBUTE_SHARD_RAIN_SLIME;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RAIN_SLIME;1",
+   "rarity": "UNCOMMON",
+   "ability": "Mana Steal",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U12"
   },
   {
    "name": "RANA",
    "displayName": "Rana",
-   "canonicalId": "ATTRIBUTE_SHARD_RANA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RANA;1",
+   "rarity": "UNCOMMON",
+   "ability": "Battle Frog",
+   "alignment": "Combat",
+   "family": "Frog, Amphibian",
+   "shardId": "U39"
   },
   {
    "name": "RAT",
    "displayName": "Rat",
-   "canonicalId": "ATTRIBUTE_SHARD_RAT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RAT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Sprayonator Serendipity",
+   "alignment": "Forest",
+   "family": "Trash Lover",
+   "shardId": "U91"
   },
   {
    "name": "RED_PANDA",
    "displayName": "Red Panda",
-   "canonicalId": "ATTRIBUTE_SHARD_RED_PANDA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_RED_PANDA;1",
+   "rarity": "UNCOMMON",
+   "ability": "Visitor Plant",
+   "alignment": "Forest",
+   "family": "Panda, Elusive",
+   "shardId": "U70"
   },
   {
    "name": "REVENANT",
    "displayName": "Revenant",
-   "canonicalId": "ATTRIBUTE_SHARD_REVENANT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_REVENANT;1",
+   "rarity": "RARE",
+   "ability": "Essence of Unliving",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R27"
   },
   {
    "name": "ROCKMITE",
    "displayName": "Rockmite",
-   "canonicalId": "ATTRIBUTE_SHARD_ROCKMITE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ROCKMITE;1",
+   "rarity": "RARE",
+   "ability": "Cavernous Tracker",
+   "alignment": "Combat",
+   "family": "Bug, Cave Dweller",
+   "shardId": "R69"
   },
   {
    "name": "SALAMANDER",
    "displayName": "Salamander",
-   "canonicalId": "ATTRIBUTE_SHARD_SALAMANDER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SALAMANDER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Good Karma",
+   "alignment": "Water",
+   "family": "Reptile, Lizard",
+   "shardId": "U8"
   },
   {
    "name": "SALMON",
    "displayName": "Salmon",
-   "canonicalId": "ATTRIBUTE_SHARD_SALMON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SALMON;1",
+   "rarity": "UNCOMMON",
+   "ability": "Lost and Found",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "U20"
   },
   {
    "name": "SCARF",
    "displayName": "Scarf",
-   "canonicalId": "ATTRIBUTE_SHARD_SCARF;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SCARF;1",
+   "rarity": "EPIC",
+   "ability": "Catacombs Graduate",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "E54"
   },
   {
    "name": "SCATHA",
    "displayName": "Scatha",
-   "canonicalId": "ATTRIBUTE_SHARD_SCATHA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SCATHA;1",
+   "rarity": "EPIC",
+   "ability": "Glossy Fortune",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "E60"
   },
   {
    "name": "SCRAPPY",
    "displayName": "Scrappy",
-   "canonicalId": "ATTRIBUTE_SHARD_SCRAPPY;1"
-  },
-  {
-   "name": "SEA_ARCHER",
-   "displayName": "Sea Archer",
-   "canonicalId": "ATTRIBUTE_SHARD_SEA_ARCHER;1"
-  },
-  {
-   "name": "SEA_EMPEROR",
-   "displayName": "Sea Emperor",
-   "canonicalId": "ATTRIBUTE_SHARD_SEA_EMPEROR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SCRAPPY;1",
+   "rarity": "RARE",
+   "ability": "Scrap Chance",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "R72"
   },
   {
    "name": "SEA_SERPENT",
    "displayName": "Sea Serpent",
-   "canonicalId": "ATTRIBUTE_SHARD_SEA_SERPENT;1"
-  },
-  {
-   "name": "SEA_SHINE",
-   "displayName": "Sea Shine",
-   "canonicalId": "ATTRIBUTE_SHARD_SEA_SHINE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SEA_SERPENT;1",
+   "rarity": "EPIC",
+   "ability": "Echo of Hunter",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "E32"
   },
   {
    "name": "SEA_WITCH",
    "displayName": "Sea Witch",
-   "canonicalId": "ATTRIBUTE_SHARD_SEA_WITCH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SEA_WITCH;1",
+   "rarity": "UNCOMMON",
+   "ability": "Witch's Fortune",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "U17"
   },
   {
    "name": "SEAGULL",
    "displayName": "Seagull",
-   "canonicalId": "ATTRIBUTE_SHARD_SEAGULL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SEAGULL;1",
+   "rarity": "UNCOMMON",
+   "ability": "Mangrove Collector",
+   "alignment": "Forest",
+   "family": "Bird, Trash Lover",
+   "shardId": "U28"
+  },
+  {
+   "name": "SEA_SHINE",
+   "displayName": "Seashine",
+   "canonicalId": "ATTRIBUTE_SHARD_SEA_SHINE;1",
+   "rarity": "RARE",
+   "ability": "Diamond Frog",
+   "alignment": "Water",
+   "family": "Squid",
+   "shardId": "R32"
   },
   {
    "name": "SEER",
    "displayName": "Seer",
-   "canonicalId": "ATTRIBUTE_SHARD_SEER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SEER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Dragon Shortbow Improvement",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U15"
   },
   {
    "name": "SEPIALOT",
    "displayName": "Sepialot",
-   "canonicalId": "ATTRIBUTE_SHARD_SEPIALOT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SEPIALOT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Bucket Greed",
+   "alignment": "Water",
+   "family": "Axolotl",
+   "shardId": "U56"
   },
   {
    "name": "SHELLWISE",
    "displayName": "Shellwise",
-   "canonicalId": "ATTRIBUTE_SHARD_SHELLWISE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SHELLWISE;1",
+   "rarity": "EPIC",
+   "ability": "Shell",
+   "alignment": "Water",
+   "family": "Reptile, Turtle",
+   "shardId": "E26"
   },
   {
    "name": "SHINYFISH",
    "displayName": "Shinyfish",
-   "canonicalId": "ATTRIBUTE_SHARD_SHINYFISH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SHINYFISH;1",
+   "rarity": "LEGENDARY",
+   "ability": "Help From Above",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "L23"
   },
   {
    "name": "SHRIEKY_TIKI",
    "displayName": "Shrieky Tiki",
-   "canonicalId": "ATTRIBUTE_SHARD_SHRIEKY_TIKI;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SHRIEKY_TIKI;1",
+   "rarity": "UNCOMMON",
+   "ability": "Construct Ruler",
+   "alignment": "Combat",
+   "family": "Creation",
+   "shardId": "U75"
   },
   {
    "name": "SHUDDERSQUID",
    "displayName": "Shuddersquid",
-   "canonicalId": "ATTRIBUTE_SHARD_SHUDDERSQUID;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SHUDDERSQUID;1",
+   "rarity": "UNCOMMON",
+   "ability": "Yeti Tracker",
+   "alignment": "Water",
+   "family": "Squid",
+   "shardId": "U53"
   },
   {
    "name": "SHYWORM",
    "displayName": "Shyworm",
-   "canonicalId": "ATTRIBUTE_SHARD_SHYWORM;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SHYWORM;1",
+   "rarity": "COMMON",
+   "ability": "Subterranean Resistance",
+   "alignment": "Forest",
+   "family": "Cave Dweller",
+   "shardId": "C46"
   },
   {
    "name": "SILENTDEPTH",
    "displayName": "Silentdepth",
-   "canonicalId": "ATTRIBUTE_SHARD_SILENTDEPTH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SILENTDEPTH;1",
+   "rarity": "RARE",
+   "ability": "Crystal Serendipity",
+   "alignment": "Water",
+   "family": "Treasure Fish",
+   "shardId": "R29"
   },
   {
    "name": "SILKBREEZE",
    "displayName": "Silkbreeze",
-   "canonicalId": "ATTRIBUTE_SHARD_SILKBREEZE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SILKBREEZE;1",
+   "rarity": "EPIC",
+   "ability": "Forager's Fortune",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "E44"
   },
   {
    "name": "SKELETOR",
    "displayName": "Skeletor",
-   "canonicalId": "ATTRIBUTE_SHARD_SKELETOR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SKELETOR;1",
+   "rarity": "RARE",
+   "ability": "Deadeye",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R30"
   },
   {
    "name": "SNEAKY_TIKI",
    "displayName": "Sneaky Tiki",
-   "canonicalId": "ATTRIBUTE_SHARD_SNEAKY_TIKI;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SNEAKY_TIKI;1",
+   "rarity": "UNCOMMON",
+   "ability": "Tiki Tracker",
+   "alignment": "Combat",
+   "family": "Creation",
+   "shardId": "U72"
   },
   {
    "name": "SNOOZLE",
    "displayName": "Snoozle",
-   "canonicalId": "ATTRIBUTE_SHARD_SNOOZLE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SNOOZLE;1",
+   "rarity": "RARE",
+   "ability": "Sleepy Spread",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R66"
   },
   {
    "name": "SNOWFIN",
    "displayName": "Snowfin",
-   "canonicalId": "ATTRIBUTE_SHARD_SNOWFIN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SNOWFIN;1",
+   "rarity": "RARE",
+   "ability": "Winter's Serendipity",
+   "alignment": "Water",
+   "family": "Treasure Fish",
+   "shardId": "R35"
   },
   {
    "name": "SOLAR",
    "displayName": "Solar",
-   "canonicalId": "ATTRIBUTE_SHARD_SOLAR;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SOLAR;1",
+   "rarity": "UNCOMMON",
+   "ability": "Starlyn Training",
+   "alignment": "Water",
+   "family": "Tropical Fish",
+   "shardId": "U62"
   },
   {
    "name": "SOLSNATCHER",
    "displayName": "Solsnatcher",
-   "canonicalId": "ATTRIBUTE_SHARD_SOLSNATCHER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SOLSNATCHER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Soul Snatcher",
+   "alignment": "Forest",
+   "family": "Phantom",
+   "shardId": "U55"
   },
   {
    "name": "SOUL_OF_THE_ALPHA",
    "displayName": "Soul of the Alpha",
-   "canonicalId": "ATTRIBUTE_SHARD_SOUL_OF_THE_ALPHA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SOUL_OF_THE_ALPHA;1",
+   "rarity": "UNCOMMON",
+   "ability": "Combo",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U30"
   },
   {
    "name": "SPARROW",
    "displayName": "Sparrow",
-   "canonicalId": "ATTRIBUTE_SHARD_SPARROW;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SPARROW;1",
+   "rarity": "UNCOMMON",
+   "ability": "Fig Collector",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "U4"
   },
   {
    "name": "SPECIAL_ZEALOT",
    "displayName": "Special Zealot",
-   "canonicalId": "ATTRIBUTE_SHARD_SPECIAL_ZEALOT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SPECIAL_ZEALOT;1",
+   "rarity": "EPIC",
+   "ability": "Special Upgrades",
+   "alignment": "Combat",
+   "family": "Elusive",
+   "shardId": "E12"
   },
   {
    "name": "SPHINX",
    "displayName": "Sphinx",
-   "canonicalId": "ATTRIBUTE_SHARD_SPHINX;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SPHINX;1",
+   "rarity": "EPIC",
+   "ability": "Mythological Tracker",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "E39"
   },
   {
    "name": "SPIKE",
    "displayName": "Spike",
-   "canonicalId": "ATTRIBUTE_SHARD_SPIKE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SPIKE;1",
+   "rarity": "LEGENDARY",
+   "ability": "Payback",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "L14"
   },
   {
    "name": "SPRAWL",
    "displayName": "Sprawl",
-   "canonicalId": "ATTRIBUTE_SHARD_SPRAWL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SPRAWL;1",
+   "rarity": "UNCOMMON",
+   "ability": "Animal Ruler",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "U71"
   },
   {
    "name": "STAG_BEETLE",
    "displayName": "Stag Beetle",
-   "canonicalId": "ATTRIBUTE_SHARD_STAG_BEETLE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_STAG_BEETLE;1",
+   "rarity": "COMMON",
+   "ability": "Woodland Resistance",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "C31"
   },
   {
    "name": "STALAGMIGHT",
    "displayName": "Stalagmight",
-   "canonicalId": "ATTRIBUTE_SHARD_STALAGMIGHT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_STALAGMIGHT;1",
+   "rarity": "RARE",
+   "ability": "Atomized Glacite",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "R51"
   },
   {
    "name": "STAR_SENTRY",
    "displayName": "Star Sentry",
-   "canonicalId": "ATTRIBUTE_SHARD_STAR_SENTRY;1"
+   "canonicalId": "ATTRIBUTE_SHARD_STAR_SENTRY;1",
+   "rarity": "RARE",
+   "ability": "Atomized Mithril",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R21"
   },
   {
    "name": "STARBORN",
    "displayName": "Starborn",
-   "canonicalId": "ATTRIBUTE_SHARD_STARBORN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_STARBORN;1",
+   "rarity": "LEGENDARY",
+   "ability": "Echo of Elemental",
+   "alignment": "Water",
+   "family": "Elemental",
+   "shardId": "L44"
   },
   {
    "name": "STINGRAY",
    "displayName": "Stingray",
-   "canonicalId": "ATTRIBUTE_SHARD_STINGRAY;1"
+   "canonicalId": "ATTRIBUTE_SHARD_STINGRAY;1",
+   "rarity": "RARE",
+   "ability": "Torrhus Serendipity",
+   "alignment": "Water",
+   "family": "Treasure Fish",
+   "shardId": "R83"
   },
   {
    "name": "STONEWORM",
    "displayName": "Stoneworm",
-   "canonicalId": "ATTRIBUTE_SHARD_STONEWORM;1"
+   "canonicalId": "ATTRIBUTE_SHARD_STONEWORM;1",
+   "rarity": "RARE",
+   "ability": "Refined Luck",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "R81"
   },
   {
    "name": "STRIDER_SURFER",
-   "displayName": "Strider Surfer",
-   "canonicalId": "ATTRIBUTE_SHARD_STRIDER_SURFER;1"
+   "displayName": "Stridersurfer",
+   "canonicalId": "ATTRIBUTE_SHARD_STRIDER_SURFER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Magmatic Ruler",
+   "alignment": "Water",
+   "family": "Drowned",
+   "shardId": "U38"
   },
   {
    "name": "STRONGARM",
    "displayName": "Strongarm",
-   "canonicalId": "ATTRIBUTE_SHARD_STRONGARM;1"
+   "canonicalId": "ATTRIBUTE_SHARD_STRONGARM;1",
+   "rarity": "COMMON",
+   "ability": "Frozen Resistance",
+   "alignment": "Combat",
+   "family": "Arctic",
+   "shardId": "C42"
   },
   {
    "name": "SUN_FISH",
    "displayName": "Sun Fish",
-   "canonicalId": "ATTRIBUTE_SHARD_SUN_FISH;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SUN_FISH;1",
+   "rarity": "LEGENDARY",
+   "ability": "Starborn",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "L32"
   },
   {
    "name": "SYCOPHANT",
    "displayName": "Sycophant",
-   "canonicalId": "ATTRIBUTE_SHARD_SYCOPHANT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SYCOPHANT;1",
+   "rarity": "UNCOMMON",
+   "ability": "Life Recovery",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U27"
   },
   {
    "name": "SYLVAN",
    "displayName": "Sylvan",
-   "canonicalId": "ATTRIBUTE_SHARD_SYLVAN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_SYLVAN;1",
+   "rarity": "RARE",
+   "ability": "Forest Elemental",
+   "alignment": "Forest",
+   "family": "Elemental",
+   "shardId": "R1"
   },
   {
    "name": "TADGANG",
    "displayName": "Tadgang",
-   "canonicalId": "ATTRIBUTE_SHARD_TADGANG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TADGANG;1",
+   "rarity": "COMMON",
+   "ability": "Unity is Strength",
+   "alignment": "Water",
+   "family": "Frog, Amphibian",
+   "shardId": "C20"
   },
   {
    "name": "TANK_ZOMBIE",
    "displayName": "Tank Zombie",
-   "canonicalId": "ATTRIBUTE_SHARD_TANK_ZOMBIE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TANK_ZOMBIE;1",
+   "rarity": "COMMON",
+   "ability": "Undead Resistance",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "C18"
   },
   {
    "name": "TAURUS",
    "displayName": "Taurus",
-   "canonicalId": "ATTRIBUTE_SHARD_TAURUS;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TAURUS;1",
+   "rarity": "LEGENDARY",
+   "ability": "Unlimited Torment",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "L17"
   },
   {
    "name": "TEMPEST",
    "displayName": "Tempest",
-   "canonicalId": "ATTRIBUTE_SHARD_TEMPEST;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TEMPEST;1",
+   "rarity": "LEGENDARY",
+   "ability": "Storm Elemental",
+   "alignment": "Combat",
+   "family": "Elemental",
+   "shardId": "L3"
   },
   {
    "name": "TENEBRIS",
    "displayName": "Tenebris",
-   "canonicalId": "ATTRIBUTE_SHARD_TENEBRIS;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TENEBRIS;1",
+   "rarity": "LEGENDARY",
+   "ability": "Shadow Elemental",
+   "alignment": "Forest",
+   "family": "Elemental",
+   "shardId": "L1"
   },
   {
    "name": "TEPID",
    "displayName": "Tepid",
-   "canonicalId": "ATTRIBUTE_SHARD_TEPID;1"
-  },
-  {
-   "name": "TERMITE",
-   "displayName": "Termite",
-   "canonicalId": "ATTRIBUTE_SHARD_TERMITE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TEPID;1",
+   "rarity": "COMMON",
+   "ability": "Lake Fishing",
+   "alignment": "Water",
+   "family": "Tropical Fish",
+   "shardId": "C38"
   },
   {
    "name": "TERRA",
    "displayName": "Terra",
-   "canonicalId": "ATTRIBUTE_SHARD_TERRA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TERRA;1",
+   "rarity": "EPIC",
+   "ability": "Earth Elemental",
+   "alignment": "Forest",
+   "family": "Elemental",
+   "shardId": "E1"
   },
   {
    "name": "TEWTIL",
    "displayName": "Tewtil",
-   "canonicalId": "ATTRIBUTE_SHARD_TEWTIL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TEWTIL;1",
+   "rarity": "UNCOMMON",
+   "ability": "Lily Puncher",
+   "alignment": "Water",
+   "family": "Reptile, Turtle",
+   "shardId": "U59"
   },
   {
    "name": "THORN",
    "displayName": "Thorn",
-   "canonicalId": "ATTRIBUTE_SHARD_THORN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_THORN;1",
+   "rarity": "EPIC",
+   "ability": "Dominance",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "E57"
   },
   {
    "name": "THUNDER",
    "displayName": "Thunder",
-   "canonicalId": "ATTRIBUTE_SHARD_THUNDER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_THUNDER;1",
+   "rarity": "RARE",
+   "ability": "Thunder Speed",
+   "alignment": "Water",
+   "family": "Elusive",
+   "shardId": "R68"
   },
   {
    "name": "THYST",
    "displayName": "Thyst",
-   "canonicalId": "ATTRIBUTE_SHARD_THYST;1"
+   "canonicalId": "ATTRIBUTE_SHARD_THYST;1",
+   "rarity": "RARE",
+   "ability": "Atomized Crystals",
+   "alignment": "Forest",
+   "family": "Cave Dweller",
+   "shardId": "R31"
   },
   {
    "name": "TIAMAT",
    "displayName": "Tiamat",
-   "canonicalId": "ATTRIBUTE_SHARD_TIAMAT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TIAMAT;1",
+   "rarity": "LEGENDARY",
+   "ability": "Echo of Echoes",
+   "alignment": "Combat",
+   "family": "Reptile, Croco",
+   "shardId": "L6"
   },
   {
    "name": "TIDE",
    "displayName": "Tide",
-   "canonicalId": "ATTRIBUTE_SHARD_TIDE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TIDE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Water Elemental",
+   "alignment": "Water",
+   "family": "Elemental",
+   "shardId": "U2"
   },
   {
    "name": "TIMESTALK_CLONE",
    "displayName": "Timestalk Clone",
-   "canonicalId": "ATTRIBUTE_SHARD_TIMESTALK_CLONE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TIMESTALK_CLONE;1",
+   "rarity": "LEGENDARY",
+   "ability": "Greenhouse Speed",
+   "alignment": "Combat",
+   "family": "Poltergeist",
+   "shardId": "L57"
   },
   {
    "name": "TIMIL",
    "displayName": "Timil",
-   "canonicalId": "ATTRIBUTE_SHARD_TIMIL;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TIMIL;1",
+   "rarity": "COMMON",
+   "ability": "Torrhus Diver",
+   "alignment": "Water",
+   "family": "Tropical Fish",
+   "shardId": "C56"
   },
   {
    "name": "TITANOBOA",
    "displayName": "Titanoboa",
-   "canonicalId": "ATTRIBUTE_SHARD_TITANOBOA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TITANOBOA;1",
+   "rarity": "LEGENDARY",
+   "ability": "Bayou Hook",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "L47"
   },
   {
    "name": "TOAD",
    "displayName": "Toad",
-   "canonicalId": "ATTRIBUTE_SHARD_TOAD;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TOAD;1",
+   "rarity": "RARE",
+   "ability": "Frog Legs",
+   "alignment": "Water",
+   "family": "Frog, Amphibian",
+   "shardId": "R5"
   },
   {
    "name": "TORRID",
    "displayName": "Torrid",
-   "canonicalId": "ATTRIBUTE_SHARD_TORRID;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TORRID;1",
+   "rarity": "RARE",
+   "ability": "First Sweep",
+   "alignment": "Water",
+   "family": "Poltergeist",
+   "shardId": "R95"
   },
   {
    "name": "TORTOISE",
    "displayName": "Tortoise",
-   "canonicalId": "ATTRIBUTE_SHARD_TORTOISE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TORTOISE;1",
+   "rarity": "LEGENDARY",
+   "ability": "Cloak Improvement",
+   "alignment": "Water",
+   "family": "Reptile, Turtle",
+   "shardId": "L8"
   },
   {
    "name": "TOUCAN",
    "displayName": "Toucan",
-   "canonicalId": "ATTRIBUTE_SHARD_TOUCAN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TOUCAN;1",
+   "rarity": "EPIC",
+   "ability": "Why Not More",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "E28"
   },
   {
    "name": "TREASURE_HOARDER",
    "displayName": "Treasure Hoarder",
-   "canonicalId": "ATTRIBUTE_SHARD_TREASURE_HOARDER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TREASURE_HOARDER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Dwarven Training",
+   "alignment": "Water",
+   "family": "Cave Dweller",
+   "shardId": "U26"
   },
   {
    "name": "TREEFROG",
    "displayName": "Treefrog",
-   "canonicalId": "ATTRIBUTE_SHARD_TREEFROG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TREEFROG;1",
+   "rarity": "UNCOMMON",
+   "ability": "Foraging Frog",
+   "alignment": "Forest",
+   "family": "Frog, Amphibian",
+   "shardId": "U43"
   },
   {
    "name": "TROGLOBYTE",
    "displayName": "Troglobyte",
-   "canonicalId": "ATTRIBUTE_SHARD_TROGLOBYTE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TROGLOBYTE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Mountain Climber",
+   "alignment": "Combat",
+   "family": "Cave Dweller",
+   "shardId": "U6"
   },
   {
    "name": "TROODON",
    "displayName": "Troodon",
-   "canonicalId": "ATTRIBUTE_SHARD_TROODON;1"
+   "canonicalId": "ATTRIBUTE_SHARD_TROODON;1",
+   "rarity": "RARE",
+   "ability": "Essence of Fossils",
+   "alignment": "Water",
+   "family": "Dinosaur",
+   "shardId": "R86"
   },
   {
    "name": "VERDANT",
    "displayName": "Verdant",
-   "canonicalId": "ATTRIBUTE_SHARD_VERDANT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_VERDANT;1",
+   "rarity": "COMMON",
+   "ability": "Forest Fishing",
+   "alignment": "Water",
+   "family": "Tropical Fish",
+   "shardId": "C11"
   },
   {
    "name": "VIPER",
    "displayName": "Viper",
-   "canonicalId": "ATTRIBUTE_SHARD_VIPER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_VIPER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Hunter's Fang",
+   "alignment": "Combat",
+   "family": "Reptile, Serpent",
+   "shardId": "U21"
   },
   {
    "name": "VORACIOUS_SPIDER",
    "displayName": "Voracious Spider",
-   "canonicalId": "ATTRIBUTE_SHARD_VORACIOUS_SPIDER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_VORACIOUS_SPIDER;1",
+   "rarity": "COMMON",
+   "ability": "Arthropod Resistance",
+   "alignment": "Combat",
+   "family": "Spider",
+   "shardId": "C15"
   },
   {
    "name": "VULTURE",
    "displayName": "Vulture",
-   "canonicalId": "ATTRIBUTE_SHARD_VULTURE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_VULTURE;1",
+   "rarity": "RARE",
+   "ability": "Helix Sharpening",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "R19"
   },
   {
    "name": "WARTYBUG",
    "displayName": "Wartybug",
-   "canonicalId": "ATTRIBUTE_SHARD_WARTYBUG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WARTYBUG;1",
+   "rarity": "LEGENDARY",
+   "ability": "Wart Eater",
+   "alignment": "Forest",
+   "family": "Bug",
+   "shardId": "L13"
   },
   {
    "name": "WATER_HYDRA",
    "displayName": "Water Hydra",
-   "canonicalId": "ATTRIBUTE_SHARD_WATER_HYDRA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WATER_HYDRA;1",
+   "rarity": "EPIC",
+   "ability": "Fishing Speed",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "E17"
   },
   {
    "name": "WATER_SNAKE",
    "displayName": "Water Snake",
-   "canonicalId": "ATTRIBUTE_SHARD_WATER_SNAKE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WATER_SNAKE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Titanoboa Tracker",
+   "alignment": "Water",
+   "family": "",
+   "shardId": "U50"
   },
   {
    "name": "WETWING",
    "displayName": "Wetwing",
-   "canonicalId": "ATTRIBUTE_SHARD_WETWING;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WETWING;1",
+   "rarity": "UNCOMMON",
+   "ability": "Humanoid Ruler",
+   "alignment": "Water",
+   "family": "Drowned",
+   "shardId": "U14"
   },
   {
    "name": "WIKI_TIKI",
    "displayName": "Wiki Tiki",
-   "canonicalId": "ATTRIBUTE_SHARD_WIKI_TIKI;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WIKI_TIKI;1",
+   "rarity": "RARE",
+   "ability": "Construct Fortune",
+   "alignment": "Water",
+   "family": "Creation, Elusive",
+   "shardId": "R62"
   },
   {
    "name": "WILD_HOG",
    "displayName": "Wild Hog",
-   "canonicalId": "ATTRIBUTE_SHARD_WILD_HOG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WILD_HOG;1",
+   "rarity": "RARE",
+   "ability": "Animal Fortune",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "R46"
   },
   {
    "name": "WITHER",
    "displayName": "Wither",
-   "canonicalId": "ATTRIBUTE_SHARD_WITHER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WITHER;1",
+   "rarity": "RARE",
+   "ability": "Essence of Wither",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R60"
   },
   {
    "name": "WITHER_SPECTER",
-   "displayName": "Wither Specter",
-   "canonicalId": "ATTRIBUTE_SHARD_WITHER_SPECTER;1"
+   "displayName": "Wither Spectre",
+   "canonicalId": "ATTRIBUTE_SHARD_WITHER_SPECTER;1",
+   "rarity": "RARE",
+   "ability": "Breeze",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R39"
   },
   {
    "name": "WOLVERINE",
    "displayName": "Wolverine",
-   "canonicalId": "ATTRIBUTE_SHARD_WOLVERINE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WOLVERINE;1",
+   "rarity": "EPIC",
+   "ability": "Slayer Progress",
+   "alignment": "Forest",
+   "family": "Elusive",
+   "shardId": "E25"
   },
   {
    "name": "WOODCHUCKER",
    "displayName": "Woodchucker",
-   "canonicalId": "ATTRIBUTE_SHARD_WOODCHUCKER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WOODCHUCKER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Builder Discount",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "U61"
   },
   {
    "name": "WOODLOUSE",
    "displayName": "Woodlouse",
-   "canonicalId": "ATTRIBUTE_SHARD_WOODLOUSE;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WOODLOUSE;1",
+   "rarity": "UNCOMMON",
+   "ability": "Visitor Cheese",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "U67"
   },
   {
    "name": "WOODPECKER",
    "displayName": "Woodpecker",
-   "canonicalId": "ATTRIBUTE_SHARD_WOODPECKER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WOODPECKER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Helix Timber",
+   "alignment": "Forest",
+   "family": "Bird",
+   "shardId": "U76"
   },
   {
    "name": "WUMPA",
    "displayName": "Wumpa",
-   "canonicalId": "ATTRIBUTE_SHARD_WUMPA;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WUMPA;1",
+   "rarity": "LEGENDARY",
+   "ability": "Cold Resistance",
+   "alignment": "Combat",
+   "family": "Arctic",
+   "shardId": "L60"
   },
   {
    "name": "WYVERN",
    "displayName": "Wyvern",
-   "canonicalId": "ATTRIBUTE_SHARD_WYVERN;1"
+   "canonicalId": "ATTRIBUTE_SHARD_WYVERN;1",
+   "rarity": "LEGENDARY",
+   "ability": "Echo of Wisdom",
+   "alignment": "Forest",
+   "family": "Reptile, Scaled",
+   "shardId": "L7"
   },
   {
    "name": "XYZ",
    "displayName": "XYZ",
-   "canonicalId": "ATTRIBUTE_SHARD_XYZ;1"
+   "canonicalId": "ATTRIBUTE_SHARD_XYZ;1",
+   "rarity": "EPIC",
+   "ability": "Mana Regeneration",
+   "alignment": "Forest",
+   "family": "",
+   "shardId": "E34"
   },
   {
    "name": "YOG",
    "displayName": "Yog",
-   "canonicalId": "ATTRIBUTE_SHARD_YOG;1"
+   "canonicalId": "ATTRIBUTE_SHARD_YOG;1",
+   "rarity": "COMMON",
+   "ability": "Yog Membrane",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "C33"
   },
   {
    "name": "ZEALOT",
    "displayName": "Zealot",
-   "canonicalId": "ATTRIBUTE_SHARD_ZEALOT;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ZEALOT;1",
+   "rarity": "COMMON",
+   "ability": "Ender Resistance",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "C21"
+  },
+  {
+   "name": "BRUISER",
+   "displayName": "Zealot Bruiser",
+   "canonicalId": "ATTRIBUTE_SHARD_BRUISER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Ender Ruler",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U36"
   },
   {
    "name": "ZOMBIE_SOLDIER",
    "displayName": "Zombie Soldier",
-   "canonicalId": "ATTRIBUTE_SHARD_ZOMBIE_SOLDIER;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ZOMBIE_SOLDIER;1",
+   "rarity": "UNCOMMON",
+   "ability": "Undead Ruler",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "U24"
   },
   {
    "name": "ZOMBUDDY",
    "displayName": "Zombuddy",
-   "canonicalId": "ATTRIBUTE_SHARD_ZOMBUDDY;1"
+   "canonicalId": "ATTRIBUTE_SHARD_ZOMBUDDY;1",
+   "rarity": "RARE",
+   "ability": "Mutation Serendipity",
+   "alignment": "Combat",
+   "family": "",
+   "shardId": "R84"
   }
  ]
 }

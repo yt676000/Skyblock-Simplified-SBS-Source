@@ -75,6 +75,8 @@ public final class WorldScopedTrackers {
         // the dungeon state on the next tick, not here.
         WorldTransitions.register(kind -> sbs.modid.client.dungeons.profit.logic.DungeonProfitTracker.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.combat.kuudraprofit.logic.KuudraProfitTracker.getInstance().onWorldChange());
+        // AH flip books: nothing is lobby-bound (a sale is collected anywhere); the file is written.
+        WorldTransitions.register(kind -> sbs.modid.client.economy.ahflipprofit.logic.AhFlipProfitTracker.getInstance().onWorldChange());
         // Jungle Temple cheese waypoint: the guardian anchor belongs to the lobby it was seen in.
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.nucleus.logic.TempleCheeseWaypoint.getInstance().onWorldChange());
         // Powder Ghast: drop the live "time since the last one" and start a new session, so no

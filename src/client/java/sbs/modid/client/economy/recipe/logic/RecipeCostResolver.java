@@ -23,7 +23,8 @@ import java.util.function.Function;
 
 /**
  * Recursive acquisition cost: what obtaining one unit of an item cheapest-path costs right now,
- * where every node is {@code min(direct buy price, cheapest recipe priced by this same rule)}.
+ * where every node is {@code min(market buy price, NPC shop price, cheapest recipe priced by this
+ * same rule)}.
  *
  * <p>{@link PriceEstimator} deliberately stays one level deep for its tooltip comparison; this
  * resolver exists for the callers that need the whole tree - a minion craft priced down to raw
@@ -41,19 +42,58 @@ public final class RecipeCostResolver {
 
     private static final RecipeCostResolver INSTANCE = new RecipeCostResolver(
             id -> PriceEstimator.getInstance().buyPrice(id),
-            id -> RecipeRegistry.getInstance().recipesFor(id));
+            id -> RecipeRegistry.getInstance().recipesFor(id),
+            id -> NpcBuyPrices.getInstance().unitPrice(id));
 
     private static final long CACHE_TTL_MS = 30_000L;
     private static final int MAX_DEPTH = 8;
 
     private final Function<String, Long> buyPrice;
     private final Function<String, List<SbsRecipe>> recipes;
+    private final Function<String, Long> npcPrice;
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
 
     /** Injectable for tests; production goes through {@link #getInstance()}. */
     RecipeCostResolver(Function<String, Long> buyPrice, Function<String, List<SbsRecipe>> recipes) {
+        this(buyPrice, recipes, id -> null);
+    }
+
+    /**
+     * @param npcPrice coins for one unit from an NPC shop, or {@code null}; a leaf option next to the
+     *                 market price, so an NPC-sold ingredient deep in a tree is never left unpriced
+     */
+    RecipeCostResolver(Function<String, Long> buyPrice, Function<String, List<SbsRecipe>> recipes,
+                       Function<String, Long> npcPrice) {
         this.buyPrice = buyPrice;
         this.recipes = recipes;
+        this.npcPrice = npcPrice;
+    }
+
+    /**
+     * Cheapest cost of one unit of {@code lookupId} made from its own recipes (every ingredient by
+     * {@link #cost}'s rule), ignoring buying the item itself; {@code null} when no recipe is fully
+     * priceable. The Recipe Viewer compares this against the market and NPC price per row.
+     */
+    public Long craftCost(String lookupId) {
+        if (lookupId == null || lookupId.isEmpty()) {
+            return null;
+        }
+        String id = lookupId.toUpperCase(Locale.ROOT);
+        Set<String> visiting = new HashSet<>();
+        visiting.add(id);
+        return cheapestRecipe(id, visiting, 0);
+    }
+
+    /** Market price or NPC price, whichever is lower; {@code null} when neither is known. */
+    private Long direct(String id) {
+        return min(buyPrice.apply(id), npcPrice.apply(id));
+    }
+
+    static Long min(Long a, Long b) {
+        if (a == null) {
+            return b;
+        }
+        return b == null ? a : Math.min(a, b);
     }
 
     public static RecipeCostResolver getInstance() {
@@ -83,19 +123,10 @@ public final class RecipeCostResolver {
         if (depth > MAX_DEPTH || !visiting.add(id)) {
             // Cycle or runaway chain: fall back to the direct price alone, and do NOT cache -
             // this partial answer depends on the path that led here.
-            return buyPrice.apply(id);
+            return direct(id);
         }
         try {
-            Long direct = buyPrice.apply(id);
-            Long crafted = cheapestRecipe(id, visiting, depth);
-            Long best;
-            if (direct == null) {
-                best = crafted;
-            } else if (crafted == null) {
-                best = direct;
-            } else {
-                best = Math.min(direct, crafted);
-            }
+            Long best = min(direct(id), cheapestRecipe(id, visiting, depth));
             cache.put(id, new CacheEntry(best, now));
             return best;
         } finally {

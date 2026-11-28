@@ -153,6 +153,15 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
     private static final Type FORGE_TYPE = new TypeToken<Map<String, ForgeRecipe>>() {
     }.getType();
 
+    /**
+     * Item id → the cheapest coins-only NPC shop price for one unit, read from the {@code npc_shop}
+     * entries of the NPC files' {@code recipes} arrays in the same zip pass. The Recipe Viewer prices
+     * an ingredient at the cheapest of market, craft and this.
+     */
+    private final Map<String, Long> npcShopPrices = new ConcurrentHashMap<>();
+    private static final Type NPC_PRICE_TYPE = new TypeToken<Map<String, Long>>() {
+    }.getType();
+
     private SkyBlockRepoRecipeProvider() {
     }
 
@@ -304,7 +313,21 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                                 }
                             }
                         }
-                        if (!appearance.isEmpty() && hasModels && hasPets && Files.exists(essencePath())
+                        if (Files.exists(npcShopPath())) {
+                            try (Reader npcReader = Files.newBufferedReader(npcShopPath())) {
+                                Map<String, Long> storedNpc = GSON.fromJson(npcReader, NPC_PRICE_TYPE);
+                                if (storedNpc != null) {
+                                    storedNpc.forEach((key, value) -> {
+                                        if (key != null && value != null && value > 0) {
+                                            npcShopPrices.put(key, value);
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                        // The NPC price file joined the cache set later: an install without it
+                        // re-downloads once, as the forge file did.
+                        if (!appearance.isEmpty() && hasModels && Files.exists(npcShopPath()) && hasPets && Files.exists(essencePath())
                                 && Files.exists(essenceShopsPath())
                                 && !loreIndex.isEmpty() && !forgeRecipes.isEmpty()) {
                             publishAppearance();
@@ -329,6 +352,7 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                         recipes.clear();
                         appearance.clear();
                         forgeRecipes.clear();
+                        npcShopPrices.clear();
                     }
                 }
             }
@@ -402,6 +426,7 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                     collectAppearance(item);
                     collectLore(item);
                     collectForge(item);
+                    collectNpcShop(item);
                     if (convert(item)) {
                         parsed++;
                     }
@@ -413,6 +438,7 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
             PetData.invalidate();
             saveLore();
             saveForge();
+            saveNpcShop();
             publishAppearance();
             RecipeRegistry.getInstance().markDirty();
             SkyblockSimplifiedSBS.LOGGER.info(
@@ -769,6 +795,91 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
         }
     }
 
+    // ------------------------------------------------------------------
+    // NPC shop prices
+    // ------------------------------------------------------------------
+
+    /**
+     * Reads every {@code type: "npc_shop"} entry of one (NPC) item file: {@code cost} is a list of
+     * {@code "ID:amount"} strings and {@code result} is {@code "ID"} or {@code "ID:count"}. Only
+     * offers paid in coins alone ({@code SKYBLOCK_COIN}) become a price; an offer that also takes
+     * items or other currencies is not a coin price and is skipped. The cheapest shop wins.
+     */
+    private void collectNpcShop(RepoItem item) {
+        if (item == null || item.recipes == null) {
+            return;
+        }
+        for (RepoRecipeEntry entry : item.recipes) {
+            if (entry == null || !"npc_shop".equalsIgnoreCase(entry.type)) {
+                continue;
+            }
+            Long unit = npcShopUnitPrice(entry.cost, entry.result);
+            String id = entry.result != null && entry.result.isJsonPrimitive()
+                    ? idPart(entry.result.getAsString()) : null;
+            if (unit != null && id != null) {
+                npcShopPrices.merge(id, unit, Math::min);
+            }
+        }
+    }
+
+    /** Coins for one unit of a coins-only npc_shop offer, or {@code null}. Package-private for tests. */
+    static Long npcShopUnitPrice(com.google.gson.JsonElement cost, com.google.gson.JsonElement result) {
+        if (cost == null || !cost.isJsonArray() || result == null || !result.isJsonPrimitive()) {
+            return null;
+        }
+        double coins = 0;
+        for (com.google.gson.JsonElement part : cost.getAsJsonArray()) {
+            if (part == null || !part.isJsonPrimitive()) {
+                return null;
+            }
+            String raw = part.getAsString();
+            if (!"SKYBLOCK_COIN".equalsIgnoreCase(idPart(raw))) {
+                return null;
+            }
+            coins += amountPart(raw);
+        }
+        double count = amountPart(result.getAsString());
+        if (coins <= 0 || count <= 0) {
+            return null;
+        }
+        return Math.max(1L, Math.round(coins / count));
+    }
+
+    private static String idPart(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        int colon = raw.lastIndexOf(':');
+        String id = (colon > 0 ? raw.substring(0, colon) : raw).trim();
+        return id.isEmpty() ? null : id.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private static double amountPart(String raw) {
+        int colon = raw == null ? -1 : raw.lastIndexOf(':');
+        return colon > 0 ? number(raw.substring(colon + 1), 0) : 1;
+    }
+
+    private synchronized void saveNpcShop() {
+        Path path = npcShopPath();
+        try {
+            Files.createDirectories(path.getParent());
+            try (Writer writer = Files.newBufferedWriter(path)) {
+                GSON.toJson(npcShopPrices, NPC_PRICE_TYPE, writer);
+            }
+        } catch (Exception e) {
+            SkyblockSimplifiedSBS.LOGGER.error("[SBS][RecipeRepo] Failed to save NPC shop prices", e);
+        }
+    }
+
+    private static Path npcShopPath() {
+        return cachePath().getParent().resolve("Repo_Npc_Shop_Prices.json");
+    }
+
+    /** Cheapest coins-only NPC shop price for one unit of {@code id}, or {@code null}. */
+    public Long npcShopPrice(String id) {
+        return id == null ? null : npcShopPrices.get(id.toUpperCase(java.util.Locale.ROOT));
+    }
+
     /**
      * Tolerant number parse. The archive types these fields loosely — {@code count} and {@code
      * duration} arrive as JSON numbers on some items and as quoted strings on others — so they are
@@ -946,6 +1057,12 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
         String count;
         String duration;
         String overrideOutputId;
+        /**
+         * {@code npc_shop} entries: the price as {@code "ID:amount"} strings, and the item bought.
+         * Typed loosely so an unexpected shape on some other recipe type cannot fail the whole item.
+         */
+        com.google.gson.JsonElement cost;
+        com.google.gson.JsonElement result;
         /** Crafting-grid cells of a {@code type: "crafting"} entry ("ITEM_ID:count", blank = empty). */
         String A1, A2, A3, B1, B2, B3, C1, C2, C3;
 

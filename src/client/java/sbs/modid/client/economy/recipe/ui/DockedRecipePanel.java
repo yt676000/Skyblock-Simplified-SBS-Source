@@ -207,7 +207,7 @@ final class DockedRecipePanel {
         RecipePricing.Table table = RecipePricing.of(recipe);
         List<RecipePricing.Line> lines = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-        lines.add(new RecipePricing.Line(null, 0, table.totalInsta(), table.totalOrder(), true));
+        lines.add(new RecipePricing.Line(null, 0, table.totalInsta(), table.totalOrder(), true, null, null));
         labels.add(table.complete() ? "Total" : "Total*");
         if (table.result() != null) {
             lines.add(table.result());
@@ -257,7 +257,13 @@ final class DockedRecipePanel {
                 tx += font.width(amount) + 3;
             }
             int nameRight = wide ? instaRight - colW - 2 : right;
-            text(g, font, font.plainSubstrByWidth(label, Math.max(0, nameRight - tx)), tx, y, colour);
+            // Where the price came from (BZ / AH / NPC / Craft), muted at the end of the name.
+            String tag = line.source() == null ? "" : line.source().tag;
+            int tagW = tag.isEmpty() ? 0 : font.width(tag) + 3;
+            text(g, font, font.plainSubstrByWidth(label, Math.max(0, nameRight - tx - tagW)), tx, y, colour);
+            if (!tag.isEmpty()) {
+                text(g, font, tag, nameRight - font.width(tag), y, SBSTheme.TEXT_MUTED);
+            }
             int priceY = wide ? y : y + lh + 1;
             price(g, font, line.insta(), instaRight, priceY, mouseX, mouseY);
             price(g, font, line.order(), orderRight, priceY, mouseX, mouseY);
