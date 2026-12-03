@@ -43,6 +43,16 @@ import java.util.regex.Pattern;
  * So a mob drop counts only when the item is in {@link Item} (Washed-up Souvenir comes both ways). A
  * "You dug out" drop is different - only a burrow says that - so an unknown name there is still
  * counted, unpriced, which is how a new burrow item shows up in the table instead of disappearing.
+ * The flip side is that a mob drop missing from {@link Item} is lost without a trace, which is how
+ * the drops of the creatures added with the event's rework (Manticore, Sphinx, King Minos) went
+ * uncounted. They are listed below, every id checked against the bundled item catalogue.
+ *
+ * <h2>Drops with no chat line</h2>
+ *
+ * <p>The claws the creatures drop are ordinary drops: no "RARE DROP!" line, they go straight to the
+ * sack, and the only trace in chat is the "[Sacks]" breakdown. {@link #sackGain} reads those - and only
+ * those, because a burrow's feathers and fragments reach the same sack after a chat line that has
+ * already been counted.
  */
 public final class DianaLoot {
 
@@ -65,16 +75,37 @@ public final class DianaLoot {
         DAEDALUS_STICK("Daedalus Stick", "DAEDALUS_STICK", Source.MOB),
         DWARF_TURTLE_SHELMET("Dwarf Turtle Shelmet", "DWARF_TURTLE_SHELMET", Source.MOB),
         ANTIQUE_REMEDIES("Antique Remedies", "ANTIQUE_REMEDIES", Source.MOB),
-        CROCHET_TIGER_PLUSHIE("Crochet Tiger Plushie", "CROCHET_TIGER_PLUSHIE", Source.MOB);
+        CROCHET_TIGER_PLUSHIE("Crochet Tiger Plushie", "CROCHET_TIGER_PLUSHIE", Source.MOB),
+        /** "RARE DROP! You dug out a Braided Griffin Feather!" - seen 2026-11. */
+        BRAIDED_GRIFFIN_FEATHER("Braided Griffin Feather", "BRAIDED_GRIFFIN_FEATHER", Source.BURROW),
+        /** "RARE DROP! Manti-core (+... Magic Find)" off a Manticore - seen 2026-11. */
+        MANTI_CORE("Manti-core", "MANTI_CORE", Source.MOB),
+        // The next five are the rework's other drops. The ids are in the item catalogue; their chat
+        // line has not been captured, so it is assumed to be the usual "RARE DROP! <name>".
+        FATEFUL_STINGER("Fateful Stinger", "FATEFUL_STINGER", Source.MOB),
+        BRAIN_FOOD("Brain Food", "BRAIN_FOOD", Source.MOB),
+        SHIMMERING_WOOL("Shimmering Wool", "SHIMMERING_WOOL", Source.MOB),
+        HILT_OF_REVELATIONS("Hilt of Revelations", "HILT_OF_REVELATIONS", Source.MOB),
+        CRETAN_URN("Cretan Urn", "CRETAN_URN", Source.MOB),
+        /** Sack only - see {@link DianaLoot#sackGain}. */
+        ANCIENT_CLAW("Ancient Claw", "ANCIENT_CLAW", Source.MOB, true),
+        /** Sack only - see {@link DianaLoot#sackGain}. */
+        ENCHANTED_ANCIENT_CLAW("Enchanted Ancient Claw", "ENCHANTED_ANCIENT_CLAW", Source.MOB, true);
 
         private final String displayName;
         private final String id;
         private final Source source;
+        private final boolean fromSack;
 
         Item(String displayName, String id, Source source) {
+            this(displayName, id, source, false);
+        }
+
+        Item(String displayName, String id, Source source, boolean fromSack) {
             this.displayName = displayName;
             this.id = id;
             this.source = source;
+            this.fromSack = fromSack;
         }
 
         public String displayName() {
@@ -87,6 +118,11 @@ public final class DianaLoot {
 
         public Source source() {
             return source;
+        }
+
+        /** Whether the item is booked off the "[Sacks]" breakdown rather than a chat line. */
+        public boolean fromSack() {
+            return fromSack;
         }
     }
 
@@ -142,10 +178,26 @@ public final class DianaLoot {
             return null;
         }
         Item item = lookup(drop.item());
-        if (item == null) {
+        // A sack-only item is booked off the breakdown alone, so a chat line for it never doubles it.
+        if (item == null || item.fromSack()) {
             return null;
         }
         return new Loot(item.id(), item.displayName(), Math.max(1, drop.count()), Source.MOB);
+    }
+
+    /**
+     * One "+N Name (Sack)" gain out of a "[Sacks]" breakdown, if it is a Diana drop with no chat line
+     * of its own; {@code null} for everything else, including every item a chat line already paid out.
+     */
+    public static Loot sackGain(String name, long count) {
+        if (name == null || count <= 0) {
+            return null;
+        }
+        Item item = lookup(name);
+        if (item == null || !item.fromSack()) {
+            return null;
+        }
+        return new Loot(item.id(), item.displayName(), count, Source.MOB);
     }
 
     /** The catalogue entry for a price id, or {@code null}. */

@@ -91,6 +91,10 @@ final class ChatListeners {
         // Gyro Helper: cooldown correction for a wand click, and the probe's "Gravity Storm" lines.
         add(l, "GyroHelper", ANY_ISLAND, anyIgnoreCase("cooldown for", "Gravity Storm"), (p, r, m) ->
                 sbs.modid.client.combat.gyro.logic.GyroState.getInstance().onChat(r));
+        // Hotspot Radar probe: every line in the 2 s after a radar use (the wording is not captured);
+        // outside that window the handler returns on one boolean.
+        add(l, "HotspotRadar", ANY_ISLAND, EVERY_LINE, (p, r, m) ->
+                sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onChat(p));
         // Weather probe: a line naming a weather, or the word itself (the wording is not captured yet).
         add(l, "WeatherTracker", ANY_ISLAND, EVERY_LINE, (p, r, m) ->
                 sbs.modid.client.helper.timers.weather.WeatherTracker.getInstance().onChat(r));
@@ -184,9 +188,11 @@ final class ChatListeners {
                 " expires in ", " has expired!"), (p, r, m) ->
                 sbs.modid.client.helper.buffs.consumables.logic.ConsumableStore.getInstance().onChat(r));
         // Diana: the guard records every line in its event ring, so it runs on every line; the
-        // three parsers inside it are prefiltered. Order kept: BurrowChat, RareCreatureShare, Sphinx.
+        // parsers inside it are prefiltered. Order kept: BurrowChat, RareCreatureShare, Sphinx; the
+        // [Sacks] breakdown last, for the creature drops that have no chat line of their own.
         Prefilter burrow = anyIgnoreCase("griffin burrow", "\u2620", "dug", "drop!"); // + loot
         Prefilter shared = anyIgnoreCase("x:");                                // SHARED (?i)...x:\s*-?\d+
+        Prefilter sacks = any("[Sacks]");
         add(l, "Diana", ANY_ISLAND, EVERY_LINE, (p, r, m) -> {
             ChatDispatch.Line line = ChatDispatch.current();
             sbs.modid.client.combat.diana.logic.DianaGuard.run(
@@ -199,7 +205,10 @@ final class ChatListeners {
                         }
                         // Riddles are matched after normalise() drops punctuation and folds case: no
                         // literal on the line is provable, so the Sphinx sees every line.
-                        sbs.modid.client.combat.diana.logic.SphinxAnswers.getInstance().onChat(r);
+                        sbs.modid.client.combat.diana.logic.SphinxAnswers.getInstance().onChat(r, m);
+                        if (sacks.test(line) && p.stripLeading().startsWith("[Sacks]")) {
+                            sbs.modid.client.combat.diana.logic.DianaTracker.getInstance().onSacks(m);
+                        }
                     });
         });
         // startsWith("[Sacks]") on the raw text.
@@ -213,6 +222,9 @@ final class ChatListeners {
         add(l, "ManiaProbe", ANY_ISLAND,
                 line -> sbs.modid.client.combat.vampire.logic.ManiaProbe.getInstance().armed(),
                 (p, r, m) -> sbs.modid.client.combat.vampire.logic.ManiaProbe.getInstance().onChat(p));
+        // RareDropLine: every tier's line holds " DROP!".
+        add(l, "RngPartyShare", ANY_ISLAND, any(" DROP!"), (p, r, m) ->
+                sbs.modid.client.social.rngshare.logic.RngPartyShare.getInstance().onChat(p));
         add(l, "CarryCounter", ANY_ISLAND, any("SLAYER QUEST COMPLETE"), (p, r, m) ->
                 sbs.modid.client.combat.carry.logic.CarryCounter.getInstance().onChat(r));
         // Logs every line for 2 s after a harp click.

@@ -43,6 +43,8 @@ public class ItemUseMixin {
             StatBuffTracker.getInstance().onItemUse(player.getItemInHand(hand));
             sbs.modid.client.helper.buffs.consumables.logic.ConsumableStore.getInstance().onItemUse(player.getItemInHand(hand));
             skyblockSimplified$dianaSpade(player, hand);
+            // Hotspot Radar Helper: notes the use and opens its 2 s collection window; display only.
+            sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onItemUse(player.getItemInHand(hand));
             // Layout Recorder (dev): the SkyBlock Menu, Abiphone... open screens from a held item.
             sbs.modid.client.core.dev.ScreenOpeners.getInstance().onItemUse(player.getItemInHand(hand));
         }
@@ -81,6 +83,8 @@ public class ItemUseMixin {
             StatBuffTracker.getInstance().onItemUse(player.getItemInHand(hand));
             sbs.modid.client.helper.buffs.consumables.logic.ConsumableStore.getInstance().onItemUse(player.getItemInHand(hand));
             skyblockSimplified$dianaSpade(player, hand);
+            // Hotspot Radar Helper: notes the use and opens its 2 s collection window; display only.
+            sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onItemUse(player.getItemInHand(hand));
         }
     }
 }

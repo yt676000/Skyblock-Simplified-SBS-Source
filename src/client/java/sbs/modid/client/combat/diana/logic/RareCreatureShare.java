@@ -169,11 +169,16 @@ public final class RareCreatureShare {
     /**
      * Posts a creature's position to party chat.
      *
-     * <p>The y value is the block the player is standing on rather than their eye position, which is
-     * what makes the marker land on the ground for whoever reads it. Single-shot per creature, and
-     * only ever after the player switched this on.
+     * <p>For the player's own spawn the position is the player's: they are standing on the burrow,
+     * and the y value is the block under their feet rather than their eye position, which is what
+     * makes the marker land on the ground for whoever reads it. Somebody else's creature can be
+     * forty blocks away, so there the position is the creature's nametag instead.
+     *
+     * <p>Single-shot per creature, only ever after the player switched this on, and only once
+     * {@code MythMobTracker} has waited out the server's command cooldown - this method is never
+     * called a second time for the same creature.
      */
-    public void announce(MythMobTracker.Sighting sighting, Player player) {
+    public void announce(MythMobTracker.Sighting sighting, Player player, boolean own) {
         SBSConfig.DianaSettings cfg = cfg();
         if (!cfg.enabled || !cfg.announceSpawnsToParty || sighting == null || player == null) {
             return;
@@ -185,9 +190,10 @@ public final class RareCreatureShare {
         String note = cfg.announceFormat == null || cfg.announceFormat.isBlank()
                 ? sighting.creature().defaultName()
                 : cfg.announceFormat.replace("{creature}", sighting.creature().defaultName());
-        String message = String.format(Locale.ROOT, "x: %d, y: %d, z: %d | %s",
-                Math.round(player.getX()), Math.round(player.getY()) - 1, Math.round(player.getZ()),
-                note.trim());
+        long x = own ? Math.round(player.getX()) : sighting.pos().getX();
+        long y = own ? Math.round(player.getY()) - 1 : sighting.pos().getY();
+        long z = own ? Math.round(player.getZ()) : sighting.pos().getZ();
+        String message = String.format(Locale.ROOT, "x: %d, y: %d, z: %d | %s", x, y, z, note.trim());
         try {
             minecraft.player.connection.sendCommand("pc " + ChatTag.tag(message));
         } catch (RuntimeException e) {

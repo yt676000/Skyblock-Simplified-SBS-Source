@@ -40,10 +40,10 @@ import java.util.List;
  * harmless one - so that somebody looking at a screenshot of these settings can see there is no
  * key because nothing here presses anything.
  *
- * <p>The one button on this page that does something is the SkyBlock Menu shortcut, and what it does
- * is send the factory command once when the player clicks it - the same as typing it. It clicks
- * nothing inside the factory; {@code helper/chocolate/ui/ChocolateMenuShortcut} records why it
- * qualifies.
+ * <p>The Chocolate Factory button in the SkyBlock Menu sends the factory command once when the
+ * player clicks it - the same as typing it - and clicks nothing inside the factory. It is one of the
+ * SkyBlock Menu buttons now, edited on that page; {@code helper/skyblockmenu/ui/MenuButtonDecorator}
+ * records why such a click qualifies.
  *
  * <p>Self-registered via {@code META-INF/services/sbs.modid.client.core.module.SbsModule}.
  */
@@ -124,27 +124,15 @@ public final class ChocolateFactoryModule implements SbsModule {
                         + "scale it."));
 
         // ---------------------------------------------------------- SkyBlock Menu button
-        rows.add(SettingRow.toggle("SkyBlock Menu Shortcut", () -> cfg().menuShortcut,
-                        () -> { cfg().menuShortcut = !cfg().menuShortcut; save(); })
-                .describe("Puts a Chocolate Factory button on an empty slot of the SkyBlock Menu. "
-                        + "Clicking it opens the factory, just as typing the command would; its "
+        rows.add(SettingRow.button("SkyBlock Menu Button", () -> open(
+                        new sbs.modid.client.helper.skyblockmenu.ui.MenuButtonsScreen(
+                                net.minecraft.client.Minecraft.getInstance().gui.screen())))
+                .describe("The Chocolate Factory button on an empty slot of the SkyBlock Menu: "
+                        + "clicking it opens the factory, just as typing the command would, and its "
                         + "tooltip shows your numbers from the last time you had the factory open. "
-                        + "Works with the switch above off. Default: on.")
+                        + "It is one of your SkyBlock Menu Buttons now - this opens their editor, "
+                        + "where you move it, switch it off or add your own. Default: on, slot 34.")
                 .anchor("chocolate_menu_shortcut"));
-        rows.add(SettingRow.options("Shortcut Slot",
-                        () -> MenuShortcut.freeSlots().stream().map(MenuShortcut::slotLabel).toList(),
-                        () -> MenuShortcut.slotLabel(MenuShortcut.resolveSlot(cfg().menuShortcutSlot)),
-                        label -> {
-                            int slot = MenuShortcut.slotFromLabel(label);
-                            if (slot >= 0) {
-                                cfg().menuShortcutSlot = MenuShortcut.resolveSlot(slot);
-                                save();
-                            }
-                        })
-                .describe("Where in the SkyBlock Menu the button sits. Only the empty slots are "
-                        + "offered; if Hypixel ever puts its own item on the one you picked, the "
-                        + "button steps aside. Default: slot 34, right of Personal Bank.")
-                .anchor("chocolate_menu_shortcut_slot"));
 
         // ---------------------------------------------------------------- stray rabbits
         rows.add(SettingRow.toggle("Stray Rabbit Alert", () -> cfg().strayAlert,

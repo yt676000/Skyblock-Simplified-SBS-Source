@@ -127,6 +127,7 @@ public final class RoutesModule implements SbsModule {
             case HIDEYHO -> "Hideyho";
             case FAIRY_SOULS -> "Fairy Souls";
             case COMMISSIONS -> "Commissions";
+            case DIANA -> "Diana Burrows";
             case DEV -> "Dev Waypoints";
         };
     }

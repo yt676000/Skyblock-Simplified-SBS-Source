@@ -227,7 +227,8 @@ final class ScanCapture {
                 tickEntities(player, nowMs);
             }
         }
-        if (on(ScanChannel.TITLE) && ticks % POLL_EVERY_TICKS == 0) {
+        // With the packet-level BOSSBAR channel on, the per-tick boss poll would only duplicate it.
+        if (on(ScanChannel.TITLE) && !on(ScanChannel.BOSSBAR) && ticks % POLL_EVERY_TICKS == 0) {
             try (Perf.Section perf = Perf.tick("dev.scan.title")) {
                 tickBosses(minecraft);
             }

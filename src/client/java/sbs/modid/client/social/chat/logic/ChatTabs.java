@@ -30,10 +30,10 @@ import java.util.List;
  * were there all along, and the ones the previous tab hid come back. A filter that dropped messages
  * at arrival would make every tab switch lossy, which is the one thing a chat filter must not be.
  *
- * <p>Two lines are never hidden by a tab unless you say so: the server's own messages
- * ({@link ChatTabsSettings#keepSystem}, off by default, because "only party chat" should mean only
- * party chat) and this mod's own {@code [SBS]} lines ({@link ChatTabsSettings#keepModMessages}, on
- * by default — an alert this mod raised should not be swallowed by this mod's own filter).
+ * <p>The server's own messages can be kept on every tab ({@link ChatTabsSettings#keepSystem}, off
+ * by default, because "only party chat" should mean only party chat). This mod's own {@code [SBS]}
+ * lines cannot: they live on All and on their own {@link ChatTab#MOD} tab, whose unread counter is
+ * what keeps an alert from going unnoticed while a channel tab is showing.
  *
  * <p>The active tab is not persisted. It resets to the configured default whenever the chat history
  * is cleared — a rejoin, a server hop — so nobody starts a session with a chat that is silently
@@ -97,6 +97,9 @@ public final class ChatTabs {
         if (cfg.tabIrc && ConfigManager.getInstance().get().chatOptions.ircEnabled) {
             out.add(ChatTab.IRC);
         }
+        if (cfg.tabMod) {
+            out.add(ChatTab.MOD);
+        }
         return out;
     }
 
@@ -137,15 +140,9 @@ public final class ChatTabs {
         if (tab == ChatTab.ALL) {
             return true;
         }
-        // Some other channel, on a tab that is not its own.
-        ChatTabsSettings cfg = cfg();
-        if (channel == ChatChannel.MOD) {
-            return cfg.keepModMessages;
-        }
-        if (channel == ChatChannel.SYSTEM) {
-            return cfg.keepSystem;
-        }
-        return false;
+        // Some other channel, on a tab that is not its own. [SBS] lines are not kept here: they
+        // belong on All and on the Mod tab only.
+        return channel == ChatChannel.SYSTEM && cfg().keepSystem;
     }
 
     /**

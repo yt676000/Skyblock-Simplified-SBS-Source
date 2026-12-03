@@ -108,6 +108,10 @@ public final class ServerScanner {
     public static volatile boolean PICKUPS;
     public static volatile boolean RESPAWNS;
     public static volatile boolean MOUSE;
+    /** {@link ScanChannel#BOSSBAR}: read by the boss-overlay mixin before anything else. */
+    public static volatile boolean BOSSBARS;
+
+    private static final ScanBossBar BOSS_IDS = new ScanBossBar();
 
     private static final SoundListeners.Listener SOUNDS = ServerScanner::onSound;
 
@@ -304,6 +308,11 @@ public final class ServerScanner {
 
     /** Client tick (TickTasks). The core and every world channel are separate Perf sections. */
     public static void tick(Minecraft minecraft) {
+        if (DevMode.ACTIVE) {
+            try (Perf.Section perf = Perf.tick("dev.scan.m7")) {
+                M7BossRecorder.tick();
+            }
+        }
         if (!running) {
             return;
         }
@@ -385,7 +394,7 @@ public final class ServerScanner {
     // ------------------------------------------------------------------ commands
 
     /**
-     * {@code /sbs scan [start <channels>|full [preset] [channels]|kuudra|mark <text>|stop|status]};
+     * {@code /sbs scan [start <channels>|full [preset] [channels]|kuudra|m7|mark <text>|stop|status]};
      * either start form also takes {@code radius=<blocks>}.
      */
     public static void handleCommand(String argument) {
@@ -400,6 +409,12 @@ public final class ServerScanner {
                         preset == null ? rest : Arrays.copyOfRange(rest, 1, rest.length));
             }
             case "kuudra" -> start(ScanPreset.KUUDRA_RUN, rest);
+            case "m7" -> {
+                start(ScanPreset.M7_BOSS, rest);
+                if (running && session.preset == ScanPreset.M7_BOSS) {
+                    M7BossRecorder.startedManually();
+                }
+            }
             case "mark" -> mark(text.length() > 4 ? text.substring(4).trim() : "");
             case "stop", "off" -> {
                 if (running) {
@@ -522,6 +537,8 @@ public final class ServerScanner {
         PICKUPS = channels.contains(ScanChannel.INVENTORY);
         RESPAWNS = channels.contains(ScanChannel.WORLD);
         MOUSE = channels.contains(ScanChannel.MOUSE);
+        BOSS_IDS.clear();
+        BOSSBARS = channels.contains(ScanChannel.BOSSBAR);
         if (channels.contains(ScanChannel.SOUND)) {
             SoundListeners.add(SOUNDS);
         }
@@ -535,7 +552,108 @@ public final class ServerScanner {
         PICKUPS = false;
         RESPAWNS = false;
         MOUSE = false;
+        BOSSBARS = false;
         SoundListeners.remove(SOUNDS);
+    }
+
+    // ------------------------------------------------------------------ M7 boss preset
+
+    /** The running session's preset, or {@code null} (none running, or started by channel words). */
+    public static ScanPreset preset() {
+        Session current = session;
+        return running && current != null ? current.preset : null;
+    }
+
+    /** The auto-record start: the M7 preset with no extra words. */
+    static void startM7(String reason) {
+        start(ScanPreset.M7_BOSS, new String[0]);
+        if (running) {
+            autoMark(reason);
+        }
+    }
+
+    static void stopM7(String reason) {
+        stop(reason);
+    }
+
+    /** A mark written by the M7 recorder: same MARK event as {@code /sbs scan mark}, no chat echo. */
+    static void autoMark(String text) {
+        if (running) {
+            session.mark(text);
+        }
+    }
+
+    /**
+     * A floor-seven probe's line (dragon, relic, tick, lights, arrow align, ...) as a typed MARK
+     * event in the running session, besides its own latest.log line. Player names are redacted like
+     * chat. Costs one field read when no session runs.
+     */
+    public static void probe(String source, String text) {
+        if (!running || !DevMode.ACTIVE) {
+            return;
+        }
+        Session current = session;
+        JsonObject event = current.event(ScanChannel.MARK, "probe");
+        event.addProperty("source", source);
+        event.addProperty("text", LayoutSignature.redactPlayers(text, LayoutRecorder.knownPlayers()));
+        current.emit(ScanChannel.MARK, event, null);
+    }
+
+    /**
+     * {@code BossHealthOverlay.update}, HEAD, main thread (vanilla applies the packet there). Only
+     * called while {@link #BOSSBARS} is set.
+     */
+    public static void onBossEvent(net.minecraft.network.protocol.game.ClientboundBossEventPacket packet) {
+        Session current = session;
+        if (!running || current == null) {
+            return;
+        }
+        packet.dispatch(new net.minecraft.network.protocol.game.ClientboundBossEventPacket.Handler() {
+            @Override
+            public void add(java.util.UUID id, Component name, float progress,
+                    net.minecraft.world.BossEvent.BossBarColor color, net.minecraft.world.BossEvent.BossBarOverlay overlay,
+                    boolean darken, boolean music, boolean fog) {
+                write(id, ScanBossBar.Op.ADD, name, progress, color.name(), overlay.name(), darken, music, fog);
+            }
+
+            @Override
+            public void remove(java.util.UUID id) {
+                write(id, ScanBossBar.Op.REMOVE, null, 0f, null, null, false, false, false);
+            }
+
+            @Override
+            public void updateProgress(java.util.UUID id, float progress) {
+                write(id, ScanBossBar.Op.PROGRESS, null, progress, null, null, false, false, false);
+            }
+
+            @Override
+            public void updateName(java.util.UUID id, Component name) {
+                write(id, ScanBossBar.Op.NAME, name, 0f, null, null, false, false, false);
+            }
+
+            @Override
+            public void updateStyle(java.util.UUID id, net.minecraft.world.BossEvent.BossBarColor color,
+                    net.minecraft.world.BossEvent.BossBarOverlay overlay) {
+                write(id, ScanBossBar.Op.STYLE, null, 0f, color.name(), overlay.name(), false, false, false);
+            }
+
+            @Override
+            public void updateProperties(java.util.UUID id, boolean darken, boolean music, boolean fog) {
+                write(id, ScanBossBar.Op.PROPERTIES, null, 0f, null, null, darken, music, fog);
+            }
+
+            private void write(java.util.UUID id, ScanBossBar.Op op, Component name, float progress, String color,
+                    String overlay, boolean darken, boolean music, boolean fog) {
+                Set<String> players = name == null ? Set.of() : LayoutRecorder.knownPlayers();
+                String plain = name == null ? null : LayoutSignature.redactPlayers(name.getString(), players);
+                String raw = name == null ? null
+                        : LayoutSignature.redactPlayersKeepCodes(DevLogText.legacy(name), players);
+                JsonObject event = current.event(ScanChannel.BOSSBAR, op.type);
+                ScanBossBar.fill(event, BOSS_IDS.id(id, op), op, plain, raw, progress, color, overlay,
+                        darken, music, fog);
+                current.emit(ScanChannel.BOSSBAR, event, null);
+            }
+        });
     }
 
     private static void mark(String text) {

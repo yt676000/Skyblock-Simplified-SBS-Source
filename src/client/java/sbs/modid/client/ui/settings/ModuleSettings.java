@@ -529,6 +529,12 @@ public final class ModuleSettings {
                                 + "contents, every slot change as old -> new with timestamps, your own "
                                 + "clicks and the close. Only reads - nothing is clicked, cancelled or "
                                 + "sent. Not saved: a session ends with the game."),
+                SettingRow.toggle("Auto-record M7 Boss", () -> cfg().dev.scannerAutoM7,
+                                () -> { cfg().dev.scannerAutoM7 = !cfg().dev.scannerAutoM7; save(); })
+                        .describe("Starts one M7 boss scan (like /sbs scan m7) when an F7/M7 boss fight "
+                                + "begins and stops it at the end of the run or when you leave. Writes a "
+                                + "mark at every phase, gate section, terminal count and dragon. "
+                                + "Developer mode only."),
                 SettingRow.toggle("Scan Chat", () -> cfg().dev.scannerChat,
                                 () -> { cfg().dev.scannerChat = !cfg().dev.scannerChat; save(); })
                         .describe("A session started without channel words also writes every chat line "
@@ -3868,6 +3874,18 @@ public final class ModuleSettings {
                             () -> { cfg().fishing.hotspotGoneAlert = !cfg().fishing.hotspotGoneAlert; save(); })
                             .describe("A notice in the middle of the screen when the hotspot you "
                                     + "are fishing in despawns, so you don't keep casting there."),
+                    SettingRow.toggle("Hotspot Radar Helper", () -> cfg().fishing.hotspotRadar,
+                            () -> { cfg().fishing.hotspotRadar = !cfg().fishing.hotspotRadar; save(); })
+                            .describe("When you use the Hotspot Radar, its direction is drawn as a "
+                                    + "line. Use it again from another spot and a marker appears where "
+                                    + "the two directions cross - the nearest hotspot. Display only."),
+                    SettingRow.toggle("Show Known Hotspots", () -> cfg().fishing.showKnownHotspots,
+                            () -> { cfg().fishing.showKnownHotspots = !cfg().fishing.showKnownHotspots; save(); })
+                            .describe("A marker on every fishing hotspot you have seen in this lobby, "
+                                    + "labelled with its buff. It goes when the hotspot despawns."),
+                    SettingRow.enumOptions("Hotspot Radar Colour", () -> cfg().fishing.hotspotRadarColor,
+                            value -> { cfg().fishing.hotspotRadarColor = value; save(); }, v -> v.displayName())
+                            .describe("Colour of the radar line and of the hotspot markers."),
                     SettingRow.enumOptions("Alert For", () -> cfg().fishing.alertFilter(),
                             value -> { cfg().fishing.alertFilter = value; save(); },
                             v -> v.displayName())

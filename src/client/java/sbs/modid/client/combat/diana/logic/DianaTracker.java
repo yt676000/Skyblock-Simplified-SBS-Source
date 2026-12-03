@@ -9,6 +9,7 @@
 package sbs.modid.client.combat.diana.logic;
 
 import com.google.gson.JsonObject;
+import net.minecraft.network.chat.Component;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.combat.diana.model.MythCreature;
 import sbs.modid.client.core.async.SbsExecutors;
@@ -16,7 +17,9 @@ import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.ProfileContext;
 import sbs.modid.client.core.config.ProfileScopedStore;
 import sbs.modid.client.core.config.SBSFiles;
+import sbs.modid.client.core.location.SkyBlockLocation;
 import sbs.modid.client.core.tracker.TrackerStore;
+import sbs.modid.client.core.util.SackBreakdown;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -231,6 +234,36 @@ public final class DianaTracker implements ProfileScopedStore {
         lootSession.loot(loot, now);
         lootAllTime.loot(loot, now);
         lootChanged();
+    }
+
+    /**
+     * A "[Sacks]" message: books the creature drops that have no chat line of their own (see
+     * {@link DianaLoot#sackGain}). Only in the Hub and only while the player is at the ritual - a
+     * burrow, creature or drop within the last {@link DianaLootLedger#IDLE_MS} - so a claw bought or
+     * moved some other way while the tracker is idle is not counted as loot.
+     */
+    public void onSacks(Component message) {
+        if (message == null || !lootOn() || !SkyBlockLocation.onIsland("Hub")) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long last = lootSession.lastActivityAt;
+        if (last <= 0L || now - last > DianaLootLedger.IDLE_MS) {
+            return;
+        }
+        boolean booked = false;
+        for (Map.Entry<String, Long> gain : SackBreakdown.gains(message).entrySet()) {
+            DianaLoot.Loot loot = DianaLoot.sackGain(gain.getKey(), gain.getValue());
+            if (loot != null) {
+                ensureLootLoaded();
+                lootSession.loot(loot, now);
+                lootAllTime.loot(loot, now);
+                booked = true;
+            }
+        }
+        if (booked) {
+            lootChanged();
+        }
     }
 
     public long burrows() {

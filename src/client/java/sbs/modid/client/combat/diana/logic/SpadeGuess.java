@@ -34,16 +34,30 @@ import java.util.List;
  * packet - and one {@code block.note_block.harp} sound at the same place. The trail curves toward
  * the burrow as it goes and stops after at most about forty points, often long before reaching it.
  *
- * <h2>The rule</h2>
+ * <h2>The curve (2026-12-01)</h2>
+ *
+ * <p>The trail is a cubic Bézier drawn at equal steps of {@code t}, from the player to the top of
+ * the burrow block, with its third control point three blocks straight above the burrow. Fitting a
+ * cubic per axis to the points seen so far and following it to where it stops moving sideways gives
+ * the burrow's block itself: replayed over the capture below, every Echo lands on the block from
+ * its eighth point, and within two blocks from its fifth - up to 240 blocks out. See
+ * {@link #curveEnd}. The rule that follows is only the fallback for a trail the curve does not fit.
+ *
+ * <h2>The pitch rule</h2>
  *
  * <p>The harp's pitch starts near 0.5 and rises by a fixed step per point, and that step is
  * inversely proportional to how far the burrow is from the trail's first point:
  * {@code distance = scale / step + offset}, with both numbers in {@link DianaParticleData.EchoDistance}.
- * The direction is the chord from the first trail point to the latest one, flattened. Replayed over
- * the eleven Echoes of the capture whose burrow was then dug, the finished trail puts the guess 1-6
- * blocks from it up to 200 blocks out, 11 and 23 blocks off at 240 and 166. The first few points
- * curve and give a poor direction, so the guess appears after {@link #MIN_POINTS} points and keeps
- * moving onto the burrow as the trail grows.
+ *
+ * <p>The direction is the trail's closing tangent, flattened: the trail bends toward the burrow and
+ * is still bending when it stops, so its end points at the burrow and its start does not. The guess
+ * is where that tangent, cast on from the latest point, is the note distance from the first point.
+ * Replayed over the eleven Echoes of the capture whose burrow was then dug, the finished trail puts
+ * the guess within about 2 blocks of it up to 200 blocks out, about 5 off at 240 and 12 off at 166 -
+ * a 13-point trail. The chord from the first point to the latest, which this replaced, missed by up
+ * to 6 at 200, 11 at 240 and 23 at 166: nearly all of that was direction, not distance. The first
+ * few points curve and give a poor direction, so the guess appears after {@link #MIN_POINTS} points
+ * and keeps moving onto the burrow as the trail grows.
  *
  * <p>This replaces a cubic fit and an extrapolation whose five constants came from another client's
  * description of the old spade ability; the same capture had the player marking its guesses wrong.
@@ -77,6 +91,15 @@ public final class SpadeGuess {
     /** Past this the trail has been drawn and extra points are somebody else's. */
     private static final int MAX_POINTS = 64;
 
+    /**
+     * Trail steps the closing tangent is taken over. Replayed over the capture, spans of 2 to 8 all
+     * land within a block of each other; short spans follow the curve's end more closely.
+     */
+    private static final int TANGENT_SPAN = 3;
+
+    /** Below this the closing steps have no length to take a direction from. */
+    private static final double MIN_TANGENT = 0.1;
+
     /** A step this small would put the burrow thousands of blocks away; it is not a reading. */
     private static final double MIN_PITCH_STEP = 1.0E-3;
 
@@ -90,6 +113,31 @@ public final class SpadeGuess {
 
     /** Ticks between estimates. A point arrives every two ticks. */
     private static final int FIT_EVERY_TICKS = 4;
+
+    /** Fewest points a cubic is fitted to. Four always fit exactly and so prove nothing. */
+    static final int CURVE_MIN_POINTS = 5;
+
+    /** Furthest any point may sit from the fitted cubic. One trail leaves well under a thousandth. */
+    private static final double CURVE_TOLERANCE = 0.05;
+
+    /**
+     * How slow, as a share of the fastest it was seen moving, the curve must get to count as stopped.
+     * On six points of a long Echo the true end still reads about 0.05; one axis's stop alone
+     * is far above this.
+     */
+    private static final double CURVE_STOP = 0.15;
+
+    /** Past this index the "end" is a numerical accident; the longest captured curve ends at 127. */
+    private static final double MAX_CURVE_INDEX = 1000.0;
+
+    /** Further than the Hub is wide is not a burrow. */
+    private static final double MAX_CURVE_DISTANCE = 450.0;
+
+    /** Index step of the scan for where the curve stops; refined to well under it afterwards. */
+    private static final double SCAN_STEP = 0.25;
+
+    /** How far either side of the scan's best index the refinement looks. */
+    private static final double SETTLE_SPAN = SCAN_STEP;
 
     /** How far up and down from the trail's start the ground under a guess is searched for. */
     private static final int GROUND_SEARCH_UP = 12;
@@ -119,6 +167,9 @@ public final class SpadeGuess {
     /** The distance the notes gave for {@link #guess}, for the readout. */
     private volatile double guessDistance;
 
+    /** Whether {@link #guess} is the trail curve's end rather than the pitch rule's estimate. */
+    private volatile boolean guessExact;
+
     /** How many digs the player has already put into the current guess, carried on promotion. */
     private int guessDigs;
 
@@ -131,7 +182,12 @@ public final class SpadeGuess {
     private volatile long unclaimedTrail;
 
     /** What one estimate produced: where on the flat, and how far from the trail's start. */
-    record Estimate(double x, double z, double distance, double step) {
+    record Estimate(double x, double z, double distance, double step, double y) {
+
+        /** Whether this came from the curve's end, which also knows the height; NaN otherwise. */
+        boolean onCurve() {
+            return !Double.isNaN(y);
+        }
     }
 
     private SpadeGuess() {
@@ -148,6 +204,14 @@ public final class SpadeGuess {
     /** The live guess, or {@code null} when there is none. */
     public BlockPos guess() {
         return guess;
+    }
+
+    /**
+     * Whether the live guess is the end of the trail's own curve - the burrow's block, not an
+     * estimate - and so a place the pathfinder may route to.
+     */
+    public boolean exact() {
+        return guess != null && guessExact;
     }
 
     /** How sure anyone should be about {@link #guess}, given where its constants came from. */
@@ -251,17 +315,28 @@ public final class SpadeGuess {
             stage(GuessStage.FIT_FAILED);
             return null;
         }
-        if (trail.size() < MIN_POINTS || notes.size() < MIN_POINTS) {
+        if (trail.size() < MIN_POINTS) {
             stage(GuessStage.COLLECTING);
             return null;
         }
-        Estimate estimate = estimate(trail, notes, data.echo.scale, data.echo.offset);
+        // The curve needs no notes; the pitch rule, which only answers when the curve cannot, does.
+        Estimate estimate = curveEnd(trail, notes);
+        if (estimate == null) {
+            if (notes.size() < MIN_POINTS) {
+                stage(GuessStage.COLLECTING);
+                return null;
+            }
+            estimate = pitchEstimate(trail, notes, data.echo.scale, data.echo.offset);
+        }
         if (estimate == null) {
             stage(pitchStep(notes) < MIN_PITCH_STEP ? GuessStage.NO_PITCH : GuessStage.FIT_FAILED);
             return null;
         }
         guessDistance = estimate.distance();
-        BlockPos landing = ground(estimate.x(), estimate.z(), trail.get(0).y, data);
+        guessExact = estimate.onCurve();
+        BlockPos landing = estimate.onCurve()
+                ? curveBlock(estimate, data)
+                : ground(estimate.x(), estimate.z(), trail.get(0).y, data);
         DianaParticleData.Bounds bounds = data.hubBounds;
         if (bounds != null && bounds.usable()
                 && !bounds.contains(landing.getX(), landing.getY(), landing.getZ())) {
@@ -276,6 +351,15 @@ public final class SpadeGuess {
      * no direction or the notes do not rise. Pure, so the capture can be replayed against it.
      */
     static Estimate estimate(List<Vec3> trail, List<Double> notes, double scale, double offset) {
+        Estimate end = curveEnd(trail, notes);
+        return end != null ? end : pitchEstimate(trail, notes, scale, offset);
+    }
+
+    /**
+     * The older rule, kept for a trail the curve cannot be fitted to: the closing tangent cast out to
+     * the distance the notes give. Within about 2 blocks up to 200 out, 12 off at worst in the capture.
+     */
+    static Estimate pitchEstimate(List<Vec3> trail, List<Double> notes, double scale, double offset) {
         if (trail.size() < 2 || notes.size() < 2) {
             return null;
         }
@@ -292,8 +376,219 @@ public final class SpadeGuess {
             return null;
         }
         double distance = scale / step + offset;
+        double[] onTangent = alongTangent(trail, first, last, distance);
+        if (onTangent != null) {
+            return new Estimate(onTangent[0], onTangent[1], distance, step, Double.NaN);
+        }
         return new Estimate(first.x + dx / length * distance, first.z + dz / length * distance,
-                distance, step);
+                distance, step, Double.NaN);
+    }
+
+    /**
+     * The burrow's block under the curve's end. The end sits on top of the burrow, so the block is
+     * the one below it; when the world disagrees - the chunk is loaded and that block is not burrow
+     * ground - the column is searched as for a pitch guess, starting from the curve's height.
+     */
+    private static BlockPos curveBlock(Estimate estimate, DianaParticleData data) {
+        BlockPos block = new BlockPos((int) Math.floor(estimate.x()), (int) Math.round(estimate.y()) - 1,
+                (int) Math.floor(estimate.z()));
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft == null ? null : minecraft.level;
+        if (level == null || !level.hasChunkAt(block) || data.allowedGround(blockId(level, block))) {
+            return block;
+        }
+        return ground(estimate.x(), estimate.z(), estimate.y(), data);
+    }
+
+    // ------------------------------------------------------------------ the curve's end
+
+    /**
+     * Where the trail's curve ends, which is the burrow; {@code null} when the points are not one
+     * cubic or the curve has no end ahead of them, which leaves the pitch rule to answer.
+     *
+     * <p>Each trail point is one more equal step of {@code t} along a cubic Bézier, so every
+     * coordinate is a cubic polynomial in the point's index - fitted here by least squares, which on
+     * one trail leaves no residual at all. The curve's third control point sits straight above its
+     * last, so the curve comes down onto the burrow vertically: the burrow is where the horizontal
+     * velocity reaches zero, at the first index past the points seen so far where both {@code x} and
+     * {@code z} stop moving. That index does not have to be on the trail - a 200-block Echo draws 30
+     * of its 105 points - because the polynomial carries on where the particles stop.
+     */
+    static Estimate curveEnd(List<Vec3> trail, List<Double> notes) {
+        int n = trail.size();
+        if (n < CURVE_MIN_POINTS) {
+            return null;
+        }
+        double[] x = new double[n];
+        double[] y = new double[n];
+        double[] z = new double[n];
+        for (int i = 0; i < n; i++) {
+            Vec3 point = trail.get(i);
+            x[i] = point.x;
+            y[i] = point.y;
+            z[i] = point.z;
+        }
+        double[] cx = cubicFit(x);
+        double[] cy = cubicFit(y);
+        double[] cz = cubicFit(z);
+        if (cx == null || cy == null || cz == null
+                || worstResidual(cx, x) > CURVE_TOLERANCE || worstResidual(cy, y) > CURVE_TOLERANCE
+                || worstResidual(cz, z) > CURVE_TOLERANCE) {
+            // Not one cubic: a point of somebody else's trail got in, or a step was dropped.
+            return null;
+        }
+        // What "stopped" is measured against: the fastest the curve has been seen to move. Not its
+        // start alone - a long Echo leaves the player at 0.07 blocks a step and speeds up from there.
+        double from = n - 1;
+        double seenSpeed = Math.max(horizontalSpeed(cx, cz, 0.0), horizontalSpeed(cx, cz, from));
+        if (seenSpeed < MIN_TANGENT) {
+            return null;
+        }
+        // Scanned rather than solved per axis: on a short trail the x and z roots land several
+        // indices apart, and the stopping point is where the two together are slowest. A few
+        // thousand quadratic evaluations, only on a tick the trail grew.
+        double best = Double.NaN;
+        double bestSpeed = Double.MAX_VALUE;
+        for (double i = from; i <= MAX_CURVE_INDEX; i += SCAN_STEP) {
+            double speed = horizontalSpeed(cx, cz, i);
+            if (speed < bestSpeed) {
+                bestSpeed = speed;
+                best = i;
+            }
+        }
+        if (!Double.isNaN(best)) {
+            best = settle(cx, cz, best);
+            bestSpeed = horizontalSpeed(cx, cz, best);
+        }
+        if (Double.isNaN(best) || bestSpeed > CURVE_STOP * seenSpeed) {
+            return null;
+        }
+        double endX = evaluate(cx, best);
+        double endY = evaluate(cy, best);
+        double endZ = evaluate(cz, best);
+        Vec3 first = trail.get(0);
+        double distance = Math.hypot(endX - first.x, endZ - first.z);
+        if (distance > MAX_CURVE_DISTANCE) {
+            return null;
+        }
+        return new Estimate(endX, endZ, distance, notes.size() >= 2 ? pitchStep(notes) : 0.0, endY);
+    }
+
+    /** {@code c0 + c1*i + c2*i^2 + c3*i^3} fitted to {@code values} by index; {@code null} if singular. */
+    static double[] cubicFit(double[] values) {
+        int n = values.length;
+        double[][] m = new double[4][5];
+        for (int i = 0; i < n; i++) {
+            double[] powers = new double[7];
+            powers[0] = 1.0;
+            for (int p = 1; p < 7; p++) {
+                powers[p] = powers[p - 1] * i;
+            }
+            for (int row = 0; row < 4; row++) {
+                for (int col = 0; col < 4; col++) {
+                    m[row][col] += powers[row + col];
+                }
+                m[row][4] += powers[row] * values[i];
+            }
+        }
+        for (int col = 0; col < 4; col++) {
+            int pivot = col;
+            for (int row = col + 1; row < 4; row++) {
+                if (Math.abs(m[row][col]) > Math.abs(m[pivot][col])) {
+                    pivot = row;
+                }
+            }
+            if (Math.abs(m[pivot][col]) < 1.0E-12) {
+                return null;
+            }
+            double[] swap = m[col];
+            m[col] = m[pivot];
+            m[pivot] = swap;
+            for (int row = 0; row < 4; row++) {
+                if (row == col) {
+                    continue;
+                }
+                double factor = m[row][col] / m[col][col];
+                for (int k = col; k < 5; k++) {
+                    m[row][k] -= factor * m[col][k];
+                }
+            }
+        }
+        double[] out = new double[4];
+        for (int row = 0; row < 4; row++) {
+            out[row] = m[row][4] / m[row][row];
+        }
+        return out;
+    }
+
+    static double evaluate(double[] c, double i) {
+        return ((c[3] * i + c[2]) * i + c[1]) * i + c[0];
+    }
+
+    private static double worstResidual(double[] c, double[] values) {
+        double worst = 0.0;
+        for (int i = 0; i < values.length; i++) {
+            worst = Math.max(worst, Math.abs(evaluate(c, i) - values[i]));
+        }
+        return worst;
+    }
+
+    private static double horizontalSpeed(double[] cx, double[] cz, double i) {
+        return Math.hypot(velocity(cx, i), velocity(cz, i));
+    }
+
+    private static double velocity(double[] c, double i) {
+        return c[1] + 2.0 * c[2] * i + 3.0 * c[3] * i * i;
+    }
+
+    /** The index near {@code guess} where the horizontal speed is least, by golden-section search. */
+    private static double settle(double[] cx, double[] cz, double guess) {
+        double lo = guess - SETTLE_SPAN;
+        double hi = guess + SETTLE_SPAN;
+        for (int i = 0; i < 40; i++) {
+            double a = hi - (hi - lo) * 0.6180339887;
+            double b = lo + (hi - lo) * 0.6180339887;
+            if (horizontalSpeed(cx, cz, a) < horizontalSpeed(cx, cz, b)) {
+                hi = b;
+            } else {
+                lo = a;
+            }
+        }
+        return (lo + hi) / 2.0;
+    }
+
+    /**
+     * The point on the trail's closing tangent that is {@code distance} from its first point, on the
+     * flat; {@code null} when the tangent has no length or never reaches that distance ahead of the
+     * trail, which leaves the chord to answer.
+     *
+     * <p>The tangent is the chord over the last {@link #TANGENT_SPAN} steps. It is cast from the
+     * latest point and stopped where it crosses the circle of the note distance around the first
+     * point: the distance is measured from there, the direction is not.
+     */
+    private static double[] alongTangent(List<Vec3> trail, Vec3 first, Vec3 last, double distance) {
+        Vec3 from = trail.get(Math.max(0, trail.size() - 1 - TANGENT_SPAN));
+        double ux = last.x - from.x;
+        double uz = last.z - from.z;
+        double length = Math.hypot(ux, uz);
+        if (length < MIN_TANGENT) {
+            return null;
+        }
+        ux /= length;
+        uz /= length;
+        // |last + t*u - first| = distance, solved for the root ahead of the latest point.
+        double wx = last.x - first.x;
+        double wz = last.z - first.z;
+        double along = wx * ux + wz * uz;
+        double discriminant = along * along - (wx * wx + wz * wz) + distance * distance;
+        if (discriminant < 0.0) {
+            return null;
+        }
+        double t = -along + Math.sqrt(discriminant);
+        if (t < 0.0) {
+            return null;
+        }
+        return new double[] {last.x + ux * t, last.z + uz * t};
     }
 
     /**
@@ -387,6 +682,7 @@ public final class SpadeGuess {
         guess = null;
         guessAt = 0L;
         guessDistance = 0.0;
+        guessExact = false;
         guessDigs = 0;
         stage = GuessStage.IDLE;
         unclaimedTrail = 0L;

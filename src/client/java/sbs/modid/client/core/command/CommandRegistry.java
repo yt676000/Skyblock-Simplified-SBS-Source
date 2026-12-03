@@ -375,9 +375,10 @@ public final class CommandRegistry {
         dev(l, "sbs", "sharddump", List.of(), "[arm|off]", "Dumps how the last shard menu was read.");
         dev(l, "sbs", "chatprobe", List.of(), "[arm|off|status]", "Writes every chat line to a file.");
         dev(l, "sbs", "scan", List.of(),
-                "[full [fishing|dungeon|slayer|mining|kuudra|diana]|start <channels|all>|mark <text>|stop|status] [radius=<n>]",
+                "[full [fishing|dungeon|slayer|mining|kuudra|diana|m7_boss]|m7|start <channels|all>|mark <text>|stop|status] [radius=<n>]",
                 "Server Scanner: menus, clicks and any of chat, actionbar, scoreboard, tablist, entity, damage, sound,"
-                        + " title, inventory, particles, blocks, world as JSONL plus a timeline and summary.txt.");
+                        + " title, bossbar, inventory, particles, blocks, world as JSONL plus a timeline and summary.txt."
+                        + " m7 records an F7/M7 boss fight with phase marks.");
         dev(l, "sbs", "logmenu", List.of(), "", "Logs the open menu once, in full, into the scan session or its own file.");
         dev(l, "sbs", "particleprobe", List.of(), "[arm|off|status]", "Writes every particle packet to a file.");
         dev(l, "sbs", "soundprobe", List.of(), "[arm|off|status]", "Writes every nearby sound to a file.");

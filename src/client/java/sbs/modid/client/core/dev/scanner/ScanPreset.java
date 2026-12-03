@@ -14,6 +14,7 @@ import java.util.Set;
 
 import static sbs.modid.client.core.dev.scanner.ScanChannel.ACTIONBAR;
 import static sbs.modid.client.core.dev.scanner.ScanChannel.BLOCKS;
+import static sbs.modid.client.core.dev.scanner.ScanChannel.BOSSBAR;
 import static sbs.modid.client.core.dev.scanner.ScanChannel.CHAT;
 import static sbs.modid.client.core.dev.scanner.ScanChannel.DAMAGE;
 import static sbs.modid.client.core.dev.scanner.ScanChannel.ENTITY;
@@ -86,7 +87,15 @@ public enum ScanPreset {
      * Diana: burrows and the spade's guess are particles and sounds, the inquisitor an entity
      * spawn. A wide radius, because the burrow particles are what is being looked for.
      */
-    DIANA(48, false, text(ENTITY, DAMAGE, SOUND, TITLE, INVENTORY, WORLD, PARTICLES, MOUSE));
+    DIANA(48, false, text(ENTITY, DAMAGE, SOUND, TITLE, INVENTORY, WORLD, PARTICLES, MOUSE)),
+
+    /**
+     * F7/M7 boss fight, all phases: the boss bar is the HP source, devices and gates are blocks,
+     * relics, dragons and crystals entities, the dragon spawn cue particles (aggregated per type per
+     * second, as always). Radius 96 because the P5 arena is wider than any room; the party is kept,
+     * names redacted as everywhere. Started by {@code /sbs scan m7} or the auto-record setting.
+     */
+    M7_BOSS(96, true, text(ENTITY, DAMAGE, SOUND, TITLE, BOSSBAR, INVENTORY, WORLD, PARTICLES, BLOCKS));
 
     public final int radius;
     /** Whether other real players are recorded (a party matters there); otherwise they are noise. */

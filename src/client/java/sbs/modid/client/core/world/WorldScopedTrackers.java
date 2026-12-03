@@ -157,6 +157,7 @@ public final class WorldScopedTrackers {
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.SeaCreatureAnnouncer.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.FishingShare.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.HotspotGoneAlert.getInstance().onWorldChange());
+        WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.SeaCreatureDrops.getInstance().onWorldChange());
         // Effective blocks: candidates are positions in the old level.
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.logic.EffectiveBlockScanner.getInstance().onWorldChange());

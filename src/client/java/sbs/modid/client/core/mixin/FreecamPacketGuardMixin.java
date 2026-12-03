@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import sbs.modid.client.core.chat.OutgoingCommands;
 import sbs.modid.client.helper.build.logic.FreecamPacketGuard;
 import sbs.modid.client.helper.build.logic.FreecamPacketLog;
 
@@ -24,7 +25,9 @@ import sbs.modid.client.helper.build.logic.FreecamPacketLog;
  * ChannelFutureListener, boolean)} - the one- and two-argument overloads delegate to it (26.2
  * bytecode). While freecam is on, {@link FreecamPacketGuard#filter} drops what a player standing
  * still would not send and swaps movement packets for ones rebuilt from the player entity; otherwise
- * the packet goes through untouched. The developer-mode counter sees what is actually sent.
+ * the packet goes through untouched. The developer-mode counter sees what is actually sent, and
+ * {@link OutgoingCommands} notes when a command went out, so announcements can wait out the
+ * server's command cooldown instead of being refused by it.
  */
 @Mixin(Connection.class)
 public abstract class FreecamPacketGuardMixin {
@@ -48,6 +51,7 @@ public abstract class FreecamPacketGuardMixin {
             return;
         }
         FreecamPacketLog.record(out);
+        OutgoingCommands.record(out);
         if (out != packet) {
             ci.cancel();
             SBS$RESENDING.set(true);

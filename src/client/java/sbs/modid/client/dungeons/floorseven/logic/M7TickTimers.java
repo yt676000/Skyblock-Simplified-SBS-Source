@@ -242,6 +242,8 @@ public final class M7TickTimers {
     }
 
     private static void log(double now, String event) {
-        SkyblockSimplifiedSBS.LOGGER.info(M7TickProbe.line(now, ServerStatsTracker.getInstance().tps(), event));
+        String line = M7TickProbe.line(now, ServerStatsTracker.getInstance().tps(), event);
+        SkyblockSimplifiedSBS.LOGGER.info(line);
+        sbs.modid.client.core.dev.scanner.ServerScanner.probe("tick", line);
     }
 }

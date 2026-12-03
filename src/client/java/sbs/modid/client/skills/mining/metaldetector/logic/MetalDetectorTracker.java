@@ -61,7 +61,7 @@ public final class MetalDetectorTracker {
     public static final String ZONE = "Mines of Divan";
 
     /** Transient-waypoint source key, so the fix can be cleared without touching other waypoints. */
-    private static final String WAYPOINT_SOURCE = "metal_detector";
+    private static final String WAYPOINT_SOURCE = Waypoint.SOURCE_METAL_DETECTOR;
 
     /**
      * Anything on the bar that says "treasure" at all, for the diagnostic below - a guard for the day

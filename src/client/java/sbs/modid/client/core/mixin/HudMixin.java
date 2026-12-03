@@ -798,6 +798,10 @@ public class HudMixin {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.gyro")) {
             sbs.modid.client.combat.gyro.render.GyroPreview.render(g);
         }
+        // Hotspot Radar Helper: the last reading's direction and hint; one volatile read when idle.
+        try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotspotRadar")) {
+            sbs.modid.client.skills.fishing.render.HotspotRadarRender.render(g);
+        }
     }
 
     /** Effective Ore Blocks: visible ore faces tinted by yield per strength (self-gating on toggle + zone). */
@@ -1043,6 +1047,8 @@ public class HudMixin {
                 sbs.modid.client.core.dev.scanner.ServerScanner.onActionBar(message);
                 // Glacite Cold: capture log + reading (which HUD line carries it is unverified).
                 sbs.modid.client.skills.mining.logic.ColdTracker.getInstance().onActionBar(text);
+                // Hotspot Radar probe: changed action-bar lines in the 2 s after a radar use.
+                sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onActionBar(text);
                 // Crop Analyzer capture (research, off by default).
                 sbs.modid.client.skills.garden.logic.CropAnalyzerCapture.getInstance()
                         .onText("actionbar", text);

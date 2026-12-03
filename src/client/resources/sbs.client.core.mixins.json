@@ -17,6 +17,7 @@
     "DianaDevLogMixin",
     "ServerScannerPacketMixin",
     "DianaEchoSoundMixin",
+    "HotspotRadarSoundMixin",
     "DianaPacketCountMixin",
     "EntityDataProbeMixin",
     "ExampleClientMixin",

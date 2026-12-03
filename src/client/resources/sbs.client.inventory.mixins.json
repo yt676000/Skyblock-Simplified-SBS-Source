@@ -17,6 +17,7 @@
     "InventoryWindowBarMixin",
     "InventoryWindowMixin",
     "ItemProtectionDropMixin",
+    "LotusWikiClickMixin",
     "ItemProtectionGuardMixin",
     "ItemProtectionInputMixin",
     "LayoutOpenerSlotMixin",

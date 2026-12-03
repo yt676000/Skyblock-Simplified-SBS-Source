@@ -124,6 +124,10 @@ public final class TickTasks {
                 TickTask.of("tick.HotspotGoneAlert",
                         c -> c.fishing() && sbs.modid.client.skills.fishing.logic.HotspotGoneAlert.on(),
                         () -> sbs.modid.client.skills.fishing.logic.HotspotGoneAlert.getInstance().onClientTick()),
+                // Hotspot Radar Helper: closes a use's window, scans labels once a second, republishes on change.
+                TickTask.of("tick.HotspotRadar",
+                        c -> c.inSkyBlock() && !c.inCatacombs() && sbs.modid.client.skills.fishing.logic.HotspotRadar.on(),
+                        () -> sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onClientTick()),
                 // Any island, and singleplayer.
                 TickTask.of("tick.MobHighlightTracker", PLAYER,
                         () -> sbs.modid.client.combat.mobhighlight.logic.MobHighlightTracker.getInstance().onClientTick()),
@@ -429,6 +433,7 @@ public final class TickTasks {
                                     sbs.modid.client.combat.diana.logic.SpadeGuess.getInstance().onClientTick();
                                     sbs.modid.client.combat.diana.logic.MythMobTracker.getInstance().onClientTick();
                                     sbs.modid.client.combat.diana.render.BurrowMarkers.onClientTick();
+                                    sbs.modid.client.combat.diana.logic.WarpSuggestion.onClientTick();
                                 })),
                 // Outside the guard on purpose, and measures itself.
                 TickTask.selfMeasured("tick.DianaDevLog", ALWAYS,

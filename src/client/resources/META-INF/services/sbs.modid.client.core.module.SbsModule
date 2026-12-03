@@ -76,6 +76,7 @@ sbs.modid.client.helper.rift.RiftTimeModule
 sbs.modid.client.helper.routes.RoutesModule
 sbs.modid.client.helper.scoreboard.CustomScoreboardModule
 sbs.modid.client.helper.seymour.SeymourColoursModule
+sbs.modid.client.helper.skyblockmenu.SkyBlockMenuButtonsModule
 sbs.modid.client.helper.slothotkey.SlotHotkeysModule
 sbs.modid.client.helper.sound.SoundManagerModule
 sbs.modid.client.helper.springboots.SpringBootsModule
@@ -120,6 +121,7 @@ sbs.modid.client.social.chat.ChatTabsModule
 sbs.modid.client.social.notes.PlayerNotesModule
 sbs.modid.client.social.party.PartyHighlightModule
 sbs.modid.client.social.party.PartyOverlayModule
+sbs.modid.client.social.rngshare.RngPartyShareModule
 sbs.modid.client.social.sendcoords.SendCoordsModule
 sbs.modid.client.ui.font.FontsModule
 sbs.modid.client.helper.hitboxes.EntityHitboxesModule

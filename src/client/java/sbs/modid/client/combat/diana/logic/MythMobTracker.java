@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import sbs.modid.client.combat.diana.model.MythCreature;
 import sbs.modid.client.core.alert.Alerts;
 import sbs.modid.client.core.audio.SbsAudio;
+import sbs.modid.client.core.chat.OutgoingCommands;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.entity.EntityIndex;
@@ -131,6 +132,30 @@ public final class MythMobTracker {
 
     /** Entity ids already announced, so one creature produces one party message. */
     private final Set<Integer> announced = new HashSet<>();
+
+    /** Entity id -> when it was first matched, so another player's spawn gets its grace period. */
+    private final Map<Integer, Long> firstMatched = new HashMap<>();
+
+    /**
+     * How long no command may have gone out before an announcement is sent.
+     *
+     * <p>Hypixel refuses a command that follows another within about a second ("This command is on
+     * cooldown"), and the refusal is only a chat line. Waiting for a quiet moment is what keeps the
+     * single message from being lost; a second attempt after a refusal would be a retry, which the
+     * mod never does.
+     */
+    static final long COMMAND_GAP_MS = 1_500L;
+
+    /**
+     * How long another player's creature is watched before it is announced.
+     *
+     * <p>Whoever dug it is usually in a party of their own and posts it at once. This gives their
+     * message time to arrive, so a party both players share hears about it once rather than twice.
+     */
+    static final long OTHERS_GRACE_MS = 3_000L;
+
+    /** Two reports of one creature within this distance are the same creature. */
+    private static final double SAME_CREATURE_BLOCKS = 10.0;
 
     /** What is on screen right now, rebuilt each tick. Copy-on-write: the render pass reads it. */
     private final List<Sighting> sightings = new CopyOnWriteArrayList<>();
@@ -271,9 +296,10 @@ public final class MythMobTracker {
                     hits, starred, now, null);
             found.add(sighting);
             matched++;
+            long first = firstMatched.computeIfAbsent(id, k -> now);
 
             maybeAlert(cfg, id, sighting);
-            maybeAnnounce(cfg, id, sighting, player);
+            maybeAnnounce(cfg, id, sighting, player, now - first);
         }
 
         if (!found.isEmpty() || !sightings.isEmpty()) {
@@ -310,27 +336,68 @@ public final class MythMobTracker {
     }
 
     /**
-     * Posts the spawn to party chat, at most once per creature, and only when it is <b>yours</b>.
+     * Posts the spawn to party chat, at most once per creature.
      *
      * <p>Off by default and opt-in, because this is the mod speaking to other people unprompted.
      * Single-shot per creature for the same reason every announcement in this mod is: a feature that
      * repeats is one the party mutes.
      *
-     * <p><b>Yours</b> means a burrow you dug spawned it, which chat states and nothing else does.
-     * Without that test this fires on the first sighting of any Inquisitor - including one somebody
-     * else dug up forty blocks away - and posts it to your party under your name. That is not a
-     * false coordinate, but it is a claim about who found it, and it turns one person's party into a
-     * relay for every spawn in the lobby.
+     * <p>By default only <b>yours</b> - a burrow you dug spawned it, which chat states and nothing
+     * else does. Without that test this fires on the first sighting of any Inquisitor, including one
+     * somebody else dug up forty blocks away, and turns one person's party into a relay for every
+     * spawn in the lobby. {@code announceOthersSpawns} is the player choosing exactly that relay;
+     * see {@link #shouldAnnounce} for the conditions it still has to meet.
+     *
+     * <p>A tick on which the answer is "not yet" sends nothing and marks nothing, so the creature is
+     * looked at again on the next tick. That is waiting, not retrying: the message is sent once.
      */
-    private void maybeAnnounce(SBSConfig.DianaSettings cfg, int id, Sighting sighting, Player player) {
+    private void maybeAnnounce(SBSConfig.DianaSettings cfg, int id, Sighting sighting, Player player,
+                               long matchedForMs) {
         if (!cfg.announceSpawnsToParty || announced.contains(id)) {
             return;
         }
-        if (!DianaTracker.getInstance().justSpawned(sighting.creature())) {
+        boolean own = DianaTracker.getInstance().justSpawned(sighting.creature());
+        boolean partyKnows = !own && sharedNear(sighting.creature(), sighting.pos());
+        if (!shouldAnnounce(own, cfg.announceOthersSpawns, partyKnows, matchedForMs,
+                OutgoingCommands.quietFor(COMMAND_GAP_MS))) {
             return;
         }
         announced.add(id);
-        RareCreatureShare.getInstance().announce(sighting, player);
+        RareCreatureShare.getInstance().announce(sighting, player, own);
+    }
+
+    /**
+     * Whether a sighted creature is announced on this tick.
+     *
+     * <ul>
+     *   <li>Nothing goes out while a command was sent in the last {@link #COMMAND_GAP_MS} - the
+     *       server would refuse it, and a refused announcement is a lost one.</li>
+     *   <li>Your own spawn goes out as soon as that allows.</li>
+     *   <li>Somebody else's only when the player opted in, the party has not already been told
+     *       about it, and it has been in view for {@link #OTHERS_GRACE_MS}, so the digger's own
+     *       message has had time to arrive first.</li>
+     * </ul>
+     */
+    static boolean shouldAnnounce(boolean own, boolean othersAllowed, boolean partyKnows,
+                                  long matchedForMs, boolean commandsQuiet) {
+        if (!commandsQuiet) {
+            return false;
+        }
+        if (own) {
+            return true;
+        }
+        return othersAllowed && !partyKnows && matchedForMs >= OTHERS_GRACE_MS;
+    }
+
+    /** Whether somebody already posted this creature at about this position. */
+    private boolean sharedNear(MythCreature creature, BlockPos pos) {
+        for (Sighting existing : shared) {
+            if (existing.creature() == creature
+                    && Vec3.atCenterOf(existing.pos()).distanceTo(Vec3.atCenterOf(pos)) <= SAME_CREATURE_BLOCKS) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Drops entities that have gone, and the bookkeeping sets with them. */
@@ -340,6 +407,7 @@ public final class MythMobTracker {
         dismissed.removeIf(id -> level.getEntity(id) == null);
         alerted.removeIf(id -> level.getEntity(id) == null);
         announced.removeIf(id -> level.getEntity(id) == null);
+        firstMatched.keySet().removeIf(id -> level.getEntity(id) == null);
     }
 
     /** A creature somebody else found, from their coordinates in party chat. */
@@ -347,13 +415,10 @@ public final class MythMobTracker {
         if (creature == null || pos == null) {
             return;
         }
-        for (Sighting existing : shared) {
-            if (existing.creature() == creature
-                    && Vec3.atCenterOf(existing.pos()).distanceTo(Vec3.atCenterOf(pos)) <= 10.0) {
-                // The same creature, shared twice. Ten blocks because two people standing either
-                // side of one Inquisitor report positions that far apart.
-                return;
-            }
+        if (sharedNear(creature, pos)) {
+            // The same creature, shared twice. Ten blocks because two people standing either
+            // side of one Inquisitor report positions that far apart.
+            return;
         }
         shared.add(new Sighting(creature, creature.defaultName(), pos,
                 -1, -1, null, false, System.currentTimeMillis(), sender));
@@ -365,6 +430,7 @@ public final class MythMobTracker {
         dismissed.clear();
         alerted.clear();
         announced.clear();
+        firstMatched.clear();
         sightings.clear();
         shared.clear();
         version++;

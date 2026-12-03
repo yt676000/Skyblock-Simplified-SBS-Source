@@ -133,8 +133,8 @@ public final class ChatTabsModule implements SbsModule {
                                 + "leave the party if Party was selected."),
                 SettingRow.toggle("Follow The Tabs", () -> sendCfg().followTabs,
                         () -> { sendCfg().followTabs = !sendCfg().followTabs; save(); })
-                        .describe("Clicking a tab also sets where you send. The All and DM tabs are "
-                                + "not destinations, so those select Public rather than guessing - a "
+                        .describe("Clicking a tab also sets where you send. The All, DM, IRC and Mod "
+                                + "tabs are not destinations, so those select Public rather than guessing - a "
                                 + "DM needs a name, and the last person to message you is not "
                                 + "necessarily who you meant. On by default."),
                 SettingRow.toggle("Colour The Chat Box", () -> sendCfg().colorInput,
@@ -193,6 +193,10 @@ public final class ChatTabsModule implements SbsModule {
                         () -> { cfg().tabPrivate = !cfg().tabPrivate; apply(); })
                         .describe(ChatTab.PRIVATE.description() + ". On by default."),
                 ircTab(),
+                SettingRow.toggle("Mod Tab", () -> cfg().tabMod,
+                        () -> { cfg().tabMod = !cfg().tabMod; apply(); })
+                        .describe(ChatTab.MOD.description() + ". They show on All and here, never "
+                                + "on the channel tabs. On by default."),
 
                 SettingRow.label("Keep out of the All tab (still readable on its own tab):"),
                 SettingRow.toggle("Mute Public Chat", () -> cfg().mutePublic,
@@ -223,11 +227,6 @@ public final class ChatTabsModule implements SbsModule {
                         .describe("Keeps everything the server says - rewards, warnings, level-ups "
                                 + "- visible on every tab instead of only on All. Off by default, "
                                 + "so the Party tab really is nothing but party chat."),
-                SettingRow.toggle("Keep SBS Messages", () -> cfg().keepModMessages,
-                        () -> { cfg().keepModMessages = !cfg().keepModMessages; apply(); })
-                        .describe("Keeps this mod's own [SBS] lines visible on every tab, so an "
-                                + "alert you asked for is never swallowed by your own filter. On "
-                                + "by default."),
 
                 SettingRow.keybind("Next Tab Key", () -> cfg().cycleKey,
                         key -> { cfg().cycleKey = key; ConfigManager.getInstance().save(); })

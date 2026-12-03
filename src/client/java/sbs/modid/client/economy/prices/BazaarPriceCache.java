@@ -356,6 +356,19 @@ public final class BazaarPriceCache {
                     product.quick_status.buyMovingWeek, product.quick_status.sellMovingWeek,
                     product.quick_status.buyOrders, product.quick_status.sellOrders));
         }
+        // Products Hypixel re-keyed with _NEW keep their old id listed with an empty book (seen
+        // 2026-12-02: ENCHANTMENT_LOOTING_7 -> ENCHANTMENT_LOOTING_NEW_7). Items still carry the
+        // old id, so it answers with the new product's prices.
+        for (String id : response.products.keySet()) {
+            if (!id.contains("_NEW")) {
+                continue;
+            }
+            String old = id.replaceFirst("_NEW(_|$)", "$1");
+            if (!map.containsKey(old) && map.containsKey(id)) {
+                map.put(old, map.get(id));
+                volumeMap.put(old, volumeMap.get(id));
+            }
+        }
         this.prices = Map.copyOf(map);
         this.volumes = Map.copyOf(volumeMap);
         PriceVersion.bump();

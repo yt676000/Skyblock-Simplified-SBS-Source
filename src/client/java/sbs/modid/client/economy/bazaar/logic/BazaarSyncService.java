@@ -374,6 +374,13 @@ public final class BazaarSyncService {
             return null;
         }
         BazaarApiClient.Product product = response.products.get(id);
+        if (product != null && !isEmptyBook(product)) {
+            return product;
+        }
+        BazaarApiClient.Product migrated = response.products.get(migratedId(id));
+        if (migrated != null) {
+            return migrated;
+        }
         if (product != null) {
             return product;
         }
@@ -385,6 +392,26 @@ public final class BazaarSyncService {
             return response.products.get(upper.substring("SHARD_".length()) + "_SHARD");
         }
         return null;
+    }
+
+    private static boolean isEmptyBook(BazaarApiClient.Product product) {
+        return (product.sell_summary == null || product.sell_summary.isEmpty())
+                && (product.buy_summary == null || product.buy_summary.isEmpty());
+    }
+
+    /**
+     * The id Hypixel moved a product to, when it re-keyed it with {@code _NEW} and left the old
+     * product listed with an empty book. Seen 2026-12-02: {@code ENCHANTMENT_LOOTING_7} has no
+     * orders and trades as {@code ENCHANTMENT_LOOTING_NEW_7} (also Looting VI and
+     * {@code AMALGAMATED_CRIMSONITE_NEW}). For an enchantment the marker sits before the level.
+     */
+    static String migratedId(String id) {
+        String upper = id.toUpperCase(java.util.Locale.ROOT);
+        java.util.regex.Matcher level = java.util.regex.Pattern.compile("^(ENCHANTMENT_.+)_(\\d+)$").matcher(upper);
+        if (level.matches()) {
+            return level.group(1) + "_NEW_" + level.group(2);
+        }
+        return upper + "_NEW";
     }
 
     /** RGB (no alpha) status color for chat text, matching the in-GUI highlight colors. */

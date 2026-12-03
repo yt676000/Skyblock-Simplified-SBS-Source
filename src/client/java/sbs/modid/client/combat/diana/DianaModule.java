@@ -10,6 +10,8 @@ package sbs.modid.client.combat.diana;
 
 import sbs.modid.client.combat.diana.logic.DianaHudLayout;
 import sbs.modid.client.combat.diana.logic.DianaTracker;
+import sbs.modid.client.combat.diana.logic.WarpSuggestion;
+import sbs.modid.client.combat.diana.model.HubWarp;
 import sbs.modid.client.combat.diana.model.LootPriceSource;
 import sbs.modid.client.combat.diana.model.DianaHudLine.LegacySwitch;
 import sbs.modid.client.combat.diana.model.MythCreature;
@@ -42,10 +44,10 @@ import java.util.List;
  *
  * <h2>What it deliberately will not do</h2>
  *
- * <p>Two of this feature's obvious conveniences are missing on purpose, and the settings that stand
- * where they would be say as much: the Sphinx's answer is marked and never sent, and the best warp
- * is named and never taken. Both would be the mod playing the game rather than showing it, which is
- * the line the whole project is built on. See {@code SPEC_DIANA.md} section 8.
+ * <p>Two of this feature's obvious conveniences were first left out on purpose - sending the
+ * Sphinx's answer and taking the best warp - and both were later added on the maintainer's request,
+ * each off by default and one command per player action. The reasoning for and against stays in
+ * {@code SPEC_DIANA.md} section 8 and on {@code SphinxAnswers} and {@code WarpSuggestion}.
  */
 public final class DianaModule implements SbsModule {
 
@@ -166,9 +168,35 @@ public final class DianaModule implements SbsModule {
 
         rows.add(SettingRow.toggle("Suggested Warp", () -> cfg().suggestWarp,
                         () -> { cfg().suggestWarp = !cfg().suggestWarp; save(); })
-                .describe("Names the Hub warp that lands nearest the guess, under the marker. It "
-                        + "only ever names it - bind the warp to a key yourself under Command "
-                        + "Keybinds if you want one press. The mod does not travel for you."));
+                .describe("Writes the Hub warp that lands nearest the guess under the marker, "
+                        + "e.g. \"/warp da\". Updates as you walk; empty when walking is faster."));
+
+        rows.add(SettingRow.toggle("Pathfind to Burrows", () -> cfg().pathfind,
+                        () -> { cfg().pathfind = !cfg().pathfind; save(); })
+                .describe("Draws a walking route to the nearest burrow, or to the spade guess once "
+                        + "its trail has given away the exact block. Off, the markers stay and no "
+                        + "route is drawn. Arrow guesses are never routed to - they are estimates."));
+
+        rows.add(SettingRow.keybind("Warp to Next Guess Key", () -> cfg().warpKey,
+                        key -> { cfg().warpKey = key; save(); })
+                .describe("One press sends /warp for the warp nearest the next guess - the nearest "
+                        + "arrow guess, else the spade guess. Only in the Hub, one warp per press, "
+                        + "never repeated; says so in chat when walking is faster or the warp is "
+                        + "still cooling down. Unbound by default."));
+
+        rows.add(SettingRow.label("§8Hub warps the suggestion and the key may use:"));
+        for (HubWarp warp : HubWarp.values()) {
+            rows.add(SettingRow.toggle("Use /warp " + warp.command(),
+                            () -> WarpSuggestion.enabled(warp),
+                            () -> WarpSuggestion.toggle(warp))
+                    .describe(warp.displayName() + ". Switch it off if it is not unlocked on this "
+                            + "profile or you would rather not land there."));
+        }
+
+        rows.add(SettingRow.button("Forget Learned Warp Points", WarpSuggestion::forgetLearned)
+                .describe("After the key warps you, the mod remembers where that warp really "
+                        + "landed and uses that instead of its built-in guess. This forgets those "
+                        + "points, e.g. after Hypixel moves a warp."));
 
         // --- Prompts ---
         rows.add(SettingRow.label("§bPrompts"));
@@ -287,7 +315,17 @@ public final class DianaModule implements SbsModule {
                         () -> { cfg().announceSpawnsToParty = !cfg().announceSpawnsToParty; save(); })
                 .describe("Posts your coordinates and the creature to party chat when one spawns. "
                         + "Off by default because it puts words in your mouth in front of other "
-                        + "people. Once per creature, never repeated."));
+                        + "people. Once per creature, never repeated. Waits until no command has "
+                        + "gone out for a moment, so it is not refused by the server's command "
+                        + "cooldown when another message was just sent."));
+
+        rows.add(SettingRow.toggle("Also Announce Other Players' Spawns",
+                        () -> cfg().announceOthersSpawns,
+                        () -> { cfg().announceOthersSpawns = !cfg().announceOthersSpawns; save(); })
+                .describe("Off: only creatures your own burrows spawned are posted. On: rare "
+                        + "creatures somebody else dug up nearby are posted too, at the creature's "
+                        + "position. Skipped when your party was already told about that creature. "
+                        + "Needs Announce Spawns to Party."));
 
         rows.add(SettingRow.text("Announce Format", "{creature}", 64,
                         () -> cfg().announceFormat,
@@ -359,8 +397,9 @@ public final class DianaModule implements SbsModule {
 
         rows.add(SettingRow.toggle("Click Anywhere to Answer", () -> cfg().sphinxClickToAnswer,
                         () -> { cfg().sphinxClickToAnswer = !cfg().sphinxClickToAnswer; save(); })
-                .describe("With the chat open, a left-click anywhere gives the marked answer "
-                        + "instead of you having to click the answer itself. Armed only for half a "
+                .describe("A left-click anywhere - in the world, or anywhere in the open chat - "
+                        + "gives the marked answer instead of you having to click the answer itself; "
+                        + "that click does not also swing. Armed only for half a "
                         + "minute after a riddle is solved, once per riddle, and never retried. Off "
                         + "by default: this is the one place the mod turns a click you did not aim "
                         + "into a command. CTRL + click still copies a message."));

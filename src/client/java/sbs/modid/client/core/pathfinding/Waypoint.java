@@ -200,6 +200,38 @@ public final class Waypoint {
     public static final String SOURCE_M7_RELICS = "m7_relics";
 
     /**
+     * {@link #source} value for the Metal Detector's treasure fix in the Mines of Divan: one marker
+     * where the solver places the buried chest, replaced as readings come in and cleared when the
+     * chest is found or the player leaves the zone.
+     *
+     * <p>Left {@link #routable}: no route source walks to it outside developer mode, so the flag
+     * changes nothing today.
+     */
+    public static final String SOURCE_METAL_DETECTOR = "metal_detector";
+
+    /**
+     * {@link #source} value for the Fallen Star marker: the centre of the Dwarven Mines zone a star
+     * was announced to have crashed in, so an approximate place rather than the star itself. Cleared
+     * when the star times out, the module is switched off, or the world changes.
+     *
+     * <p>Left {@link #routable}, for the reason {@link #SOURCE_METAL_DETECTOR} is.
+     */
+    public static final String SOURCE_FALLEN_STAR = "fallen_star";
+
+    /**
+     * {@link #source} value for the point the Hotspot Radar's readings cross at. Published with
+     * {@link #routable} {@code false}: it is an estimate on open water, not a walking destination.
+     */
+    public static final String SOURCE_HOTSPOT_RADAR = "hotspot_radar";
+
+    /**
+     * {@link #source} value for the fishing hotspots seen in this lobby, each labelled with its buff.
+     * Its own tag rather than {@link #SOURCE_HOTSPOT_RADAR}: the two sets are rebuilt on different
+     * events, and {@link WaypointStore#setTransient} replaces a source's whole set.
+     */
+    public static final String SOURCE_FISHING_HOTSPOTS = "fishing_hotspots";
+
+    /**
      * Whether a walking route to this waypoint is possible at all. {@code true} for everything the
      * player places by hand; the NPC module sets it {@code false} for a marker on another island of
      * the same coordinate space - visible on the horizon thanks to remembered terrain, but reached
@@ -407,6 +439,21 @@ public final class Waypoint {
     /** Whether the M7 relic markers placed this waypoint. */
     public boolean isM7Relic() {
         return SOURCE_M7_RELICS.equals(source);
+    }
+
+    /** Whether this is the Metal Detector's treasure fix. */
+    public boolean isMetalDetector() {
+        return SOURCE_METAL_DETECTOR.equals(source);
+    }
+
+    /** Whether this is the Fallen Star's approximate crash zone. */
+    public boolean isFallenStar() {
+        return SOURCE_FALLEN_STAR.equals(source);
+    }
+
+    /** Whether the Hotspot Radar Helper placed this waypoint - a radar estimate or a seen hotspot. */
+    public boolean isFishingHotspot() {
+        return SOURCE_HOTSPOT_RADAR.equals(source) || SOURCE_FISHING_HOTSPOTS.equals(source);
     }
 
     /** Whether this is the Jungle Temple cheese spot. */

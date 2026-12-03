@@ -39,7 +39,13 @@ public enum ChatTab {
     PRIVATE("DMs", "Direct messages, sent and received"),
 
     /** The mod's own cross-server channel. Only offered while IRC Chat is switched on. */
-    IRC("IRC", "The SBS channel, across every server");
+    IRC("IRC", "The SBS channel, across every server"),
+
+    /**
+     * This mod's own {@code [SBS]} lines: alerts, guesses, status. Their only home besides
+     * {@link #ALL} — they are never repeated on the channel tabs, so the Party tab stays party chat.
+     */
+    MOD("Mod", "This mod's own [SBS] messages");
 
     private final String label;
     private final String description;
@@ -72,6 +78,7 @@ public enum ChatTab {
             case COOP -> channel == ChatChannel.COOP;
             case PRIVATE -> channel == ChatChannel.PRIVATE;
             case IRC -> channel == ChatChannel.IRC;
+            case MOD -> channel == ChatChannel.MOD;
         };
     }
 }

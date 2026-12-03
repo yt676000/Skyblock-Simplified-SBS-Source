@@ -76,5 +76,10 @@ public class ParticleProbeMixin {
         if (sbs.modid.client.combat.gyro.logic.GyroState.LISTENING) {
             sbs.modid.client.combat.gyro.logic.GyroState.getInstance().onParticlePacket(packet);
         }
+        // Hotspot Radar Helper: the 2 s after a radar use - the probe log and the trail the ray is
+        // fitted from. A static boolean read outside that window.
+        if (sbs.modid.client.skills.fishing.logic.HotspotRadar.LISTENING) {
+            sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onParticlePacket(packet);
+        }
     }
 }

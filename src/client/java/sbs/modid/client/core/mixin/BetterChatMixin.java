@@ -17,7 +17,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sbs.modid.client.social.chat.logic.BetterChat;
 
@@ -25,7 +27,8 @@ import sbs.modid.client.social.chat.logic.BetterChat;
  * The Better Chat display hook. Injects at the private message-add funnel of {@link ChatComponent},
  * which the public add methods call <b>after</b> the SBS chat parsers ran on the untouched line
  * ({@code ChatPriceListenerMixin} at their HEAD) – so filtering / compacting / restyling here can
- * never desync a tracker. Also skips the whole chat render when "hide when unfocused" is active.
+ * never desync a tracker. Also skips the whole chat render when "hide when unfocused" is active, and
+ * raises vanilla's 100-line history cap for "Long Chat History".
  */
 @Mixin(ChatComponent.class)
 public abstract class BetterChatMixin {
@@ -37,6 +40,17 @@ public abstract class BetterChatMixin {
                 content, signature, source, tag)) {
             ci.cancel();
         }
+    }
+
+    /**
+     * Long Chat History: vanilla trims both the message list and the wrapped-line list to a literal
+     * {@code 100} after every add. Raising that constant is the whole feature - the lists are only
+     * cleared by vanilla's own disconnect path, so the history lasts until you leave the server.
+     */
+    @ModifyConstant(method = {"addMessageToDisplayQueue", "addMessageToQueue"},
+            constant = @Constant(intValue = 100))
+    private int skyblockSimplified$historyLimit(int vanillaLimit) {
+        return BetterChat.getInstance().historyLimit(vanillaLimit);
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)

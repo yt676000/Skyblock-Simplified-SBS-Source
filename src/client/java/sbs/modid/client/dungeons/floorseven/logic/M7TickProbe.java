@@ -220,8 +220,9 @@ public final class M7TickProbe {
     }
 
     private static void log(String event) {
-        SkyblockSimplifiedSBS.LOGGER.info(line(ServerTickClock.getInstance().now(),
-                ServerStatsTracker.getInstance().tps(), event));
+        String line = line(ServerTickClock.getInstance().now(), ServerStatsTracker.getInstance().tps(), event);
+        SkyblockSimplifiedSBS.LOGGER.info(line);
+        sbs.modid.client.core.dev.scanner.ServerScanner.probe("tick", line);
     }
 
     /** The log line; the tick is {@code ?} while the clock has had no packet yet. */

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.combat.mobhighlight.logic;
 
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -86,6 +87,17 @@ public final class MobHighlightTracker {
     private final Int2LongOpenHashMap lastSeenAt = new Int2LongOpenHashMap();
     private final Int2ObjectOpenHashMap<String> identifiedName = new Int2ObjectOpenHashMap<>();
 
+    /**
+     * Stand id -> the mob id its tag was last given to. When a tag moves to another body, the body
+     * it left is dropped from the persistence maps: it was only ever boxed because of this tag, so
+     * keeping it lit for {@link #PERSIST_MS} would show the wrong mob under the tag's name.
+     */
+    private final Int2IntOpenHashMap standOwner = new Int2IntOpenHashMap();
+
+    {
+        standOwner.defaultReturnValue(-1);
+    }
+
     /** Per entity id: whether its current name is wanted, keyed by entity, name revision and selection. */
     private static final class NameMatch {
         Tracked owner;
@@ -132,6 +144,7 @@ public final class MobHighlightTracker {
     public void onWorldChange() {
         lastSeenAt.clear();
         identifiedName.clear();
+        standOwner.clear();
         MobHighlightRenderer.getInstance().setTargets(List.of());
     }
 
@@ -176,6 +189,13 @@ public final class MobHighlightTracker {
             // The nearest mob nobody claimed yet: in a clump every stand's NEAREST mob was the same
             // one, so a pack of five showed a single box.
             LivingEntity mob = mobBelow(level, (ArmorStand) tracked.entity, boxed);
+            if (mob != null) {
+                int previous = standOwner.put(tracked.entity.getId(), mob.getId());
+                if (previous != -1 && previous != mob.getId()) {
+                    lastSeenAt.remove(previous);
+                    identifiedName.remove(previous);
+                }
+            }
             if (mob != null && mob != player
                     && player.hasLineOfSight(mob) && boxed.add(mob.getId())) {
                 pick(mob, tracked.mobName());
@@ -232,6 +252,7 @@ public final class MobHighlightTracker {
         publish();
         if (++tick % PRUNE_TICKS == 0) {
             matches.int2ObjectEntrySet().removeIf(e -> EntityIndex.get(e.getIntKey()) == null);
+            standOwner.int2IntEntrySet().removeIf(e -> EntityIndex.get(e.getIntKey()) == null);
         }
         diagnostic(pickEntities.size());
     }
@@ -429,10 +450,22 @@ public final class MobHighlightTracker {
     }
 
     /**
-     * The living mob a nametag armor stand belongs to: nearest living entity just below it. The
-     * search box is generous (1 block out, 4 blocks down) because custom Hypixel mobs are often tall
-     * and their nametag floats well above the body - a tight box missed them. Real players are
-     * skipped; Hypixel's player-model mobs are fake players and stay candidates.
+     * Weight of horizontal distance against the vertical gap in {@link #ownerScore}. At the 1-block
+     * search radius it is worth at most ~0.35 blocks of height: it settles ties between bodies of the
+     * same height and never overrides a clearly closer top. Same weighting as the dungeon ✯ matcher.
+     */
+    static final double HORIZONTAL_WEIGHT = 0.25;
+
+    /**
+     * The living mob a nametag armor stand belongs to. The search box is generous (1 block out,
+     * 4 blocks down) because custom Hypixel mobs are often tall and their nametag floats well above
+     * the body - a tight box missed them. Real players are skipped; Hypixel's player-model mobs are
+     * fake players and stay candidates.
+     *
+     * <p>Of the bodies in that box the owner is the one whose <i>top</i> is closest under the tag
+     * ({@link #ownerScore}), not the one whose feet are nearest the stand. The feet test handed a
+     * Drowned Captain's tag to the large golem standing in it: a wide, tall body next to a short
+     * one easily has the nearer origin, while its head is a block away from where the tag hangs.
      */
     public static LivingEntity mobBelow(ClientLevel level, ArmorStand stand) {
         return mobBelow(level, stand, null);
@@ -444,15 +477,27 @@ public final class MobHighlightTracker {
                 stand.getBoundingBox().inflate(1.0, 0, 1.0).expandTowards(0, -4, 0),
                 m -> m != stand && !(m instanceof ArmorStand) && !RealPlayers.isRealPlayerEntity(m) && m.isAlive()
                         && (taken == null || !taken.contains(m.getId())));
+        // The tag is drawn at the top of the stand's box: the tops are measured from there.
+        double tagY = stand.getBoundingBox().maxY;
         LivingEntity best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (LivingEntity mob : mobs) {
-            double distance = mob.distanceToSqr(stand);
-            if (distance < bestDistance) {
-                bestDistance = distance;
+        double bestScore = Double.MAX_VALUE;
+        for (int i = 0, n = mobs.size(); i < n; i++) {
+            LivingEntity mob = mobs.get(i);
+            double score = ownerScore(tagY, mob.getBoundingBox().maxY,
+                    mob.getX() - stand.getX(), mob.getZ() - stand.getZ());
+            if (score < bestScore) {
+                bestScore = score;
                 best = mob;
             }
         }
         return best;
+    }
+
+    /**
+     * How badly a body fits a tag - lower is the owner: the vertical gap between the tag and the
+     * top of the body, plus a little of the horizontal offset ({@code dx}, {@code dz}) to break ties.
+     */
+    static double ownerScore(double tagY, double bodyTopY, double dx, double dz) {
+        return Math.abs(tagY - bodyTopY) + HORIZONTAL_WEIGHT * Math.sqrt(dx * dx + dz * dz);
     }
 }

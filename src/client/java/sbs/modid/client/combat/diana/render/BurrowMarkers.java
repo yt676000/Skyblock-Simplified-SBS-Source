@@ -161,23 +161,31 @@ public final class BurrowMarkers {
                 if (live == null) {
                     continue;
                 }
-                signature.append(live).append('!');
-                out.add(guess(style, "Guess", live, dimension, true));
+                String warp = WarpSuggestion.labelFor(live);
+                signature.append(live).append('!').append(warp).append(';');
+                out.add(guess(style, "Guess", live, dimension, true, warp));
                 if (!cfg.showAlternativeGuesses) {
                     continue;
                 }
                 for (BlockPos alternative : chain.remaining()) {
                     signature.append(alternative).append('?');
                     out.add(guess(style, cfg.labelAlternatives ? "Possible" : "",
-                            alternative, dimension, false));
+                            alternative, dimension, false, ""));
                 }
             }
         }
         if (cfg.spadeGuess) {
             BlockPos spade = SpadeGuess.getInstance().guess();
             if (spade != null) {
-                signature.append(spade).append('s');
-                out.add(guess(style, "Spade Guess", spade, dimension, true));
+                String warp = WarpSuggestion.labelFor(spade);
+                boolean exact = SpadeGuess.getInstance().exact();
+                signature.append(spade).append('s').append(warp)
+                        .append(exact ? '!' : '?').append(';');
+                Waypoint marker = guess(style, "Spade Guess", spade, dimension, true, warp);
+                // The end of the trail's own curve is the burrow's block, not an estimate, so the
+                // honesty argument in guess() no longer applies and the route may go there.
+                marker.routable = exact;
+                out.add(marker);
             }
         }
         if (!signature.toString().equals(lastGuessSignature)) {
@@ -186,8 +194,15 @@ public final class BurrowMarkers {
         }
     }
 
+    /**
+     * One guess marker.
+     *
+     * @param warp the suggested warp's command for a live guess, {@code ""} for none. Worked out by
+     *             the caller and part of the signature, because it changes as the player walks and
+     *             as warps are switched off - not only when the guess moves.
+     */
     private static Waypoint guess(DianaMarkerStyles.Resolved style, String label, BlockPos pos,
-                                  String dimension, boolean live) {
+                                  String dimension, boolean live, String warp) {
         Waypoint waypoint = new Waypoint(label, pos, dimension, Waypoint.SOURCE_DIANA_GUESS);
         apply(waypoint, style, live ? 100 : ALTERNATIVE_OPACITY);
         waypoint.fadeWithin = GUESS_FADE_WITHIN;
@@ -195,11 +210,8 @@ public final class BurrowMarkers {
         // would have it route confidently to a coordinate that may be a hillside, so the marker and
         // its distance are the honest amount to claim - the same call the preset publishers make.
         waypoint.routable = false;
-        if (live) {
-            String warp = WarpSuggestion.labelFor(pos);
-            if (!warp.isEmpty()) {
-                waypoint.subLabel = "warp " + warp.toLowerCase(Locale.ROOT);
-            }
+        if (live && !warp.isEmpty()) {
+            waypoint.subLabel = "/warp " + warp;
         }
         return waypoint;
     }

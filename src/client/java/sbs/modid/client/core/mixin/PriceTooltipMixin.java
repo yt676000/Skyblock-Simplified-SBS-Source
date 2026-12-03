@@ -92,6 +92,23 @@ public abstract class PriceTooltipMixin {
             cir.setReturnValue(current);
         }
 
+        // Trophy Frog catch conditions, also for undiscovered frogs. Self-gating: nothing unless
+        // the "Trophy Frogs" menu is open and the hovered frog is known.
+        List<Component> withFrog = sbs.modid.client.skills.fishing.render.TrophyFrogTooltip.decorate(
+                current, (ItemStack) (Object) this);
+        if (withFrog != current) {
+            current = withFrog;
+            cir.setReturnValue(current);
+        }
+
+        // Lotus Atoll chapter task hints. Self-gating: nothing outside the "Lotus Atoll" menus.
+        List<Component> withTask = sbs.modid.client.skills.fishing.render.LotusAtollTaskTooltip.decorate(
+                current, (ItemStack) (Object) this);
+        if (withTask != current) {
+            current = withTask;
+            cir.setReturnValue(current);
+        }
+
         // Item Protection's "Protected by SBS" line, sharing this handler for the same reason as
         // every line above it. Self-gating: it does nothing unless the item is actually protected.
         List<Component> withProtection =

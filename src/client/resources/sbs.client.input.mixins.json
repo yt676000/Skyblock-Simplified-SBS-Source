@@ -25,7 +25,8 @@
     "FreecamInteractionGuardMixin",
     "FreecamPacketGuardMixin",
     "GyroCastMixin",
-    "LightsLeverGuardMixin"
+    "LightsLeverGuardMixin",
+    "SphinxClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

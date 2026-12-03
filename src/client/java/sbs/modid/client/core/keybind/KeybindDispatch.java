@@ -116,6 +116,9 @@ public final class KeybindDispatch {
         // Carry Tickets: open the ticket screen (unbound by default).
         sbs.modid.client.combat.carry.command.CarryKeybinds.onKeyPressed(code);
 
+        // Diana: one /warp toward the next guess (unbound by default).
+        sbs.modid.client.combat.diana.logic.WarpSuggestion.onKeyPressed(code);
+
         // Party Overlay: open the party-command panel (unbound by default).
         sbs.modid.client.social.party.command.PartyOverlayKeybinds.onKeyPressed(code);
 

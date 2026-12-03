@@ -44,7 +44,7 @@ public final class FallenStarTracker {
     private static final FallenStarTracker INSTANCE = new FallenStarTracker();
 
     public static final String ISLAND = "Dwarven Mines";
-    private static final String WAYPOINT_SOURCE = "fallen_star";
+    private static final String WAYPOINT_SOURCE = Waypoint.SOURCE_FALLEN_STAR;
     private static final long PROBE_MS = 2_000L;
     private static final int MAX_PROBE_LINES = 24;
 

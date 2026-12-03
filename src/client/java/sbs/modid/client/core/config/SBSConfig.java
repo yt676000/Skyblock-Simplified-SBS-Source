@@ -2406,6 +2406,14 @@ public final class SBSConfig {
         public int hideChatKey = 0;
 
         /**
+         * Keep far more than vanilla's 100 chat lines, so you can scroll back through everything since
+         * you joined the server. Vanilla already clears the chat on disconnect, and nothing is written
+         * to disk, so the history ends when you leave the server or restart the game.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean longHistory = true;
+
+        /**
          * One-click spam filters, keyed by {@link sbs.modid.client.social.chat.model.ChatSpamPreset#id};
          * a missing key is {@code OFF}. The presets themselves are the table in {@code ChatSpamPreset}.
          */
@@ -2515,6 +2523,29 @@ public final class SBSConfig {
         public String format = sbs.modid.client.social.sendcoords.SendCoords.DEFAULT_FORMAT;
     }
 
+    /** RNG Party Share: your own rare drops posted to party chat. */
+    public RngPartyShareSettings rngPartyShare = new RngPartyShareSettings();
+
+    /**
+     * RNG Party Share - see {@link sbs.modid.client.social.rngshare.logic.RngPartyShare}.
+     *
+     * <p>Off by default: it speaks in party chat on the player's behalf, and every feature that does
+     * that (carry counter, Diana spawn announce) waits to be switched on.
+     */
+    public static final class RngPartyShareSettings {
+        @Shareable(Kind.BOOL)
+        public boolean enabled = false;
+
+        /** The rarest-first cut-off: a drop below this tier is not posted. */
+        @Shareable(value = Kind.ENUM, enumType = sbs.modid.client.core.util.RareDropLine.Tier.class)
+        public sbs.modid.client.core.util.RareDropLine.Tier minTier =
+                sbs.modid.client.core.util.RareDropLine.Tier.CRAZY_RARE;
+
+        /** Append the Magic Find the drop line carried, when it carried one. */
+        @Shareable(Kind.BOOL)
+        public boolean includeMagicFind = true;
+    }
+
     public ChatTabsSettings chatTabs = new ChatTabsSettings();
 
     public static final class ChatTabsSettings {
@@ -2555,6 +2586,9 @@ public final class SBSConfig {
         /** Only ever offered while IRC Chat itself is on, over in Chat Options. */
         @Shareable(Kind.BOOL)
         public boolean tabIrc = true;
+        /** This mod's own [SBS] lines, which no tab but All and this one shows. */
+        @Shareable(Kind.BOOL)
+        public boolean tabMod = true;
 
         /**
          * Channels kept out of the All tab — "I do not want to read this, but I do not want it
@@ -2577,10 +2611,6 @@ public final class SBSConfig {
         /** Keep the server's own messages (rewards, warnings, level-ups) visible on every tab. */
         @Shareable(Kind.BOOL)
         public boolean keepSystem = false;
-
-        /** Keep this mod's own {@code [SBS]} lines visible on every tab. */
-        @Shareable(Kind.BOOL)
-        public boolean keepModMessages = true;
 
         /** GLFW key that steps to the next tab while playing ({@code 0} = unbound). */
         @Shareable(Kind.KEYCODE)
@@ -4138,6 +4168,26 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean alertSound = true;
 
+        /** Hotspot Radar Helper: radar uses become a direction line and then a hotspot waypoint. */
+        @Shareable(Kind.BOOL)
+        public boolean hotspotRadar = true;
+
+        /** Mark every fishing hotspot seen in the lobby, labelled with its buff. */
+        @Shareable(Kind.BOOL)
+        public boolean showKnownHotspots = true;
+
+        /** Colour of the radar line and the hotspot markers. */
+        @Shareable(value = Kind.ENUM, enumType = sbs.modid.client.core.render.OverlayColor.class)
+        public sbs.modid.client.core.render.OverlayColor hotspotRadarColor =
+                sbs.modid.client.core.render.OverlayColor.CYAN;
+
+        /**
+         * Particle type id the radar's trail uses ({@code minecraft:...}); blank lets every type compete.
+         * No settings row: it exists so a probe result can be applied by editing the config, without an
+         * update. See {@code RadarSignature}.
+         */
+        public String hotspotRadarParticle = "";
+
         /** Let the spawn alert pulse instead of just appearing. */
         @Shareable(Kind.BOOL)
         public boolean alertAnimation = true;
@@ -4593,15 +4643,18 @@ public static final class CaseOpeningSettings {
         public boolean showHud = false;
 
         /**
-         * A Chocolate Factory button on a filler slot of the SkyBlock Menu. Independent of
-         * {@link #enabled}: the button reads no lore, so nothing about it is a guess.
+         * Read once, then unused: the Chocolate Factory button is now the built-in entry of
+         * {@link SkyBlockMenuButtonsSettings#buttons}, and {@code ConfigManager.migrateMenuButtons}
+         * carries this value there. Kept readable for one release so a config written by the
+         * previous one still migrates; remove after that. No longer shared - it drives nothing.
          */
-        @Shareable(Kind.BOOL)
+        @Deprecated
         public boolean menuShortcut = true;
 
-        /** Which SkyBlock Menu slot the button sits on. Resolved through {@code MenuShortcut.resolveSlot}. */
-        @Shareable(value = Kind.INT, min = 0, max = 53)
-        public int menuShortcutSlot = sbs.modid.client.helper.chocolate.logic.MenuShortcut.DEFAULT_SLOT;
+        /** Read once, then unused - see {@link #menuShortcut}. */
+        @Deprecated
+        public int menuShortcutSlot =
+                sbs.modid.client.helper.skyblockmenu.logic.MenuButtons.CHOCOLATE_DEFAULT_SLOT;
 
         // ---------------------------------------------------------- what the reader looks for
         // All five stay inside ShareValues.MAX_TEXT (64). That cap is not what an
@@ -6533,6 +6586,28 @@ public static final class CaseOpeningSettings {
          * they follow the inventory across window sizes and GUI scales.
          */
         public List<sbs.modid.client.helper.inventorybuttons.logic.InventoryButton> buttons = new ArrayList<>();
+    }
+
+    /** SkyBlock Menu Buttons: the player's shortcut buttons on free slots of Hypixel's SkyBlock Menu. */
+    public SkyBlockMenuButtonsSettings skyblockMenuButtons = new SkyBlockMenuButtonsSettings();
+
+    /**
+     * Not {@code @Shareable}, on purpose: a button carries a command, and no shared setting may name
+     * one - the same reason {@link #commandShortcuts} and {@link #keybinds} stay local.
+     */
+    public static final class SkyBlockMenuButtonsSettings {
+        /** Master toggle. On by default because the Chocolate Factory button it replaced was. */
+        public boolean enabled = true;
+
+        /** The buttons, in the editor's order. Starts with the Chocolate Factory button. */
+        public List<sbs.modid.client.helper.skyblockmenu.model.MenuButton> buttons =
+                sbs.modid.client.helper.skyblockmenu.logic.MenuButtons.defaults();
+
+        /**
+         * Whether the old {@code chocolateFactory.menuShortcut} / {@code menuShortcutSlot} have been
+         * carried into {@link #buttons}. Set by {@code ConfigManager} on load, and on a fresh config.
+         */
+        public boolean chocolateMigrated = false;
     }
 
     /** Quest Guide module preferences (skeleton – the feature set is still being defined). */
@@ -9671,6 +9746,8 @@ public static final class CaseOpeningSettings {
 
         /** Server Scanner: record every Kuudra run by itself with the kuudra_run preset (developer mode only). */
         public boolean scannerAutoKuudra = false;
+        /** Server Scanner: start an M7 boss session on entering an F7/M7 boss fight, stop at its end. */
+        public boolean scannerAutoM7 = false;
 
         /** Numpad 9 – opens the name GUI, then scans the room. */
         public int scanRoomKey = 329;
@@ -11387,6 +11464,15 @@ public static final class CaseOpeningSettings {
         public boolean arrowGuess = true;
 
         /**
+         * Route to the nearest burrow, and to a spade guess that is the trail curve's exact end.
+         *
+         * <p>Off by default: the markers are the feature, and a route redrawn every time a burrow
+         * appears is noise to anyone who knows the Hub.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean pathfind = false;
+
+        /**
          * Show the arrow guess's runners-up as faint markers.
          *
          * <p>Off by default. A ray cast down a long axis genuinely has several equally good answers
@@ -11407,13 +11493,30 @@ public static final class CaseOpeningSettings {
         /**
          * Work out which Hub warp lands nearest the target and say so on the marker.
          *
-         * <p><b>Display only, deliberately.</b> Computing the best warp is arithmetic over a table
-         * of coordinates and is squarely inside what this mod is for; sending the warp is the mod
-         * acting for the player, and picking the optimal one is a rate improvement rather than a
-         * convenience. The player's own command keybind sends it. See {@code SPEC_DIANA.md} section 8.
+         * <p>The label only. Sending the warp is {@link #warpKey}, a separate opt-in; see
+         * {@code SPEC_DIANA.md} section 8 for why the two are kept apart.
          */
         @Shareable(Kind.BOOL)
         public boolean suggestWarp = false;
+
+        /**
+         * One press sends {@code /warp} for the suggested warp toward the nearest live guess.
+         * {@code 0} is unbound, which is the default: nothing is sent until the player binds a key.
+         * Not shareable, like every other key - a bind belongs to one keyboard.
+         */
+        public int warpKey = 0;
+
+        /**
+         * Hub warps never suggested or sent, by {@code HubWarp} constant name. For a warp not
+         * unlocked on this profile, or one the player simply does not want to land at.
+         */
+        public Set<String> disabledWarps = new LinkedHashSet<>();
+
+        /**
+         * Where a warp the key sent actually put the player down, by {@code HubWarp} constant name,
+         * as {@code "x,y,z"}. Overrides the built-in table, which is unverified.
+         */
+        public Map<String, String> learnedWarpArrivals = new LinkedHashMap<>();
 
         // --- Prompts ----------------------------------------------------------------------
 
@@ -11518,6 +11621,17 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean announceSpawnsToParty = false;
 
+        /**
+         * Also post rare creatures other players dug up, not only your own.
+         *
+         * <p>Only does anything while {@link #announceSpawnsToParty} is on. Off by default, because
+         * posting somebody else's spawn turns your party into a relay for the whole lobby - a choice
+         * the player makes, not one the mod makes for them. A creature the party has already been
+         * told about is never posted a second time.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean announceOthersSpawns = false;
+
         /** The line posted. {creature} is replaced; the coordinates are always in front of it. */
         @Shareable(value = Kind.TEXT, max = 64)
         public String announceFormat = "{creature}";
@@ -11560,7 +11674,8 @@ public static final class CaseOpeningSettings {
         public boolean sphinxAnswers = true;
 
         /**
-         * Click anywhere with the chat open to give the answer the solver marked.
+         * Click anywhere - in the world, or anywhere in the open chat - to give the answer the
+         * solver marked (in-world added 2026-12-01 on the maintainer's request, as SBO does it).
          *
          * <p><b>Off, and it is the one setting in this mod that turns an unaimed click into a
          * command.</b> Added on an explicit request from the maintainer on 2026-08-26, with the

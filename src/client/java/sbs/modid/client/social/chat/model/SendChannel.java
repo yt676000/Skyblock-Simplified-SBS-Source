@@ -127,7 +127,7 @@ public enum SendChannel {
             case PARTY -> PARTY;
             case GUILD -> GUILD;
             case COOP -> COOP;
-            case ALL, PUBLIC, PRIVATE, IRC -> PUBLIC;
+            case ALL, PUBLIC, PRIVATE, IRC, MOD -> PUBLIC;
         };
     }
 }

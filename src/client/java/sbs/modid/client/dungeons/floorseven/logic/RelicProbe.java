@@ -137,6 +137,8 @@ public final class RelicProbe {
                 continue;
             }
             if (appearedLogged.add(colour)) {
+                sbs.modid.client.core.dev.scanner.ServerScanner.probe("relic", "appeared " + colour + ": "
+                        + describe(entity));
                 SkyblockSimplifiedSBS.LOGGER.info(TAG + "appeared {}: {} phase={}", colour, describe(entity),
                         FloorSevenPhaseTimer.getInstance().current());
             }
@@ -161,6 +163,8 @@ public final class RelicProbe {
         }
         if (placedLogged.add(carrying)) {
             Vec3 pos = player.position();
+            sbs.modid.client.core.dev.scanner.ServerScanner.probe("relic", "placed " + carrying + " at " + fmt(pos)
+                    + " ; nearest cauldron " + nearestCauldron(level, player.blockPosition()));
             SkyblockSimplifiedSBS.LOGGER.info(TAG + "placed {}: player at {} ; nearest cauldron {} ; block below {}",
                     carrying, fmt(pos), nearestCauldron(level, player.blockPosition()),
                     blockId(level, player.blockPosition().below()));
@@ -181,6 +185,9 @@ public final class RelicProbe {
         }
         Player picker = pickup.self() ? minecraft.player : findPlayer(level, pickup.player());
         String where = picker == null ? "not loaded" : fmt(picker.position());
+        // The picker's name is redacted by the scanner like any chat name.
+        sbs.modid.client.core.dev.scanner.ServerScanner.probe("relic", "picked " + pickup.colour() + " by "
+                + pickup.player() + " (self=" + pickup.self() + ") at " + where);
         SkyblockSimplifiedSBS.LOGGER.info(TAG + "picked {} by {} (self={}) at {} phase={}", pickup.colour(),
                 pickup.player(), pickup.self(), where, FloorSevenPhaseTimer.getInstance().current());
         if (picker != null) {

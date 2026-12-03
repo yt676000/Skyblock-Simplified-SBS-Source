@@ -145,8 +145,8 @@ public final class ConfigManager {
         Path path = configPath();
         try {
             if (Files.exists(path)) {
-                try (Reader reader = Files.newBufferedReader(path)) {
-                    SBSConfig loaded = SBSFiles.GSON.fromJson(reader, SBSConfig.class);
+                SBSConfig loaded = readOrRecover(path);
+                {
                     if (loaded != null) {
                         migrateHudLayout(loaded);
                         migrateLicenceToken(loaded);
@@ -166,6 +166,7 @@ public final class ConfigManager {
                         migrateChatSpamFilters(loaded);
                         migrateLocalFlips(loaded);
                         migrateSlotLockIndices(loaded);
+                        migrateMenuButtons(loaded);
                         if (loaded.dungeons != null) {
                             sbs.modid.client.dungeons.puzzle.logic.PuzzleSettings.migrateSilverfish(loaded.dungeons);
                         }
@@ -188,6 +189,8 @@ public final class ConfigManager {
         // round. Running the rounds here would overwrite newer initialisers with older round
         // values (round 2 forces Keep Mouse Position on, which a fresh install now ships off).
         fresh.defaultsAdopted = SHIPPED_DEFAULTS;
+        // Nothing to carry over in a new config; the old Chocolate fields only hold their defaults.
+        fresh.skyblockMenuButtons.chocolateMigrated = true;
         writeToDisk(fresh);
         return fresh;
     }
@@ -362,6 +365,32 @@ public final class ConfigManager {
             return 44 - menu;
         }
         return menu == 45 ? 40 : -1;
+    }
+
+    /**
+     * Moves the old Chocolate Factory shortcut settings into the SkyBlock Menu button list, once per
+     * config. A null list or settings block (hand-edited file) is restored to the defaults first, so
+     * the readers never see null.
+     */
+    @SuppressWarnings("deprecation")
+    static void migrateMenuButtons(SBSConfig config) {
+        if (config.skyblockMenuButtons == null) {
+            config.skyblockMenuButtons = new SBSConfig.SkyBlockMenuButtonsSettings();
+        }
+        SBSConfig.SkyBlockMenuButtonsSettings menu = config.skyblockMenuButtons;
+        if (menu.buttons == null) {
+            menu.buttons = sbs.modid.client.helper.skyblockmenu.logic.MenuButtons.defaults();
+        }
+        if (menu.chocolateMigrated) {
+            return;
+        }
+        SBSConfig.ChocolateFactorySettings chocolate = config.chocolateFactory;
+        if (chocolate != null && sbs.modid.client.helper.skyblockmenu.logic.MenuButtons.migrateChocolate(
+                menu.buttons, chocolate.menuShortcut, chocolate.menuShortcutSlot)) {
+            SkyblockSimplifiedSBS.LOGGER.info("[SBS][MenuButtons] Carried the Chocolate Factory "
+                    + "shortcut settings into the SkyBlock Menu buttons");
+        }
+        menu.chocolateMigrated = true;
     }
 
     static void migrateLocalFlips(SBSConfig config) {
@@ -813,12 +842,15 @@ public final class ConfigManager {
     public void save() {
         revision++;
         get();
-        pending.request(System.currentTimeMillis());
+        lastSave = System.currentTimeMillis();
+        pending.request(lastSave);
     }
 
-    /** Client tick: writes a settled change. One comparison when nothing is pending. */
+    /** Client tick: writes a settled change, and every few minutes a backup. */
     public void tick() {
-        pending.tick(System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        pending.tick(now);
+        maybeBackup(now);
     }
 
     /** Writes a pending change now, on this thread. */
@@ -927,14 +959,74 @@ public final class ConfigManager {
         return changed;
     }
 
+    /**
+     * Reads the config; when it is unreadable it is moved aside (never overwritten) and the newest
+     * backup that parses is restored in its place. Null when neither works - defaults follow.
+     */
+    private SBSConfig readOrRecover(Path path) {
+        try {
+            SBSConfig cfg = parse(path);
+            if (cfg != null) {
+                return cfg;
+            }
+            throw new IOException("empty config");
+        } catch (Exception e) {
+            SkyblockSimplifiedSBS.LOGGER.error("[SBS] Failed to read config {}", path, e);
+        }
+        try {
+            Path aside = ConfigBackups.quarantine(path, System.currentTimeMillis());
+            SkyblockSimplifiedSBS.LOGGER.warn("[SBS] Kept the unreadable config as {}", aside);
+        } catch (IOException e) {
+            SkyblockSimplifiedSBS.LOGGER.error("[SBS] Could not move the unreadable config aside", e);
+        }
+        for (Path backup : ConfigBackups.backupsNewestFirst(path)) {
+            try {
+                SBSConfig cfg = parse(backup);
+                if (cfg != null) {
+                    ConfigBackups.writeAtomic(path, Files.readString(backup));
+                    SkyblockSimplifiedSBS.LOGGER.warn("[SBS] Restored config from backup {}", backup);
+                    return cfg;
+                }
+            } catch (Exception e) {
+                SkyblockSimplifiedSBS.LOGGER.error("[SBS] Backup {} is unreadable too", backup, e);
+            }
+        }
+        return null;
+    }
+
+    private static SBSConfig parse(Path path) throws IOException {
+        try (Reader reader = Files.newBufferedReader(path)) {
+            return SBSFiles.GSON.fromJson(reader, SBSConfig.class);
+        }
+    }
+
+    private long lastBackup = System.currentTimeMillis();
+    private volatile long lastSave;
+
+    /** Called from {@link #tick()}: queues a backup behind any pending write on the one IO thread. */
+    private void maybeBackup(long now) {
+        if (config == null || !ConfigBackups.due(now, lastBackup, lastSave)) {
+            return;
+        }
+        lastBackup = now;
+        Path path = configPath();
+        SbsExecutors.io().execute(() -> {
+            try {
+                ConfigBackups.backupNow(path);
+            } catch (IOException e) {
+                SkyblockSimplifiedSBS.LOGGER.warn("[SBS] Config backup failed", e);
+            }
+        });
+    }
+
     private void writeToDisk(SBSConfig data) {
         writeText(configPath(), SBSFiles.GSON.toJson(data));
     }
 
-    private static void writeText(Path path, String json) {
+    private void writeText(Path path, String json) {
+        lastSave = System.currentTimeMillis();
         try {
-            Files.createDirectories(path.getParent());
-            Files.writeString(path, json);
+            ConfigBackups.writeAtomic(path, json);
         } catch (IOException e) {
             SkyblockSimplifiedSBS.LOGGER.error("[SBS] Failed to write config", e);
         }

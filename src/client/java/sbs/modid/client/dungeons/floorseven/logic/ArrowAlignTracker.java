@@ -208,6 +208,8 @@ public final class ArrowAlignTracker {
         }
         if (result.status() != loggedStatus) {
             loggedStatus = result.status();
+            sbs.modid.client.core.dev.scanner.ServerScanner.probe("arrow_align", "status " + result.status()
+                    + (result.layoutId() == null ? " - recording" : " via " + result.layoutId()));
             SkyblockSimplifiedSBS.LOGGER.info("[SBS][ArrowAlign] status {}{}", result.status(),
                     result.layoutId() == null ? " - recording" : " via " + result.layoutId());
         }

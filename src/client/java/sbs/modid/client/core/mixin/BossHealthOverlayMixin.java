@@ -14,7 +14,11 @@ import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
+import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import sbs.modid.client.core.dev.scanner.ServerScanner;
 import sbs.modid.client.dungeons.bossbar.logic.BossHealthModel;
 
 /**
@@ -34,5 +38,16 @@ public abstract class BossHealthOverlayMixin {
     private Component skyblockSimplified$bossBarHealth(LerpingBossEvent event, Operation<Component> original) {
         Component name = original.call(event);
         return BossHealthModel.getInstance().displayName(event.getId(), name);
+    }
+
+    /**
+     * Server Scanner's BOSSBAR channel: every boss-bar packet as vanilla applies it (main thread).
+     * Idle cost is one volatile read; the scanner only reads the packet, vanilla still applies it.
+     */
+    @Inject(method = "update", at = @At("HEAD"))
+    private void skyblockSimplified$scanBossEvent(ClientboundBossEventPacket packet, CallbackInfo ci) {
+        if (ServerScanner.BOSSBARS) {
+            ServerScanner.onBossEvent(packet);
+        }
     }
 }

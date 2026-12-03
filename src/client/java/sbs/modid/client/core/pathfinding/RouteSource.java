@@ -32,6 +32,7 @@ public enum RouteSource {
     HIDEYHO("hideyho", "Hideyho", 0xFFA040),
     FAIRY_SOULS("fairysouls", "Fairy Soul", 0xF48FEF),
     COMMISSIONS("commissions", "Commission", 0xB388FF),
+    DIANA("diana", "Burrow", 0x9BE37F),
     DEV("dev", "Waypoint", 0x5B9BFF);
 
     private final String id;

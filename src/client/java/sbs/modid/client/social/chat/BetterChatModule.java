@@ -80,6 +80,13 @@ public final class BetterChatModule implements SbsModule {
                                 + "between - the repeat moves back down to the newest position "
                                 + "with its count raised, so you can see it fired again."),
 
+                SettingRow.toggle("Long Chat History", () -> cfg().longHistory,
+                        () -> { cfg().longHistory = !cfg().longHistory; save(); })
+                        .describe("Keeps up to 10,000 chat lines instead of Minecraft's 100, so you "
+                                + "can scroll back through everything since you joined - across "
+                                + "lobby and island switches. It is cleared when you leave the "
+                                + "server or restart the game; nothing is saved to disk."),
+
                 SettingRow.toggle("Timestamps", () -> cfg().timestamps,
                         () -> { cfg().timestamps = !cfg().timestamps; save(); })
                         .describe("Puts the clock time in front of every chat message."),

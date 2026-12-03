@@ -69,6 +69,13 @@ public final class BetterChat {
     private static final java.util.regex.Pattern COUNT_SUFFIX =
             java.util.regex.Pattern.compile("^(.*) \\(x(\\d+)\\)$");
 
+    /**
+     * What {@link #highlight} and {@link #applyTimestamp} put in front of a stored line, as it reads
+     * once stripped: {@code "> "} and then {@code "[14:05] "} or {@code "[2:05pm] "}.
+     */
+    private static final java.util.regex.Pattern DISPLAY_PREFIX =
+            java.util.regex.Pattern.compile("^(?:> )?(?:\\[\\d{1,2}:\\d{2}(?:am|pm)?] )?");
+
     /** True while re-adding a transformed message, so it passes straight through untouched. */
     private volatile boolean reentrant;
 
@@ -96,6 +103,23 @@ public final class BetterChat {
             player.sendOverlayMessage(Component.literal(cfg.hideWhenUnfocused
                     ? "§7Chat hidden (unfocused)" : "§aChat shown"));
         }
+    }
+
+    /**
+     * Messages (and wrapped lines) kept while Long Chat History is on. Not unlimited on purpose: a
+     * GUI-scale change, a window resize and a chat-tab switch re-wrap the whole history in one frame,
+     * and a day-long session on a spammy island would otherwise grow without bound. Ten thousand
+     * lines is hours of Hypixel chat and still re-wraps in a single short frame.
+     */
+    static final int LONG_HISTORY_LIMIT = 10_000;
+
+    /**
+     * The chat's history cap, replacing vanilla's literal {@code 100} (from {@code BetterChatMixin},
+     * once per added message - a field read, nothing more).
+     */
+    public int historyLimit(int vanillaLimit) {
+        BetterChatSettings cfg = cfg();
+        return cfg.enabled && cfg.longHistory ? Math.max(vanillaLimit, LONG_HISTORY_LIMIT) : vanillaLimit;
     }
 
     /** Whether the chat render should be skipped this frame (hide-when-unfocused). */
@@ -218,6 +242,9 @@ public final class BetterChat {
      * in the list to be found).
      */
     private int takeEarlierCopy(ChatComponent chat, String text) {
+        if (!compactable(text)) {
+            return 0;
+        }
         ChatComponentAccessor access = (ChatComponentAccessor) chat;
         List<GuiMessage> all = access.skyblockSimplified$allMessages();
         int window = Math.min(all.size(), COMPACT_LOOKBACK);
@@ -229,15 +256,55 @@ public final class BetterChat {
                 existing = counted.group(1);
                 repeats = parseCount(counted.group(2));
             }
-            // Timestamps / the mention marker are prefixes on the stored line, so the incoming plain
-            // text is compared as the tail of it rather than for equality.
-            if (existing.endsWith(text)) {
-                all.remove(i);
-                access.skyblockSimplified$refreshTrimmedMessages();
+            if (isCopyOf(existing, text)) {
+                GuiMessage removed = all.remove(i);
+                // Drop just that message's wrapped lines. refreshTrimmedMessages() would re-wrap the
+                // entire history with the font on every repeat - free at vanilla's 100 lines, a
+                // visible hitch with Long Chat History's thousands.
+                access.skyblockSimplified$trimmedMessages().removeIf(line -> line.parent() == removed);
                 return repeats;
             }
         }
         return 0;
+    }
+
+    /**
+     * Whether a line may be stacked at all. A line with no letter or digit in it - Hypixel's blank
+     * spacer lines, a row of {@code ▬} - is layout, not a message, and is never stacked.
+     *
+     * <p>2026-12-01: the comparison below used to be {@code existing.endsWith(text)}, and every
+     * string ends with the empty string. So each blank spacer line Hypixel sends deleted <i>whatever
+     * line was above it</i> and took its place as {@code (x2)}. The Sphinx riddle is framed by blank
+     * lines, which is how the question and answer C vanished from the chat while the solver, which
+     * reads before this funnel, still saw all three.
+     *
+     * <p>Public and static so the rule can be tested without a chat to compact.
+     */
+    public static boolean compactable(String text) {
+        if (text == null) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            if (Character.isLetterOrDigit(text.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a line already in the chat (colour-stripped, {@code (xN)} removed) is an earlier copy
+     * of the incoming one.
+     *
+     * <p>Equal, or equal once the prefixes this class puts in front of a stored line - the mention
+     * marker, then the timestamp - are taken off. Not "ends with": that let an incoming {@code 7}
+     * swallow {@code A) 7}, and an empty line swallow anything (see {@link #compactable}).
+     */
+    public static boolean isCopyOf(String stored, String incoming) {
+        if (stored == null || !compactable(incoming)) {
+            return false;
+        }
+        return stored.equals(incoming) || DISPLAY_PREFIX.matcher(stored).replaceFirst("").equals(incoming);
     }
 
     private static int parseCount(String raw) {

@@ -489,7 +489,10 @@ public final class BestiaryTracker {
             if (seen.containsKey(e.getKey()) && !mobDied) {
                 continue;   // still here this tick
             }
-            boolean gone = standGone || mobDied;
+            // A stand that vanished over a mob still alive was only replaced by Hypixel: no kill
+            // (the one-too-many in a group). Without a claimed mob the stand alone has to decide.
+            boolean mobAlive = mob != null && !mob.isRemoved() && !mobDied;
+            boolean gone = mobDied || (standGone && !mobAlive);
             if (gone && now - e.getValue() <= KILL_FRESH_MS) {
                 it.remove();
                 standMob.remove(e.getKey());

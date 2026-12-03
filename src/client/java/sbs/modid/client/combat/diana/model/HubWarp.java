@@ -16,10 +16,9 @@ import net.minecraft.world.phys.Vec3;
  * <h2>Coordinates, not commands</h2>
  *
  * <p>These are arrival points - facts about the world, of the same kind as a fairy soul's position.
- * The commands that reach them are not here and are not built from here: the mod already carries the
- * warp list in {@code helper/warp/WarpCatalog}, and this exists only so that "which warp is nearest
- * to that burrow" can be answered. What the answer is <i>used</i> for is a display: the suggestion
- * is shown, and the player's own keybind sends the warp.
+ * This exists so that "which warp is nearest to that guess" can be answered. The answer is shown on
+ * the marker, and {@code WarpSuggestion}'s key sends it when the player presses it. The constant
+ * names are the ids the player's switches and learned arrivals are stored under - never rename one.
  *
  * <p>An enum rather than a data file because it is seven rows that change when Hypixel rebuilds the
  * Hub, which is roughly never and is a code change either way - the same call
@@ -32,9 +31,10 @@ import net.minecraft.world.phys.Vec3;
  * be slower than one a little further out in the open. That is a judgement about the geometry of the
  * Hub, and it is the reason "nearest" alone is the wrong answer.
  *
- * <p>Every coordinate here is <b>unverified</b> against this client. A wrong one costs a suggestion
- * that sends the player to the second-best warp, which is a mild failure - but it is still a failure,
- * and it is why the suggestion says which warp rather than silently routing to it.
+ * <p>Every coordinate here is <b>unverified</b> against this client, and the Hub map data disagrees
+ * with several of them. A wrong one costs a suggestion that sends the player to the second-best warp.
+ * That is why these are only the starting point: the first time the key actually lands the player
+ * somewhere, {@code WarpSuggestion} records where, and that learned point wins from then on.
  */
 public enum HubWarp {
 
@@ -75,11 +75,12 @@ public enum HubWarp {
         return displayName;
     }
 
-    /** The bare warp name - what the player would type after {@code /warp}. Never sent from here. */
+    /** The bare warp name - what follows {@code /warp}. A fixed constant, never built from data. */
     public String command() {
         return command;
     }
 
+    /** The built-in arrival point. Callers that pick a warp use {@code WarpSuggestion.arrival}. */
     public Vec3 pos() {
         return pos;
     }

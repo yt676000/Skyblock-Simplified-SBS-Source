@@ -149,7 +149,18 @@ public final class PathRouting {
     /** Whether anything should be routed at all. */
     public static boolean routing() {
         return questRouting() || devRouting() || mapRouting() || objectiveRouting() || fairySoulRouting()
-                || secretRouting() || commissionRouting() || hideyhoRouting() || npcRouting();
+                || secretRouting() || commissionRouting() || hideyhoRouting() || npcRouting()
+                || dianaRouting();
+    }
+
+    /**
+     * Whether the Diana toolkit wants a route to the nearest burrow. Its own switch, off by default -
+     * the markers alone are what most players want - and the markers' existence is the area term:
+     * they are only published in the Hub while the ritual is awake.
+     */
+    public static boolean dianaRouting() {
+        var diana = cfg().diana;
+        return diana.enabled && diana.pathfind;
     }
 
     /**
@@ -232,13 +243,23 @@ public final class PathRouting {
                 // M7 relic markers: published only while the setting is on, in the M7 dragon phase,
                 // and cleared on leaving it.
                 || WaypointStore.hasSource(Waypoint.SOURCE_M7_RELICS)
+                // The Metal Detector's treasure fix: only while its marker setting is on and a hunt
+                // in the Mines of Divan has a fix; cleared on the find and on leaving the zone.
+                || WaypointStore.hasSource(Waypoint.SOURCE_METAL_DETECTOR)
+                // The Fallen Star zone: only while its marker setting is on and an announced star is
+                // still live; cleared on time-out, with the module switched off, and on world change.
+                || WaypointStore.hasSource(Waypoint.SOURCE_FALLEN_STAR)
                 // Diana's three sets: published only while the toolkit is on, in the Hub, with the
                 // ritual awake - and cleared the moment any of that stops being true.
                 || WaypointStore.hasSource(Waypoint.SOURCE_DIANA_BURROW)
                 || WaypointStore.hasSource(Waypoint.SOURCE_DIANA_GUESS)
                 || WaypointStore.hasSource(Waypoint.SOURCE_DIANA_CREATURE)
                 // The appearance preview's samples: only while it is on and a settings screen is open.
-                || WaypointStore.hasSource(Waypoint.SOURCE_DIANA_PREVIEW);
+                || WaypointStore.hasSource(Waypoint.SOURCE_DIANA_PREVIEW)
+                // Hotspot Radar Helper: the radar estimate and the seen hotspots, published only while
+                // its settings are on, in SkyBlock, and cleared on a world change.
+                || WaypointStore.hasSource(Waypoint.SOURCE_HOTSPOT_RADAR)
+                || WaypointStore.hasSource(Waypoint.SOURCE_FISHING_HOTSPOTS);
     }
 
     /**
@@ -249,7 +270,8 @@ public final class PathRouting {
         return waypoint.isPreset() || waypoint.isGemzie() || waypoint.isPing()
                 || waypoint.isHideyho() || waypoint.isTempleCheese()
                 || waypoint.isHollowsTarget() || waypoint.isDiana() || waypoint.isNpc()
-                || waypoint.isHollowsStructure() || waypoint.isM7Relic();
+                || waypoint.isHollowsStructure() || waypoint.isM7Relic()
+                || waypoint.isMetalDetector() || waypoint.isFallenStar() || waypoint.isFishingHotspot();
     }
 
     /** Whether the NPC module wants its objective marker shown. */
@@ -362,6 +384,7 @@ public final class PathRouting {
             case HIDEYHO -> hideyhoRouting();
             case FAIRY_SOULS -> fairySoulRouting();
             case COMMISSIONS -> commissionRouting();
+            case DIANA -> dianaRouting();
             case DEV -> devRouting();
         };
     }
@@ -402,10 +425,13 @@ public final class PathRouting {
      *       blocks away through a wall is further than one sixty blocks down a corridor. Unroutable
      *       Hideyho spots (already checked) and commissions (area not loaded) keep their markers but
      *       are not searched for.</li>
+     *   <li>Diana is a candidate set too: the routable burrows, plus the spade guess while it is the
+     *       trail curve's exact end. Arrow guesses and creatures are published unroutable.</li>
      *   <li>Dev routes to the nearest personal waypoint, skipping quest markers, the candidate sets
      *       (picking the straight-line nearest would defeat the multi-goal search), pings (they
      *       move and expire, which would restart the search forever) and Crystal Hollows structure
-     *       markers (landmarks, not a place the player asked to go).</li>
+     *       markers (landmarks, not a place the player asked to go), and
+     *       Diana's markers (they have their own source and switch).</li>
      * </ul>
      */
     static List<Waypoint> goalsOf(RouteSource source, List<Waypoint> inDimension, BlockPos from) {
@@ -418,11 +444,13 @@ public final class PathRouting {
             case HIDEYHO -> filter(inDimension, waypoint -> waypoint.isHideyho() && waypoint.routable);
             case FAIRY_SOULS -> filter(inDimension, Waypoint::isFairySoul);
             case COMMISSIONS -> filter(inDimension, waypoint -> waypoint.isCommission() && waypoint.routable);
+            case DIANA -> filter(inDimension, waypoint -> waypoint.isDiana() && waypoint.routable);
             case DEV -> {
                 Waypoint nearest = WaypointStore.nearestTo(from, filter(inDimension, waypoint ->
                         !waypoint.isQuest() && !waypoint.isRouteCandidate() && !waypoint.isPing()
                                 && !waypoint.isMap() && !waypoint.isObjective() && !waypoint.isNpc()
-                                && !waypoint.isHollowsStructure() && !waypoint.isTempleCheese()));
+                                && !waypoint.isHollowsStructure() && !waypoint.isTempleCheese()
+                                && !waypoint.isDiana()));
                 yield nearest == null ? List.of() : List.of(nearest);
             }
         };

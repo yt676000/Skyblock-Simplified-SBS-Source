@@ -9,7 +9,9 @@
 package sbs.modid.client.combat.diana.logic;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.util.PlainText;
@@ -18,13 +20,14 @@ import sbs.modid.client.social.chat.logic.SBSChat;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * The Sphinx's riddle: which of the three answers is the right one, and - if the player has asked
- * for it - clicking anywhere while the chat is open to give it.
+ * for it - a click anywhere (in the world, or anywhere in the open chat) to give it.
  *
  * <h2>Matching, and the trap that made this look broken</h2>
  *
@@ -55,9 +58,16 @@ import java.util.regex.Pattern;
  *
  * <h2>Answering</h2>
  *
- * <p>Marking the answer is always available. <b>Giving</b> it - a click anywhere while the chat is
- * open sending the answer command - is a separate setting that ships off, and it is the one place in
- * this mod where a click is turned into a command the player did not aim.
+ * <p>Marking the answer is always available. <b>Giving</b> it - a click anywhere sending the answer
+ * command - is a separate setting that ships off, and it is the one place in this mod where a click
+ * is turned into a command the player did not aim.
+ *
+ * <p>2026-12-01: "anywhere" now means what the maintainer asked for, the way SBO does it - a left
+ * click in the world with no screen open counts as well as one anywhere in the open chat. That click
+ * is consumed (no swing, no block hit), once, inside the armed window. And the command sent is no
+ * longer built from a guessed index: it is the run-command Hypixel itself put on the correct answer
+ * line, the same one clicking that line would send. Only a line that carries none falls back to
+ * the index.
  *
  * <p>It exists because the maintainer asked for it explicitly on 2026-08-26, having been shown the
  * argument against it, and that is recorded here rather than in a chat log because it is the sort of
@@ -72,7 +82,8 @@ import java.util.regex.Pattern;
  * <p>Because it is an exception rather than a rule, it is fenced in as tightly as the shape allows:
  * off by default, armed only between a solved riddle and the first click after it, expiring on its
  * own, one command per riddle, and never retried. If the maintainer later decides against it, the
- * whole behaviour is the two methods at the bottom of this class and one settings row.
+ * whole behaviour is the click methods in this class, the two hooks that call them
+ * ({@code ChatCopyMixin}, {@code SphinxClickMixin}) and one settings row.
  *
  * <h2>The table is small, closed and will drift</h2>
  *
@@ -147,12 +158,15 @@ public final class SphinxAnswers {
     /** Letter to the text offered, for the riddle currently being asked. */
     private final Map<String, String> offered = new LinkedHashMap<>();
 
+    /** Letter to the run-command Hypixel put on that answer line, where it carried one. */
+    private final Map<String, String> commands = new LinkedHashMap<>();
+
     private long sessionAt;
 
-    /** The index of the solved answer while a click may still give it, or {@code -1}. */
-    private volatile int armedIndex = -1;
+    /** The command (no leading '/') a click would send while the riddle is armed, or {@code null}. */
+    private volatile String armedCommand;
 
-    /** When {@link #armedIndex} was set, so the arming expires on its own. */
+    /** When {@link #armedCommand} was set, so the arming expires on its own. */
     private volatile long armedAt;
 
     /** True while the verdict is being printed; every line that arrives meanwhile is ignored. */
@@ -176,8 +190,18 @@ public final class SphinxAnswers {
         RIDDLES.put(normalise(question), answer);
     }
 
-    /** One chat line. Reads only - nothing is cancelled, nothing is rewritten. */
+    /** One chat line without its component - tests, which have no click events to read. */
     public void onChat(String rawText) {
+        onChat(rawText, null);
+    }
+
+    /**
+     * One chat line. Reads only - nothing is cancelled, nothing is rewritten.
+     *
+     * @param message the line as received, read only for the run-command on an answer line; may be
+     *                {@code null}
+     */
+    public void onChat(String rawText, Component message) {
         SBSConfig.DianaSettings cfg = cfg();
         if (announcing || !cfg.enabled || !cfg.sphinxAnswers || rawText == null) {
             return;
@@ -195,6 +219,7 @@ public final class SphinxAnswers {
         if (answer != null) {
             expected = answer;
             offered.clear();
+            commands.clear();
             sessionAt = now;
             disarm();
             return;
@@ -213,6 +238,10 @@ public final class SphinxAnswers {
             return;
         }
         offered.put(lettered[0], lettered[1]);
+        String command = runCommandIn(message);
+        if (command != null) {
+            commands.put(lettered[0], command);
+        }
         if (offered.size() < 3) {
             return;
         }
@@ -220,10 +249,11 @@ public final class SphinxAnswers {
         // there is no open riddle left for it to answer.
         String solution = expected;
         Map<String, String> answers = new LinkedHashMap<>(offered);
+        Map<String, String> answerCommands = new LinkedHashMap<>(commands);
         clear();
         announcing = true;
         try {
-            announce(solution, answers);
+            announce(solution, answers, answerCommands);
         } finally {
             announcing = false;
         }
@@ -277,23 +307,21 @@ public final class SphinxAnswers {
      * the case where saying something would be worse than saying nothing - and where arming a click
      * would be worse still.
      */
-    private void announce(String solution, Map<String, String> answers) {
+    private void announce(String solution, Map<String, String> answers, Map<String, String> answerCommands) {
         for (Map.Entry<String, String> entry : answers.entrySet()) {
             if (!matches(entry.getValue(), solution)) {
                 continue;
             }
             String letter = entry.getKey();
-            if (cfg().sphinxClickToAnswer) {
+            String command = answerCommand(letter, answerCommands.get(letter));
+            if (cfg().sphinxClickToAnswer && command != null) {
                 // Armed before printing, so the arming does not depend on the print returning.
-                armedIndex = indexOf(letter);
+                armedCommand = command;
                 armedAt = System.currentTimeMillis();
             }
             out.accept(Component.literal(" §bSphinx: §a" + letter + ") "
-                    + entry.getValue() + " §7is correct."));
-            if (cfg().sphinxClickToAnswer) {
-                out.accept(Component.literal(
-                        " §7Open chat and click anywhere to answer, or click the answer yourself."));
-            }
+                    + entry.getValue() + " §7is correct."
+                    + (cfg().sphinxClickToAnswer ? " §eClick anywhere to answer." : "")));
             return;
         }
         DianaDebug.getInstance().note("sphinx: expected \"" + solution
@@ -309,24 +337,38 @@ public final class SphinxAnswers {
     }
 
     /**
-     * A left-click landed while the chat screen was open.
+     * A left-click landed while the chat screen was open, anywhere on it.
      *
-     * <p><b>The one place this mod turns an unaimed click into a command.</b> See the class note for
-     * why it exists and how narrowly it is fenced. Single-shot: the arming is dropped before the
-     * command is sent, so a second click sends nothing and a failed send is never retried.
+     * <p><b>One of the two places this mod turns an unaimed click into a command</b> - the other is
+     * {@link #onWorldClick}. See the class note for why it exists and how narrowly it is fenced.
      *
      * @return whether the click was consumed, so the chat screen does not also act on it
      */
     public boolean onChatScreenClick() {
+        return answerOnClick();
+    }
+
+    /**
+     * A left-click in the world with no screen open - the attack the game was about to start.
+     *
+     * @return whether the click was consumed, so no swing or block hit follows it
+     */
+    public boolean onWorldClick() {
+        return Minecraft.getInstance().gui.screen() == null && answerOnClick();
+    }
+
+    /**
+     * Sends the armed answer, once. Single-shot: the arming is dropped before the command is sent,
+     * so a second click sends nothing and a failed send is never retried.
+     */
+    private boolean answerOnClick() {
+        String command = armedCommand;
+        if (command == null) {
+            return false;   // the common case, every click while no riddle is solved: one read
+        }
         SBSConfig.DianaSettings cfg = cfg();
-        if (!cfg.enabled || !cfg.sphinxAnswers || !cfg.sphinxClickToAnswer) {
-            return false;
-        }
-        int index = armedIndex;
-        if (index < 0) {
-            return false;
-        }
-        if (System.currentTimeMillis() - armedAt > ARMED_MS) {
+        if (!cfg.enabled || !cfg.sphinxAnswers || !cfg.sphinxClickToAnswer
+                || System.currentTimeMillis() - armedAt > ARMED_MS) {
             disarm();
             return false;
         }
@@ -337,7 +379,7 @@ public final class SphinxAnswers {
             return false;
         }
         try {
-            minecraft.player.connection.sendCommand(ANSWER_COMMAND + index);
+            minecraft.player.connection.sendCommand(command);
         } catch (RuntimeException e) {
             // Not connected, or the server refused it. Never retried - one click, one attempt.
             DianaDebug.getInstance().note("sphinx answer not sent: " + e.getMessage());
@@ -348,18 +390,57 @@ public final class SphinxAnswers {
 
     /** Whether a click right now would answer the riddle, for the settings row and the readout. */
     public boolean armed() {
-        return armedIndex >= 0 && System.currentTimeMillis() - armedAt <= ARMED_MS;
+        return armedCommand != null && System.currentTimeMillis() - armedAt <= ARMED_MS;
+    }
+
+    /** The command a click would send right now, or {@code null}. Tests only. */
+    public String armedCommandForTest() {
+        return armed() ? armedCommand : null;
     }
 
     private void disarm() {
-        armedIndex = -1;
+        armedCommand = null;
         armedAt = 0L;
     }
 
     private void clear() {
         expected = null;
         offered.clear();
+        commands.clear();
         sessionAt = 0L;
+    }
+
+    /**
+     * The command a click gives for {@code letter}: Hypixel's own run-command from that answer line
+     * when it carried one, else the documented index form. {@code null} for an unknown letter.
+     */
+    private static String answerCommand(String letter, String fromLine) {
+        if (fromLine != null) {
+            return fromLine;
+        }
+        int index = indexOf(letter);
+        return index < 0 ? null : ANSWER_COMMAND + index;
+    }
+
+    /**
+     * The run-command behind a click on {@code message}, without the leading '/', or {@code null}.
+     *
+     * <p>Public and static for the reason {@link #answerIn} is.
+     */
+    public static String runCommandIn(Component message) {
+        if (message == null) {
+            return null;
+        }
+        return message.visit((style, part) -> {
+            if (style.getClickEvent() instanceof ClickEvent.RunCommand run) {
+                String command = run.command().strip();
+                command = command.startsWith("/") ? command.substring(1) : command;
+                if (!command.isEmpty()) {
+                    return Optional.of(command);
+                }
+            }
+            return Optional.<String>empty();
+        }, Style.EMPTY).orElse(null);
     }
 
     /** World change, server hop, or the player asking. Drops the arming with everything else. */
@@ -373,7 +454,8 @@ public final class SphinxAnswers {
      *
      * <p>Zero-based, and <b>unverified</b>: it is carried from community documentation of the
      * command and nobody has watched it being accepted. A wrong base answers the riddle wrongly,
-     * which is why the marking above is the part that ships on and this is the part that does not.
+     * which is why it is only the fallback for an answer line that carried no run-command of its
+     * own ({@link #runCommandIn}).
      */
     private static int indexOf(String letter) {
         return switch (letter) {

@@ -30,6 +30,11 @@ public enum ScanChannel {
     SOUND("sound", 30, 20),
     /** Title, subtitle and boss bars. */
     TITLE("title", 10, 5),
+    /**
+     * Boss bars straight from {@code ClientboundBossEventPacket} where vanilla applies it (add,
+     * progress, name, style, properties, remove) - every progress step, not a per-tick poll.
+     */
+    BOSSBAR("bossbar", 40, 5),
     /** Player inventory slot diffs and item pickups. */
     INVENTORY("inventory", 30, 20),
     /** Aggregated per type per second - never per particle. Off in {@code full} unless asked for. */

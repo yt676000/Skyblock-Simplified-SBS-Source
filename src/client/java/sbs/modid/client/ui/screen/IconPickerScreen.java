@@ -25,6 +25,7 @@ import sbs.modid.client.economy.recipe.logic.RecipeRegistry;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Picks any SkyBlock item as a button's icon: a searchable item grid, click to choose.
@@ -34,13 +35,17 @@ import java.util.Optional;
  * reachable and looks right – but none of its recipe machinery: clicking an item sets the icon and
  * returns, rather than opening a recipe. Reusing the index instead of building a second one also
  * means new items appear here automatically.
+ *
+ * <p>The pick is handed to a callback as the item's lookup id ({@link ItemRef#lookupId}), which the
+ * shared icon registry resolves, so any feature with an icon field can use it: Inventory Buttons and
+ * SkyBlock Menu Buttons both do.
  */
 public final class IconPickerScreen extends Screen {
 
     private static final int CELL = 20;
     private static final int SEARCH_LIMIT = 400;
 
-    private final InventoryButton button;
+    private final Consumer<String> onPick;
     private final Screen parent;
 
     private int panelX;
@@ -58,16 +63,36 @@ public final class IconPickerScreen extends Screen {
     private int scrollRow;
     private int maxScrollRow;
 
+    /** Sets an Inventory Button's icon and saves. */
     public IconPickerScreen(InventoryButton button, Screen parent) {
+        this(parent, id -> {
+            button.icon = id;
+            InventoryButtons.save();
+        });
+    }
+
+    /**
+     * @param parent returned to on pick and on Cancel
+     * @param onPick receives the chosen item's lookup id; not called on Cancel
+     */
+    public IconPickerScreen(Screen parent, Consumer<String> onPick) {
         super(Component.literal("Choose Icon"));
-        this.button = button;
+        this.onPick = onPick;
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        panelW = clamp(this.width - SBSTheme.SCREEN_MARGIN * 2, 300, 460);
-        panelH = clamp(this.height - SBSTheme.SCREEN_MARGIN * 2, 240, 400);
+        // The viewport is the ceiling, never a fixed minimum: at 1280x720 on GUI scale 4 there are
+        // 320x180 pixels, and a minimum would hang the panel off both edges.
+        panelW = Math.min(Math.max(1, this.width - 8), 460);
+        panelH = Math.min(Math.max(1, this.height - 8), 400);
+        if (this.width - SBSTheme.SCREEN_MARGIN * 2 >= 300) {
+            panelW = Math.min(this.width - SBSTheme.SCREEN_MARGIN * 2, 460);
+        }
+        if (this.height - SBSTheme.SCREEN_MARGIN * 2 >= 240) {
+            panelH = Math.min(this.height - SBSTheme.SCREEN_MARGIN * 2, 400);
+        }
         panelX = (this.width - panelW) / 2;
         panelY = (this.height - panelH) / 2;
         int pad = SBSTheme.PANEL_PADDING;
@@ -105,8 +130,7 @@ public final class IconPickerScreen extends Screen {
     }
 
     private void choose(ItemRef item) {
-        button.icon = item.lookupId();
-        InventoryButtons.save();
+        onPick.accept(item.lookupId());
         onClose();
     }
 
