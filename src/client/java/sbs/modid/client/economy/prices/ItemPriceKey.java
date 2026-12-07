@@ -395,7 +395,9 @@ public final class ItemPriceKey {
             return upper;
         }
         if (upper.endsWith(SHARD_SUFFIX)) {
-            return SHARD_PREFIX + upper.substring(0, upper.length() - SHARD_SUFFIX.length());
+            // A name-derived id carries the in-game name; 17 shards trade under another one.
+            return SHARD_PREFIX + sbs.modid.client.skills.hunting.model.ShardId.bazaarName(
+                    upper.substring(0, upper.length() - SHARD_SUFFIX.length()));
         }
         return null;
     }
@@ -417,7 +419,8 @@ public final class ItemPriceKey {
             return upper.substring(SHARD_PREFIX.length()) + SHARD_SUFFIX;
         }
         if (upper.endsWith(SHARD_SUFFIX)) {
-            return SHARD_PREFIX + upper.substring(0, upper.length() - SHARD_SUFFIX.length());
+            return SHARD_PREFIX + sbs.modid.client.skills.hunting.model.ShardId.bazaarName(
+                    upper.substring(0, upper.length() - SHARD_SUFFIX.length()));
         }
         return null;
     }

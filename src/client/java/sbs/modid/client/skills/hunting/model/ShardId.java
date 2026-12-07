@@ -67,6 +67,11 @@ public final class ShardId {
             Map.entry("WITHER_SPECTRE", "WITHER_SPECTER"),
             Map.entry("ZEALOT_BRUISER", "BRUISER"));
 
+    /** The Bazaar's name part for a shard's in-game name part ({@code SEASHINE} -> {@code SEA_SHINE}). */
+    public static String bazaarName(String bare) {
+        return bare == null ? null : RENAMED.getOrDefault(bare, bare);
+    }
+
     /** The tier a reading that did not state one is written with. */
     public static final int DEFAULT_TIER = 1;
 

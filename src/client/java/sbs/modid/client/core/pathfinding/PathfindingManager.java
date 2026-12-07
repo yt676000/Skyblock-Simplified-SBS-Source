@@ -87,6 +87,13 @@ public final class PathfindingManager {
     /** The route cap; a field so the tests can set it without a config. */
     private int capOverride = -1;
 
+    /**
+     * Goals the player stopped by hand ({@link #stopAll}), as {@code name@pos}. They are left out of
+     * the goal sets until the world changes, so a stopped route does not restart on the next tick;
+     * a new or moved waypoint routes again.
+     */
+    private final java.util.HashSet<String> stopped = new java.util.HashSet<>();
+
     PathfindingManager() {
     }
 
@@ -200,6 +207,48 @@ public final class PathfindingManager {
         Transmission.refresh();
     }
 
+    /** Whether any route is live - the stop button only shows then. */
+    public boolean hasAnyRoute() {
+        return !routes.isEmpty();
+    }
+
+    /** Ends every route now and keeps their goals from restarting it until the world changes. */
+    public void stopAll() {
+        for (List<Waypoint> goals : lastGoals.values()) {
+            for (Waypoint waypoint : goals) {
+                stopped.add(stopKey(waypoint));
+            }
+        }
+        clear();
+    }
+
+    /** A new world: routes and hand-stopped goals belong to the old one. */
+    public void onWorldChange() {
+        stopped.clear();
+        clear();
+    }
+
+    private static String stopKey(Waypoint waypoint) {
+        return waypoint.name + "@" + waypoint.pos();
+    }
+
+    private Map<RouteSource, List<Waypoint>> withoutStopped(Map<RouteSource, List<Waypoint>> goals) {
+        if (stopped.isEmpty()) {
+            return goals;
+        }
+        EnumMap<RouteSource, List<Waypoint>> out = new EnumMap<>(RouteSource.class);
+        for (Map.Entry<RouteSource, List<Waypoint>> e : goals.entrySet()) {
+            List<Waypoint> kept = new ArrayList<>();
+            for (Waypoint waypoint : e.getValue()) {
+                if (!stopped.contains(stopKey(waypoint))) {
+                    kept.add(waypoint);
+                }
+            }
+            out.put(e.getKey(), kept);
+        }
+        return out;
+    }
+
     private void clear() {
         routes.clear();
         lastGoals = Map.of();
@@ -230,7 +279,7 @@ public final class PathfindingManager {
             clear();
             return;
         }
-        sync(PathRouting.goals(player.blockPosition()), System.currentTimeMillis());
+        sync(withoutStopped(PathRouting.goals(player.blockPosition())), System.currentTimeMillis());
         plan();
 
         stepSearches(deadline);

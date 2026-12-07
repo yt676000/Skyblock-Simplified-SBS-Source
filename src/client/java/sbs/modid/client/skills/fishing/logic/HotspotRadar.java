@@ -247,10 +247,20 @@ public final class HotspotRadar {
 
     // ---------------------------------------------------------------- tick
 
+    /** The island the hotspots were read on; a warp that keeps the player never fires a world change. */
+    private String lastIsland;
+
     public void onClientTick() {
         if (!on()) {
             clearAll();
             return;
+        }
+        String island = sbs.modid.client.core.location.SkyBlockLocation.island();
+        if (island != null && !island.isEmpty() && !island.equals(lastIsland)) {
+            if (lastIsland != null) {
+                onWorldChange();
+            }
+            lastIsland = island;
         }
         long now = System.currentTimeMillis();
         if (LISTENING && now - useAt > RadarSignature.WINDOW_MS) {

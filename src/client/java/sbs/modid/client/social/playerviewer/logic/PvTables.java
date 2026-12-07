@@ -75,6 +75,30 @@ public final class PvTables {
     public static final List<String> POWDERS = List.of("mithril", "gemstone", "glacite");
     public static final List<String> TROPHY_TIERS = List.of("bronze", "silver", "gold", "diamond");
 
+    /** Trophy Frog item ids (without the tier suffix) and their names, in menu order. */
+    public static final List<String[]> TROPHY_FROGS = List.of(
+            new String[]{"COMMON_FROG", "Common Frog"}, new String[]{"EXPLODING_FROG", "Exploding Frog"},
+            new String[]{"LEAP_FROG", "Leap Frog"}, new String[]{"WETLANDS_FROG", "Wetlands Frog"},
+            new String[]{"REALITY_HOPPER", "Reality Hopper"}, new String[]{"BLESSED_FROG", "Blessed Frog"},
+            new String[]{"BULLFROG", "Bullfrog"}, new String[]{"SEA_FROG", "Sea Frog"},
+            new String[]{"CAVE_FROG", "Cave Frog"}, new String[]{"HIGHLANDS_FROG", "Highlands Frog"},
+            new String[]{"TREE_FROG", "Tree Frog"}, new String[]{"PUDDLE_JUMPER", "Puddle Jumper"});
+
+    /** {@code COMMON_FROG_SILVER} and the like: a Trophy Frog id plus a tier. */
+    public static boolean isTrophyFrogItem(String id) {
+        int cut = id.lastIndexOf('_');
+        if (cut < 0 || !TROPHY_TIERS.contains(id.substring(cut + 1).toLowerCase(java.util.Locale.ROOT))) {
+            return false;
+        }
+        String base = id.substring(0, cut);
+        for (String[] f : TROPHY_FROGS) {
+            if (f[0].equals(base)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Crimson Isle dojo test key suffix -> display name, in the order the page lists them. */
     public static final List<String[]> DOJO_TESTS = List.of(
             new String[]{"mob_kb", "Force"}, new String[]{"wall_jump", "Stamina"},

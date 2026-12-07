@@ -27,7 +27,7 @@ import java.util.List;
  */
 public final class FishingPage implements PvPage {
 
-    public enum Mode { OVERVIEW, TROPHY, STATS }
+    public enum Mode { OVERVIEW, TROPHY, FROGS, STATS }
 
     private static final List<String> TIERS = List.of("Bronze", "Silver", "Gold", "Diamond");
     /** Tier -> its SkyBlock colour. */
@@ -50,6 +50,7 @@ public final class FishingPage implements PvPage {
         }
         switch (mode) {
             case TROPHY -> drawTrophy(g, ctx, fishing);
+            case FROGS -> drawFrogs(g, ctx, fishing);
             case STATS -> drawStats(g, ctx, fishing);
             default -> drawOverview(g, ctx, fishing);
         }
@@ -157,6 +158,64 @@ public final class FishingPage implements PvPage {
         if (fish.size() > visibleRows) {
             PvDraw.scrollbar(g, ctx.right() - 3, ctx.y + ctx.font.lineHeight + 4,
                     visibleRows * ROW_H, fish.size(), visibleRows, scroll);
+        }
+    }
+
+    /**
+     * Trophy Frogs. Hypixel's profile API keeps no per-species frog catch log (unlike Trophy Fish),
+     * so this shows the total frogs fished and what each species sits in the sack per tier.
+     */
+    private void drawFrogs(GuiGraphicsExtractor g, PvContext ctx, JsonObject fishing) {
+        JsonObject fished = PvDraw.obj(fishing, "items_fished");
+        JsonArray frogs = PvDraw.arr(fishing, "frog_sacks");
+        int inSack = 0;
+        int species = 0;
+        for (int i = 0; i < frogs.size(); i++) {
+            JsonArray t = PvDraw.arr(frogs.get(i).getAsJsonObject(), "tiers");
+            long sum = 0;
+            for (int k = 0; k < t.size(); k++) {
+                sum += t.get(k).getAsLong();
+            }
+            inSack += (int) sum;
+            species += sum > 0 ? 1 : 0;
+        }
+        int y = PvDraw.cardRow(g, ctx.font, ctx.x, ctx.y, ctx.width, 34, new String[][]{
+                {"Frogs Fished", "§b" + PvDraw.fmt(PvDraw.num(fished, "trophy_frog"))},
+                {"In Sack", "§b" + PvDraw.fmt(inSack)},
+                {"Species in Sack", "§b" + species + "§8/" + frogs.size()}});
+        y += 5;
+        int nameW = 110;
+        int colW = Math.min(52, (ctx.width - nameW) / TIERS.size());
+        g.text(ctx.font, Component.literal("§8Species (in sack)"), ctx.x, y, SBSTheme.TEXT_MUTED);
+        int hx = ctx.x + nameW;
+        for (int i = 0; i < TIERS.size(); i++) {
+            String h = TIERS.get(i).substring(0, 1);
+            g.text(ctx.font, Component.literal(h), hx + colW - ctx.font.width(h) - 3, y, TIER_COLOR.get(i));
+            hx += colW;
+        }
+        y += ctx.font.lineHeight + 2;
+        g.fill(ctx.x, y - 1, ctx.x + nameW + colW * TIERS.size(), y, SBSTheme.ACCENT_SOFT);
+        y += 2;
+        int visibleRows = Math.max(1, (ctx.bottom() - y) / ROW_H);
+        int scroll = ctx.rows(frogs.size(), visibleRows);
+        int top = y;
+        for (int i = scroll; i < frogs.size() && i < scroll + visibleRows; i++) {
+            JsonObject f = frogs.get(i).getAsJsonObject();
+            JsonArray tiers = PvDraw.arr(f, "tiers");
+            g.text(ctx.font, Component.literal(PvDraw.trim(ctx.font, "§f" + PvDraw.str(f, "name"), nameW - 4)),
+                    ctx.x, y, SBSTheme.TEXT);
+            int cx = ctx.x + nameW;
+            for (int t = 0; t < TIERS.size(); t++) {
+                long n = t < tiers.size() ? tiers.get(t).getAsLong() : 0;
+                String text = n > 0 ? PvDraw.fmt(n) : "-";
+                g.text(ctx.font, Component.literal(text), cx + colW - ctx.font.width(text) - 3, y,
+                        n > 0 ? TIER_COLOR.get(t) : SBSTheme.CARD_BG_DISABLED);
+                cx += colW;
+            }
+            y += ROW_H;
+        }
+        if (frogs.size() > visibleRows) {
+            PvDraw.scrollbar(g, ctx.right() - 3, top, visibleRows * ROW_H, frogs.size(), visibleRows, scroll);
         }
     }
 

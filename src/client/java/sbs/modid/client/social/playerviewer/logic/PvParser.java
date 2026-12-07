@@ -199,7 +199,7 @@ public final class PvParser {
                 s.read(PvSections.MINING, null, () -> glacite(obj(m, "glacite_player_data"))),
                 s.read(PvSections.FORAGING, null, () -> foragingCore(obj(m, "foraging_core"))),
                 s.read(PvSections.FORAGING, null, () -> foraging(obj(m, "foraging"))),
-                s.read(PvSections.FISHING, null, () -> trophyFish(obj(m, "trophy_fish"))),
+                s.read(PvSections.FISHING, null, () -> trophyFish(m)),
                 s.read(PvSections.FARMING, null, () -> jacob(obj(m, "jacobs_contest"))),
                 s.read(PvSections.FARMING, null, () -> garden(obj(m, "garden_player_data"))),
                 s.read(PvSections.HOPPITY, null, () -> easter(obj(obj(m, "events"), "easter"))),
@@ -478,11 +478,21 @@ public final class PvParser {
                 numMap(obj(obj(f, "songs"), "harp")), numMap(obj(obj(f, "starlyn"), "personal_bests")));
     }
 
-    private static PvModel.TrophyFish trophyFish(JsonObject t) throws PvInvalidDataException {
-        if (t == null || t.isEmpty()) {
+    private static PvModel.TrophyFish trophyFish(JsonObject m) throws PvInvalidDataException {
+        JsonObject t = obj(m, "trophy_fish");
+        JsonObject inv = objIfObject(m, "inventory");
+        Map<String, Double> frogs = new LinkedHashMap<>();
+        Map<String, Double> sacks = numMap(objIfObject(inv, "sacks_counts"));
+        for (Map.Entry<String, Double> e : (sacks == null ? Map.<String, Double>of() : sacks).entrySet()) {
+            if (PvTables.isTrophyFrogItem(e.getKey())) {
+                frogs.put(e.getKey(), e.getValue());
+            }
+        }
+        if ((t == null || t.isEmpty()) && frogs.isEmpty()) {
             return null;
         }
-        return new PvModel.TrophyFish(numMap(t), count(t, "rewards"));
+        return new PvModel.TrophyFish(t == null ? Map.of() : numMap(t),
+                t == null ? null : count(t, "rewards"), frogs);
     }
 
     private static PvModel.Jacob jacob(JsonObject j) throws PvInvalidDataException {

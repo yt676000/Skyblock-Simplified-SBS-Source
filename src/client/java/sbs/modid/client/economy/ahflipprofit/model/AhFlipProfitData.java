@@ -24,6 +24,12 @@ public final class AhFlipProfitData {
     public List<Lot> open = new ArrayList<>();
     /** The player's live listings, oldest first; one is consumed by a sale, expiry or cancel. */
     public List<Listing> listings = new ArrayList<>();
+    /**
+     * Lots taken out of {@link #open} because their listing was gone from Manage Auctions (sold or
+     * claimed unseen, taken back). Kept a while, oldest first, capped: a later sale line still finds
+     * its cost here, and a listing seen live again puts the lot back.
+     */
+    public List<Lot> dropped = new ArrayList<>();
     /** Finished flips, oldest first, capped; the all-time figures below are not. */
     public List<Flip> flips = new ArrayList<>();
     public long allTimeProfit;
@@ -47,6 +53,8 @@ public final class AhFlipProfitData {
         public long boughtAt;
         /** Bought by winning a bid rather than as a BIN. */
         public boolean bid;
+        /** When it was moved to {@link #dropped}; 0 while held. */
+        public long droppedAt;
     }
 
     /** One of the player's listings. */

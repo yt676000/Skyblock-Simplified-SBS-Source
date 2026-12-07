@@ -980,6 +980,18 @@ public final class PvCompute {
                 if (tf.rewards() != null) {
                     out.addProperty("trophy_rewards", tf.rewards());
                 }
+                JsonArray frogs = new JsonArray();
+                for (String[] f : PvTables.TROPHY_FROGS) {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("name", f[1]);
+                    JsonArray tiers = new JsonArray();
+                    for (String t : PvTables.TROPHY_TIERS) {
+                        tiers.add(n(tf.frogSacks().get(f[0] + "_" + t.toUpperCase(java.util.Locale.ROOT))));
+                    }
+                    o.add("tiers", tiers);
+                    frogs.add(o);
+                }
+                out.add("frog_sacks", frogs);
             }
             PvModel.PlayerStats ps = m.stats();
             if (ps != null) {

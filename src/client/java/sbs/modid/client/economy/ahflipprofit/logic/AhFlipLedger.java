@@ -53,6 +53,8 @@ public final class AhFlipLedger {
     static final int MAX_FLIPS = 2_000;
     /** Open lots and listings kept; a list this long is stale and the oldest are dropped. */
     static final int MAX_OPEN = 500;
+    /** Dropped lots kept for a late sale line; past this the oldest go. */
+    static final int MAX_DROPPED = 50;
     /** A claim this soon after a BIN purchase of the same item is that purchase's claim. */
     static final long CLAIM_AFTER_PURCHASE_MS = 60_000L;
     /** A gross sale price is remembered this long for the collect line that follows it. */
@@ -202,10 +204,106 @@ public final class AhFlipLedger {
         return flip;
     }
 
+    /** The oldest held lot of an item; a dropped one comes back when none is held (sold unseen). */
     private Lot firstLot(String key) {
         for (Lot lot : data.open) {
             if (lot.key.equals(key)) {
                 return lot;
+            }
+        }
+        for (Iterator<Lot> it = data.dropped.iterator(); it.hasNext(); ) {
+            Lot lot = it.next();
+            if (lot.key.equals(key)) {
+                it.remove();
+                lot.droppedAt = 0;
+                data.open.add(lot);
+                return lot;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Squares the books with the listings Manage Auctions shows ({@code live}: one key per listing).
+     * A lot that was listed but whose listing is gone moves to {@link AhFlipProfitData#dropped}; a
+     * lot never listed stays held (still in the inventory). A dropped lot whose item is live again
+     * is put back, so a half-loaded menu cannot lose anything for good.
+     *
+     * @return true when anything moved
+     */
+    public boolean reconcile(List<String> live, long now) {
+        Map<String, Integer> liveCount = new HashMap<>();
+        for (String key : live) {
+            liveCount.merge(key, 1, Integer::sum);
+        }
+        boolean changed = false;
+        // Stale listings: more recorded than live. The newest recorded ones are the live ones, so
+        // the oldest go - in age order, which keeps the dropped list oldest first.
+        Map<String, Integer> keep = new HashMap<>(liveCount);
+        List<String> stale = new ArrayList<>();
+        for (int i = data.listings.size() - 1; i >= 0; i--) {
+            String key = data.listings.get(i).key;
+            int left = keep.getOrDefault(key, 0);
+            if (left > 0) {
+                keep.put(key, left - 1);
+            } else {
+                stale.add(0, key);
+            }
+        }
+        for (String key : stale) {
+            takeListing(key);
+            Lot lot = heldLot(key);
+            if (lot != null) {
+                data.open.remove(lot);
+                lot.droppedAt = now;
+                data.dropped.add(lot);
+                changed = true;
+            }
+        }
+        // Live listings the books lost: bring their dropped lot back.
+        Map<String, Integer> heldCount = new HashMap<>();
+        for (Lot lot : data.open) {
+            heldCount.merge(lot.key, 1, Integer::sum);
+        }
+        for (Map.Entry<String, Integer> e : liveCount.entrySet()) {
+            int missing = e.getValue() - heldCount.getOrDefault(e.getKey(), 0);
+            for (int i = 0; i < missing; i++) {
+                Lot lot = lastDropped(e.getKey());
+                if (lot == null) {
+                    break;
+                }
+                data.dropped.remove(lot);
+                lot.droppedAt = 0;
+                data.open.add(lot);
+                Listing listing = new Listing();
+                listing.key = lot.key;
+                listing.at = now;
+                data.listings.add(listing);
+                changed = true;
+            }
+        }
+        while (data.dropped.size() > MAX_DROPPED) {
+            data.dropped.remove(0);
+        }
+        if (changed) {
+            revision++;
+        }
+        return changed;
+    }
+
+    private Lot heldLot(String key) {
+        for (Lot lot : data.open) {
+            if (lot.key.equals(key)) {
+                return lot;
+            }
+        }
+        return null;
+    }
+
+    private Lot lastDropped(String key) {
+        for (int i = data.dropped.size() - 1; i >= 0; i--) {
+            if (data.dropped.get(i).key.equals(key)) {
+                return data.dropped.get(i);
             }
         }
         return null;
@@ -384,6 +482,10 @@ public final class AhFlipLedger {
         if (parsed.flips == null) {
             parsed.flips = new ArrayList<>();
         }
+        if (parsed.dropped == null) {
+            parsed.dropped = new ArrayList<>();
+        }
+        parsed.dropped.removeIf(l -> l == null || l.key == null);
         parsed.open.removeIf(l -> l == null || l.key == null);
         parsed.listings.removeIf(l -> l == null || l.key == null);
         parsed.flips.removeIf(f -> f == null);

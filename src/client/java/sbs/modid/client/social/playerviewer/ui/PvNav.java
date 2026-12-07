@@ -119,6 +119,7 @@ public final class PvNav {
                 new Category("Fishing", List.of(
                         new Sub("Overview", new FishingPage(FishingPage.Mode.OVERVIEW), List.of("fishing")),
                         new Sub("Trophy Fish", new FishingPage(FishingPage.Mode.TROPHY), List.of("fishing")),
+                        new Sub("Trophy Frogs", new FishingPage(FishingPage.Mode.FROGS), List.of("fishing")),
                         new Sub("Stats", new FishingPage(FishingPage.Mode.STATS), List.of("fishing")))),
                 new Category("Mining", List.of(
                         new Sub("Overview", new MiningPage(MiningPage.Mode.OVERVIEW), List.of("mining")),

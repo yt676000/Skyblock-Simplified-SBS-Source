@@ -55,6 +55,8 @@ public class SkyblockSimplifiedSBSClient implements ClientModInitializer {
         sbs.modid.client.core.location.HypixelLocationApi.init();
         // Entity index: tracker entity walks go through its buckets instead of the whole level.
         sbs.modid.client.core.entity.EntityIndex.register();
+        // A "Stop Route" button on the pause menu and container screens while a route is live.
+        sbs.modid.client.core.pathfinding.PathStopButton.register();
 
         // Block-break listeners. Lambdas, so each feature's class loads on the first break, not here.
         sbs.modid.client.core.player.BlockBreakEvents.register((pos, state) ->

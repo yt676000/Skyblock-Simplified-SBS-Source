@@ -141,6 +141,10 @@ final class RouteMarkers {
                 ? route.source().displayName() : target.name;
         double metres = route.path().size() >= 2 && route.reachedGoal() ? route.length() : straightLine;
         String text = name + " · " + Math.round(metres) + "m";
+        // The target's second line (a hotspot's buff, a honey timer) says which one it is.
+        if (target.subLabel != null && !target.subLabel.isBlank()) {
+            text += " §7(" + target.subLabel + "§7)";
+        }
         return switch (route.state()) {
             case NO_ROUTE -> text + (route.deepExhausted()
                     ? " §c(no walkable route - may need a hidden entrance or a jump the planner can't do)"

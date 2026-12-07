@@ -195,15 +195,19 @@ public final class ContainerValueOverlay {
         if (screen.getTitle() != null && sbs.modid.client.economy.auctions.logic.OwnAuctionsValue
                 .isManageAuctions(screen.getTitle().getString().replaceAll("\u00a7.", ""))) {
             long sum = 0;
+            java.util.List<String> liveNames = new java.util.ArrayList<>();
             for (ItemStack stack : containerStacks) {
                 long value = sbs.modid.client.economy.auctions.logic.OwnAuctionsValue
                         .listingValue(sbs.modid.client.economy.prices.ItemPriceKey.lore(stack));
                 if (value >= 0) {
                     sum += value;
                     ifSoldListings++;
+                    liveNames.add(stack.getHoverName().getString().replaceAll("§.", ""));
                 }
             }
             ifSoldValue = sum;
+            sbs.modid.client.economy.ahflipprofit.logic.AhFlipProfitTracker.getInstance()
+                    .onManageAuctions(liveNames);
         }
     }
 }

@@ -21,6 +21,8 @@ import sbs.modid.client.economy.ahflipprofit.model.AhFlipProfitData.Flip;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The AH Flip Profit Tracker's connection to the game: Auction House chat lines in, the profile's
@@ -80,6 +82,26 @@ public final class AhFlipProfitTracker implements ProfileScopedStore {
             dirty(flip != null, now);
         } catch (RuntimeException e) {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS][AhFlipProfit] chat line not processed: {}", plain, e);
+        }
+    }
+
+    /**
+     * Manage Auctions is open with {@code live} (one display name per listing). Ignored while the
+     * menu shows none: an empty read is a menu still loading as often as no auctions.
+     */
+    public void onManageAuctions(List<String> live) {
+        if (!cfg().enabled || live.isEmpty()) {
+            return;
+        }
+        List<String> keys = new ArrayList<>(live.size());
+        for (String name : live) {
+            keys.add(AhFlipChat.key(name));
+        }
+        long now = System.currentTimeMillis();
+        if (ledger.reconcile(keys, now)) {
+            SkyblockSimplifiedSBS.LOGGER.info("[SBS][AhFlipProfit] reconciled with Manage Auctions: {} live, {} held",
+                    keys.size(), ledger.data().open.size());
+            dirty(false, now);
         }
     }
 

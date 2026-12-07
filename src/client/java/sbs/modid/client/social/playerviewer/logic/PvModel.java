@@ -135,7 +135,8 @@ public final class PvModel {
                            Map<String, Double> personalBests) {
     }
 
-    public record TrophyFish(Map<String, Double> counts, Integer rewards) {
+    /** {@code frogSacks}: Trophy Frogs held in the sack, {@code <ID>_<TIER>} -> count (the API keeps no frog catch log). */
+    public record TrophyFish(Map<String, Double> counts, Integer rewards, Map<String, Double> frogSacks) {
     }
 
     public record Jacob(Map<String, Double> medals, Map<String, Double> perks, Integer contests,

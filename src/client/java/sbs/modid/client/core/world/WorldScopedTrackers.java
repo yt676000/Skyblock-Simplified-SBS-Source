@@ -158,6 +158,8 @@ public final class WorldScopedTrackers {
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.FishingShare.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.HotspotGoneAlert.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onWorldChange());
+        // Routes and hand-stopped goals: a route into the last world points nowhere in this one.
+        WorldTransitions.register(kind -> sbs.modid.client.core.pathfinding.PathfindingManager.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.SeaCreatureDrops.getInstance().onWorldChange());
         // Effective blocks: candidates are positions in the old level.
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.logic.EffectiveBlockScanner.getInstance().onWorldChange());
