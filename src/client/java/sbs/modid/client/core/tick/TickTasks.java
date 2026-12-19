@@ -118,6 +118,16 @@ public final class TickTasks {
                         c -> c.fishing()
                                 || sbs.modid.client.skills.fishing.logic.SeaCreatureAnnouncer.getInstance().needsTick(),
                         () -> sbs.modid.client.skills.fishing.logic.SeaCreatureAnnouncer.getInstance().onClientTick()),
+                TickTask.of("tick.OwnSeaCreatures",
+                        c -> sbs.modid.client.skills.fishing.logic.OwnSeaCreatures.on()
+                                && (c.fishing() || sbs.modid.client.skills.fishing.logic.OwnSeaCreatures.getInstance().needsTick()),
+                        () -> sbs.modid.client.skills.fishing.logic.OwnSeaCreatures.getInstance().onClientTick()),
+                TickTask.of("tick.LowBaitWarning",
+                        c -> c.fishing() && sbs.modid.client.skills.fishing.logic.LowBaitWarning.on(),
+                        () -> sbs.modid.client.skills.fishing.logic.LowBaitWarning.getInstance().onClientTick()),
+                TickTask.of("tick.ChumCounter",
+                        c -> c.fishing() && sbs.modid.client.skills.fishing.logic.ChumCounter.on(),
+                        () -> sbs.modid.client.skills.fishing.logic.ChumCounter.getInstance().onClientTick()),
                 TickTask.of("tick.FishingShare",
                         c -> c.fishing() && sbs.modid.client.skills.fishing.logic.FishingShare.hotspotScanOn(),
                         () -> sbs.modid.client.skills.fishing.logic.FishingShare.getInstance().onClientTick()),
@@ -264,6 +274,12 @@ public final class TickTasks {
                         () -> sbs.modid.client.skills.garden.ui.ComposterOverlay.getInstance().onClientTick()),
                 TickTask.of("tick.VisitorOfferStore", GARDEN_OR_CONTAINER,
                         () -> sbs.modid.client.skills.garden.logic.VisitorOfferStore.getInstance().tick()),
+                TickTask.of("tick.KatUpgradeWatch", CONTAINER,
+                        () -> sbs.modid.client.helper.reminder.logic.KatUpgradeWatch.getInstance().tick()),
+                TickTask.of("tick.JacobMedals", CONTAINER,
+                        () -> sbs.modid.client.skills.farming.contest.JacobMedals.getInstance().tick()),
+                TickTask.of("tick.FortuneGuide", CONTAINER,
+                        () -> sbs.modid.client.skills.farming.logic.FortuneGuide.getInstance().tick()),
                 TickTask.of("tick.VisitorTimer", GARDEN,
                         () -> sbs.modid.client.skills.garden.logic.VisitorTimer.getInstance().tick()),
                 TickTask.of("tick.GreenhouseCapture", GARDEN,
@@ -524,6 +540,10 @@ public final class TickTasks {
                 // Also reads the Bingo marker off the tab, with no menu open.
                 TickTask.of("tick.BingoMenuReader", ALWAYS,
                         () -> sbs.modid.client.helper.bingo.logic.BingoMenuReader.getInstance().tick(minecraft)),
+                // Daily Checklist: re-reads the tab on change, at most once a second.
+                TickTask.of("tick.DailyChecklist",
+                        c -> c.inSkyBlock() && sbs.modid.client.helper.dailies.logic.DailyChecklistTracker.on(),
+                        () -> sbs.modid.client.helper.dailies.logic.DailyChecklistTracker.getInstance().tick()),
                 TickTask.of("tick.TrophyFishTracker", CONTAINER,
                         () -> sbs.modid.client.skills.trophyfish.logic.TrophyFishTracker.getInstance().tick(minecraft)),
                 // Saves the notes file every tick it is dirty; scans any server's players.
@@ -550,6 +570,12 @@ public final class TickTasks {
                         () -> sbs.modid.client.economy.recipe.logic.SupercraftHelper.getInstance().tick(minecraft)),
                 TickTask.of("tick.PetTracker", ALWAYS,
                         () -> sbs.modid.client.ui.hud.logic.PetTracker.getInstance().tick(minecraft)),
+                TickTask.of("tick.PetXpRate", PLAYER,
+                        () -> sbs.modid.client.ui.hud.logic.PetXpRate.getInstance().sample(
+                                sbs.modid.client.ui.hud.logic.PetTracker.getInstance().state(),
+                                System.currentTimeMillis())),
+                TickTask.of("tick.LowQuiver", PLAYER,
+                        () -> sbs.modid.client.combat.quiver.LowQuiverWarning.getInstance().tick(minecraft)),
                 TickTask.of("tick.MayorVoteTracker", PLAYER,
                         () -> sbs.modid.client.economy.mayor.MayorVoteTracker.getInstance().tick(minecraft)),
                 TickTask.of("tick.ChocolateFactory", CONTAINER,

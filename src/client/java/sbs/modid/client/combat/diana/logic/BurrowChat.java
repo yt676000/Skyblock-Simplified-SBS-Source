@@ -180,6 +180,9 @@ public final class BurrowChat {
         if (spade != null) {
             candidates.add(spade);
         }
+        for (SpadeGuess.Kept earlier : SpadeGuess.getInstance().kept()) {
+            candidates.add(earlier.pos());
+        }
         for (GuessChain chain : ArrowGuess.getInstance().chains()) {
             if (chain.current() != null) {
                 candidates.add(chain.current());
@@ -400,6 +403,8 @@ public final class BurrowChat {
         record.touch();
         if (record.finished()) {
             store.remove(pos);
+            // An Echo fired after the burrow was already known left a guess on it; dug out, it goes.
+            SpadeGuess.getInstance().onBlockResolved(pos);
         }
     }
 

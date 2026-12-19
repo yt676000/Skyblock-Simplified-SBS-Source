@@ -417,6 +417,29 @@ public final class SBSCommands {
                 return true;
             }
 
+            // /sbs visitorlog [clear] - served and refused Garden visitors with their copper and cost.
+            if (sub[0].equalsIgnoreCase("visitorlog")) {
+                if (sub.length > 1 && sub[1].trim().equalsIgnoreCase("clear")) {
+                    sbs.modid.client.skills.garden.logic.VisitorLog.getInstance().clear();
+                    sbs.modid.client.social.chat.logic.SBSChat.send("Visitor log cleared for this profile.");
+                } else {
+                    sbs.modid.client.skills.garden.logic.VisitorLog.getInstance().printToChat(8);
+                }
+                return true;
+            }
+
+            // /sbs medals - Anita's shop ranked by coins per Jacob medal.
+            if (sub[0].equalsIgnoreCase("medals")) {
+                sbs.modid.client.skills.farming.contest.JacobMedals.getInstance().printToChat();
+                return true;
+            }
+
+            // /sbs fortune - where your farming fortune comes from and which part is missing.
+            if (sub[0].equalsIgnoreCase("fortune")) {
+                sbs.modid.client.skills.farming.logic.FortuneGuide.getInstance().printToChat();
+                return true;
+            }
+
             // /sbs minions - the minion calculator; /sbs minions plan - the budget optimizer.
             if (sub[0].equalsIgnoreCase("minions")) {
                 boolean plan = sub.length > 1 && sub[1].trim().equalsIgnoreCase("plan");

@@ -84,7 +84,8 @@ public final class VisitorOfferStore implements ProfileScopedStore {
     }
 
     private static boolean enabled() {
-        return ConfigManager.getInstance().get().gardenHelpers.visitorShoppingList;
+        var cfg = ConfigManager.getInstance().get().gardenHelpers;
+        return cfg.visitorShoppingList || cfg.visitorLog;   // the log needs the same offers
     }
 
     /** Bumped on every change, for anything caching a derived view. */
@@ -104,7 +105,19 @@ public final class VisitorOfferStore implements ProfileScopedStore {
             lastTabCheckAt = now;
             List<String> read = VisitorShoppingList.waitingVisitors(TabWidgets.lines());
             if (read != null) {
+                List<String> before = waiting;
                 waiting = List.copyOf(read);
+                if (before != null) {
+                    List<String> left = new ArrayList<>();
+                    for (String name : before) {
+                        if (!read.contains(name)) {
+                            left.add(name);
+                        }
+                    }
+                    if (!left.isEmpty()) {
+                        VisitorLog.getInstance().onLeftTab(left, offersByKey());
+                    }
+                }
                 pruneTo(read);
             }
         }
@@ -161,8 +174,9 @@ public final class VisitorOfferStore implements ProfileScopedStore {
         String served = VisitorShoppingList.servedVisitor(text);
         if (served != null && enabled()) {
             // The Farming Net books the served offer; this is the last moment it is still known.
-            sbs.modid.client.skills.farming.net.FarmingNetTracker.getInstance()
-                    .onVisitorServed(served, offersByKey().get(VisitorShoppingList.key(served)));
+            Offer offer = offersByKey().get(VisitorShoppingList.key(served));
+            sbs.modid.client.skills.farming.net.FarmingNetTracker.getInstance().onVisitorServed(served, offer);
+            VisitorLog.getInstance().onServed(served, offer);
             remove(served);
         }
     }
@@ -240,6 +254,7 @@ public final class VisitorOfferStore implements ProfileScopedStore {
                     offer.rareReward() == null ? "" : " + " + offer.rareReward());
             generation++;
             save();
+            VisitorLog.getInstance().onOfferSeen(offer);
         }
     }
 

@@ -155,6 +155,9 @@ public final class WorldScopedTrackers {
         WorldTransitions.register(kind -> sbs.modid.client.helper.yearofthepig.logic.ShinyOrbTracker.getInstance().onWorldChange());
         // Sea creatures: a spawn from the last lobby is not announced, boxed or deduped in the next.
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.SeaCreatureAnnouncer.getInstance().onWorldChange());
+        WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.OwnSeaCreatures.getInstance().onWorldChange());
+        WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.LowBaitWarning.getInstance().onWorldChange());
+        WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.ChumCounter.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.FishingShare.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.HotspotGoneAlert.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.HotspotRadar.getInstance().onWorldChange());

@@ -139,6 +139,22 @@ public final class PerformanceModule implements SbsModule {
                                 + "a few times a second per label. Always-shown labels are never "
                                 + "hidden. Has no effect while another installed mod already "
                                 + "hides entities behind walls."),
+                SettingRow.label("— Frame Warp (Experimental) —"),
+                SettingRow.toggle("Frame Warp (Experimental)",
+                                () -> ConfigManager.getInstance().get().dev.frameWarp,
+                                () -> {
+                                    SBSConfig.DevSettings dev = ConfigManager.getInstance().get().dev;
+                                    dev.frameWarp = !dev.frameWarp;
+                                    save();
+                                    sbs.modid.client.helper.framewarp.FrameWarp.resetFailure();
+                                })
+                        .describe("Experimental. Shifts the finished world image by the mouse "
+                                + "movement that came in while the frame was being drawn, so turning "
+                                + "the camera feels more direct at low FPS. Does not raise FPS and "
+                                + "does not change where you look - only what you see one frame "
+                                + "earlier. Hand, crosshair and HUD stay still. The screen edge "
+                                + "stretches while turning, and glowing outlines lag one frame. "
+                                + "Default: off."),
                 SettingRow.label(summary()));
     }
 }

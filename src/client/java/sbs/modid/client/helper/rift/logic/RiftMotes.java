@@ -53,6 +53,25 @@ public final class RiftMotes {
     /** The purse at the start of the visit, or {@code -1} until the first reading lands. */
     private volatile long visitStart = -1;
 
+    /**
+     * Motes earned and spent this visit, summed from reading to reading. Kept apart because the
+     * purse delta alone turns a shop visit into "you lost motes": the tracker counts every rise as
+     * earned and every drop as spent, so the rate stays honest across a purchase.
+     */
+    private volatile long earned;
+    private volatile long spent;
+
+    /** Called on leaving the Rift with the visit's totals, before they are cleared. */
+    private volatile java.util.function.Consumer<VisitSummary> onVisitEnd;
+
+    /** One finished visit: motes earned and spent, and how long it lasted. */
+    public record VisitSummary(long earned, long spent, long millis) {
+        /** Earned motes per hour, or {@code -1} for a visit too short to rate. */
+        public double perHour() {
+            return millis < MIN_SAMPLE_MS ? -1 : earned * 3_600_000.0 / millis;
+        }
+    }
+
     private RiftMotes() {
         RiftState.getInstance().register(new RiftState.Listener() {
             @Override
@@ -62,6 +81,10 @@ public final class RiftMotes {
 
             @Override
             public void onRiftExit() {
+                var hook = onVisitEnd;
+                if (hook != null && visitStart >= 0) {
+                    hook.accept(new VisitSummary(earned, spent, lastVisitMillis));
+                }
                 reset();
             }
         });
@@ -88,6 +111,30 @@ public final class RiftMotes {
      */
     public long sessionGain() {
         return available() && visitStart >= 0 ? purse - visitStart : 0;
+    }
+
+    /** Motes earned this visit (rises of the purse only), or {@code 0} before the first reading. */
+    public long earned() {
+        return earned;
+    }
+
+    /** Motes spent this visit (drops of the purse). */
+    public long spent() {
+        return spent;
+    }
+
+    /** Earned motes per hour this visit, or {@code -1} before there is enough of a sample. */
+    public double earnedPerHour() {
+        long millis = RiftState.getInstance().visitMillis();
+        if (visitStart < 0 || millis < MIN_SAMPLE_MS) {
+            return -1;
+        }
+        return earned * 3_600_000.0 / millis;
+    }
+
+    /** Registers the single visit-end hook (the chat summary). */
+    public void onVisitEnd(java.util.function.Consumer<VisitSummary> hook) {
+        onVisitEnd = hook;
     }
 
     /** Motes per hour for this visit, or {@code -1} before there is enough of a sample. */
@@ -127,8 +174,18 @@ public final class RiftMotes {
         if (value < 0) {
             return;
         }
+        long previous = purse;
+        if (previous >= 0 && visitStart >= 0) {
+            long delta = value - previous;
+            if (delta > 0) {
+                earned += delta;
+            } else if (delta < 0) {
+                spent -= delta;
+            }
+        }
         purse = value;
         readAt = System.currentTimeMillis();
+        lastVisitMillis = RiftState.getInstance().visitMillis();
         if (visitStart < 0) {
             visitStart = value;
         }
@@ -153,7 +210,16 @@ public final class RiftMotes {
         }
     }
 
+    /**
+     * The visit length at the last reading. {@link RiftState} zeroes its own clock before the exit
+     * listeners run, so the summary needs a copy taken while the visit was still on.
+     */
+    private volatile long lastVisitMillis;
+
     private void reset() {
+        earned = 0;
+        spent = 0;
+        lastVisitMillis = 0;
         purse = -1;
         visitStart = -1;
         readAt = 0L;

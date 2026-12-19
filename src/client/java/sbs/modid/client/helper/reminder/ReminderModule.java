@@ -15,6 +15,7 @@ import sbs.modid.client.core.module.ModuleSubgroup;
 import sbs.modid.client.core.module.SbsModule;
 import sbs.modid.client.helper.reminder.logic.HollowsLobbyReminder;
 import sbs.modid.client.helper.reminder.logic.HollowsLobbyWatch;
+import sbs.modid.client.helper.reminder.logic.KatUpgradeWatch;
 import sbs.modid.client.helper.reminder.logic.ReminderTracker;
 import sbs.modid.client.helper.reminder.model.ReminderChore;
 import sbs.modid.client.ui.settings.SettingRow;
@@ -84,6 +85,7 @@ public final class ReminderModule implements SbsModule {
         rows.add(SettingRow.label("Chat pings for the chores that are easy to forget"));
 
         addChoreRows(rows);
+        addKatRows(rows);
         addHollowsLobbyRows(rows);
 
         rows.add(SettingRow.soundToggle("Sound", () -> cfg().sound,
@@ -133,6 +135,19 @@ public final class ReminderModule implements SbsModule {
                             + "counting that you did before the reminder was watching."));
             rows.add(SettingRow.label(chore.name() + ": " + tracker.choreStatus(chore)));
         }
+    }
+
+    /** Kat's pet upgrade: its toggle, where it stands, and a button to forget it. */
+    private static void addKatRows(List<SettingRow> rows) {
+        rows.add(SettingRow.toggle("Kat Upgrade Done", () -> cfg().katUpgrade,
+                () -> { cfg().katUpgrade = !cfg().katUpgrade; save(); })
+                .describe("Pings when Kat has finished upgrading your pet, so it does not sit with "
+                        + "her for days. The finish time is read from Kat's menu, so open it once "
+                        + "after handing her a pet. Repeats like the chores until her menu shows "
+                        + "the pet collected. Per SkyBlock profile. Default: on."));
+        rows.add(SettingRow.label("Kat: " + KatUpgradeWatch.getInstance().status()));
+        rows.add(SettingRow.button("Kat: forget the upgrade", () -> KatUpgradeWatch.getInstance().clear())
+                .describe("Stops the Kat reminder until her menu shows a new upgrade."));
     }
 
     /**

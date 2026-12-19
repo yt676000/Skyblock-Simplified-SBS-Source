@@ -73,6 +73,12 @@ public final class ForgeSlotParser {
      * The slot's state. A running countdown wins over a ready word, because "Time Remaining: 2h
      * (click to claim when finished)" is still running, and a READY slot has no duration left.
      */
+    /** Menu buttons such as "Claim All" whose lore matches the ready words but are not slots. */
+    public static boolean isButton(String name) {
+        String n = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        return n.startsWith("claim all");
+    }
+
     public static Reading read(List<String> lore) {
         if (lore == null || lore.isEmpty()) {
             return Reading.UNKNOWN;

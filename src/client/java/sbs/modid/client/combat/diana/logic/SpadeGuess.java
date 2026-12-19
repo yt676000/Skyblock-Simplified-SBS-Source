@@ -21,7 +21,9 @@ import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.helper.rift.model.Certainty;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Where the spade's Echo points: the trail's direction, and the distance its notes give away.
@@ -143,6 +145,15 @@ public final class SpadeGuess {
     private static final int GROUND_SEARCH_UP = 12;
     private static final int GROUND_SEARCH_DOWN = 30;
 
+    /** Earlier guesses held at once; past this the oldest goes. Hypixel runs a few chains at a time. */
+    static final int MAX_KEPT = 8;
+
+    /**
+     * Two guesses this close on the flat are one burrow: a second Echo at it, or a dig a block off
+     * a pitch-rule guess. Real burrows are tens of blocks apart.
+     */
+    static final double SAME_BURROW_BLOCKS = 3.0;
+
     private final List<Vec3> trail = new ArrayList<>();
 
     /** The harp pitches belonging to {@link #trail}, in arrival order. */
@@ -172,6 +183,14 @@ public final class SpadeGuess {
 
     /** How many digs the player has already put into the current guess, carried on promotion. */
     private int guessDigs;
+
+    /**
+     * Earlier Echoes' guesses, oldest first. A new Echo used to replace the last guess, so a player
+     * working several chains at once lost every burrow but the newest; each one now stays until it
+     * is dug, seen as a real burrow, or {@link #MAX_KEPT} newer ones push it out. Copy-on-write:
+     * written a few times a minute, read by the marker publisher every tick.
+     */
+    private final List<Kept> kept = new CopyOnWriteArrayList<>();
 
     private volatile GuessStage stage = GuessStage.IDLE;
 
@@ -231,12 +250,106 @@ public final class SpadeGuess {
         if (collecting() && System.currentTimeMillis() - lastPointAt < BUSY_MS) {
             return;
         }
+        // The last trail's guess still points at a burrow: it stays on the map until that is dug.
+        BlockPos previous = guess;
+        if (previous != null) {
+            List<Kept> next = withKept(kept, new Kept(previous, guessExact), MAX_KEPT);
+            kept.clear();
+            kept.addAll(next);
+        }
+        guess = null;
+        guessExact = false;
+        guessDigs = 0;
         trail.clear();
         notes.clear();
         fittedSize = 0;
         abilityAt = System.currentTimeMillis();
         stage = GuessStage.COLLECTING;
         unclaimedTrail = 0L;
+    }
+
+    /** A guess from an earlier Echo, still waiting to be dug. */
+    public record Kept(BlockPos pos, boolean exact) {
+    }
+
+    /** The earlier Echoes' guesses, oldest first. Read-only. */
+    public List<Kept> kept() {
+        return Collections.unmodifiableList(kept);
+    }
+
+    /** Whether any spade guess is on the map, live or kept. */
+    public boolean any() {
+        return guess != null || !kept.isEmpty();
+    }
+
+    /**
+     * The guess to head for: the live one - the Echo just fired - else the kept one nearest the
+     * player. {@code null} when there is none.
+     */
+    public BlockPos nearestGuess() {
+        BlockPos live = guess;
+        if (live != null) {
+            return live;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        Vec3 at = minecraft == null || minecraft.player == null ? null : minecraft.player.position();
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Kept k : kept) {
+            double distance = at == null ? 0.0 : at.distanceToSqr(Vec3.atCenterOf(k.pos()));
+            if (best == null || distance < bestDistance) {
+                best = k.pos();
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * {@code list} with {@code add} appended: any guess for the same burrow replaced, and the oldest
+     * dropped past {@code max}. Pure.
+     */
+    static List<Kept> withKept(List<Kept> list, Kept add, int max) {
+        List<Kept> out = new ArrayList<>(list.size() + 1);
+        for (Kept k : list) {
+            if (!sameBurrow(k.pos(), add.pos())) {
+                out.add(k);
+            }
+        }
+        out.add(add);
+        while (out.size() > max) {
+            out.remove(0);
+        }
+        return out;
+    }
+
+    /** {@code list} without the guesses for the burrow at {@code pos}. Pure. */
+    static List<Kept> withoutBurrow(List<Kept> list, BlockPos pos) {
+        List<Kept> out = new ArrayList<>(list.size());
+        for (Kept k : list) {
+            if (!sameBurrow(k.pos(), pos)) {
+                out.add(k);
+            }
+        }
+        return out;
+    }
+
+    /** Whether two blocks are one burrow: within {@link #SAME_BURROW_BLOCKS} on the flat. */
+    static boolean sameBurrow(BlockPos a, BlockPos b) {
+        double dx = a.getX() - b.getX();
+        double dz = a.getZ() - b.getZ();
+        return dx * dx + dz * dz <= SAME_BURROW_BLOCKS * SAME_BURROW_BLOCKS;
+    }
+
+    private void dropKept(BlockPos pos) {
+        if (kept.isEmpty()) {
+            return;
+        }
+        List<Kept> next = withoutBurrow(kept, pos);
+        if (next.size() != kept.size()) {
+            kept.clear();
+            kept.addAll(next);
+        }
     }
 
     /** One point of the trail. */
@@ -302,6 +415,8 @@ public final class SpadeGuess {
             guess = landing;
             guessAt = System.currentTimeMillis();
             stage = GuessStage.READY;
+            // An earlier Echo at this burrow: the live guess is the same place, drawn once.
+            dropKept(landing);
             DianaDebug.getInstance().note("echo guess -> " + landing.getX() + " " + landing.getY() + " "
                     + landing.getZ() + " at " + Math.round(guessDistance) + " blocks from "
                     + trail.size() + " point(s), " + notes.size() + " note(s)");
@@ -651,8 +766,12 @@ public final class SpadeGuess {
      *         this block was not the guess
      */
     public int onBlockResolved(BlockPos pos) {
+        if (pos == null) {
+            return 0;
+        }
+        dropKept(pos);
         BlockPos current = guess;
-        if (current == null || pos == null || !current.equals(pos)) {
+        if (current == null || !sameBurrow(current, pos)) {
             return 0;
         }
         int digs = guessDigs;
@@ -684,6 +803,7 @@ public final class SpadeGuess {
         guessDistance = 0.0;
         guessExact = false;
         guessDigs = 0;
+        kept.clear();
         stage = GuessStage.IDLE;
         unclaimedTrail = 0L;
     }
@@ -710,6 +830,9 @@ public final class SpadeGuess {
                     .append(", ").append(Math.round(guessDistance)).append(" blocks out (")
                     .append(age).append("s ago, ").append(certainty().displayName()).append(" rule)");
         }
+        if (!kept.isEmpty()) {
+            out.append("\n  ").append(kept.size()).append(" earlier guess(es) waiting to be dug");
+        }
         if (unclaimedTrail > 0) {
             out.append("\n  ").append(unclaimedTrail)
                     .append(" trail particle(s) arrived with nothing collecting - the Echo")
@@ -734,6 +857,7 @@ public final class SpadeGuess {
         out.addProperty("guessAt", guessAt);
         out.addProperty("guessDistance", DianaSnapshot.num(guessDistance));
         out.addProperty("guessDigs", guessDigs);
+        out.addProperty("kept", kept.toString());
         out.addProperty("unclaimedTrail", unclaimedTrail);
         return out;
     }

@@ -146,6 +146,10 @@ public final class ReminderTracker {
             checkSlot(cfg, slot, now);
         }
         checkHollowsLobby(cfg);
+        String katPet = KatUpgradeWatch.getInstance().due(now, Math.max(0, cfg.repeatMinutes) * 60_000L);
+        if (katPet != null) {
+            ping(cfg, "Kat", katPet + " has finished upgrading - collect it from Kat");
+        }
     }
 
     /**

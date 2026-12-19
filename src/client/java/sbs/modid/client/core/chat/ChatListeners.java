@@ -165,6 +165,8 @@ final class ChatListeners {
                 sbs.modid.client.skills.fishing.logic.FishingTracker.getInstance().onChat(r, m));
         add(l, "SeaCreatureAnnouncer", ANY_ISLAND, EVERY_LINE, (p, r, m) ->
                 sbs.modid.client.skills.fishing.logic.SeaCreatureAnnouncer.getInstance().onChat(r));
+        add(l, "OwnSeaCreatures", ANY_ISLAND, EVERY_LINE, (p, r, m) ->
+                sbs.modid.client.skills.fishing.logic.OwnSeaCreatures.getInstance().onChat(r));
         add(l, "FishingShare", ANY_ISLAND, EVERY_LINE, (p, r, m) ->
                 sbs.modid.client.skills.fishing.logic.FishingShare.getInstance().onChat(r));
         // START / ANITA are "[NPC] Jacob: ..."; the probe takes "Jacob" or upper-case "CONTEST".
@@ -362,6 +364,12 @@ final class ChatListeners {
         add(l, "AhFlipProfitTracker", ANY_ISLAND,
                 any(sbs.modid.client.economy.ahflipprofit.logic.AhFlipChat.LITERALS), (p, r, m) ->
                 sbs.modid.client.economy.ahflipprofit.logic.AhFlipProfitTracker.getInstance().onChat(p));
+        // StashChat.NOTICE: "You have N items|materials stashed away!".
+        add(l, "StashReminder", ANY_ISLAND, any("stashed away"), (p, r, m) ->
+                sbs.modid.client.helper.stash.logic.StashReminder.getInstance().onChat(p));
+        // AuctionAlertChat SOLD / OUTBID both start with "[Auction] ".
+        add(l, "AuctionAlerts", ANY_ISLAND, any("[Auction] "), (p, r, m) ->
+                sbs.modid.client.economy.auctionalerts.logic.AuctionAlerts.getInstance().onChat(p, m));
         // Trade Guard: remember items players link in chat ("Name: ..." lines only).
         add(l, "TradeGuard", ANY_ISLAND, any(":"), (p, r, m) ->
                 sbs.modid.client.economy.trade.logic.TradeGuardRuntime.getInstance().onChat(p, m));

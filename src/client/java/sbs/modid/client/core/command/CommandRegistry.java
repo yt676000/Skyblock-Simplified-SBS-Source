@@ -252,6 +252,12 @@ public final class CommandRegistry {
         // --- Skills
         sbs(l, "visitors", List.of(), "", "",
                 "Lists what your Garden visitors want in chat, each item a Bazaar link.", SKILLS);
+        sbs(l, "visitorlog", List.of(), "[clear]", "clear",
+                "Shows the Garden visitors you served and refused, their copper and item cost, and your last "
+                        + "rare reward; clear empties it for this profile.", SKILLS);
+        sbs(l, "medals", List.of(), "", "", "Ranks Anita's shop by coins per Jacob medal.", SKILLS);
+        sbs(l, "fortune", List.of(), "", "",
+                "Shows where your farming fortune comes from and which part is missing.", SKILLS);
         sbs(l, "mousemat", List.of(), "", "", "Shows your saved Mousemat crop angles.", SKILLS);
         sbs(l, "farming", List.of(), "[end]", "end",
                 "Opens your farming session summary and history; end finishes the running session.", SKILLS);

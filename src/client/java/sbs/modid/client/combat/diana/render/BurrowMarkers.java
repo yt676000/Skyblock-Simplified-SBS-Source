@@ -155,7 +155,10 @@ public final class BurrowMarkers {
         StringBuilder signature = new StringBuilder(64).append(stamp).append('|');
         DianaMarkerStyles.Resolved style = DianaMarkerStyles.resolve(cfg, DianaMarker.GUESS, "");
 
-        if (cfg.arrowGuess) {
+        // The spade's curve lands on the burrow's block; the arrow is often unreadable and its
+        // candidates mostly wrong. While a spade guess is on the map, it is the only guess drawn.
+        boolean spadeShown = cfg.spadeGuess && SpadeGuess.getInstance().any();
+        if (cfg.arrowGuess && !spadeShown) {
             for (GuessChain chain : ArrowGuess.getInstance().chains()) {
                 BlockPos live = chain.current();
                 if (live == null) {
@@ -185,6 +188,15 @@ public final class BurrowMarkers {
                 // The end of the trail's own curve is the burrow's block, not an estimate, so the
                 // honesty argument in guess() no longer applies and the route may go there.
                 marker.routable = exact;
+                out.add(marker);
+            }
+            // Earlier Echoes' guesses stay until their burrow is dug.
+            for (SpadeGuess.Kept earlier : SpadeGuess.getInstance().kept()) {
+                String warp = WarpSuggestion.labelFor(earlier.pos());
+                signature.append(earlier.pos()).append('k').append(warp)
+                        .append(earlier.exact() ? '!' : '?').append(';');
+                Waypoint marker = guess(style, "Spade Guess", earlier.pos(), dimension, true, warp);
+                marker.routable = earlier.exact();
                 out.add(marker);
             }
         }

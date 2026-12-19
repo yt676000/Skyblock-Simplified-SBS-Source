@@ -1145,6 +1145,14 @@ public final class SBSConfig {
         @Shareable(Kind.BOOL)
         public boolean showMotes = false;
 
+        /** Motes tracker: put motes earned this visit and earned motes per hour on the card. */
+        @Shareable(Kind.BOOL)
+        public boolean showMotesRate = true;
+
+        /** Motes tracker: a chat summary of the visit (earned, spent, per hour) on leaving the Rift. */
+        @Shareable(Kind.BOOL)
+        public boolean motesSummary = true;
+
         /**
          * Colour thresholds, as a percentage of the time you entered with. Amber at or below
          * {@code warnPercent}, red at or below {@code criticalPercent}, green above both.
@@ -1166,6 +1174,42 @@ public final class SBSConfig {
 
         /** Which channels the warnings go out on. */
         public int alertChannels = sbs.modid.client.core.alert.AlertChannels.TITLE_AND_SOUND;
+    }
+
+    /** Stash Reminder: an alert with a /pickupstash click when the stash holds items or materials. */
+    public StashReminderSettings stashReminder = new StashReminderSettings();
+
+    public static final class StashReminderSettings {
+        @Shareable(Kind.BOOL)
+        public boolean enabled = true;
+
+        /** Stay quiet below this many items or materials. */
+        @Shareable(value = Kind.INT, min = 1, max = 10000)
+        public int minimumAmount = 1;
+
+        /** Shortest gap between two reminders of the same kind, in minutes. */
+        @Shareable(value = Kind.INT, min = 0, max = 120)
+        public int cooldownMinutes = 10;
+
+        public int notifyChannels = sbs.modid.client.core.alert.AlertChannel.CHAT.bit()
+                | sbs.modid.client.core.alert.AlertChannel.SOUND.bit();
+    }
+
+    /** AH Outbid and Sold alerts. Off by default. */
+    public AuctionAlertSettings auctionAlerts = new AuctionAlertSettings();
+
+    public static final class AuctionAlertSettings {
+        @Shareable(Kind.BOOL)
+        public boolean enabled = false;
+
+        @Shareable(Kind.BOOL)
+        public boolean outbid = true;
+
+        @Shareable(Kind.BOOL)
+        public boolean sold = true;
+
+        public int notifyChannels = sbs.modid.client.core.alert.AlertChannel.CHAT.bit()
+                | sbs.modid.client.core.alert.AlertChannels.TITLE_AND_SOUND;
     }
 
     /** Vampire helper: Blood Effigy state around Stillgore Château. Informational only. */
@@ -3628,6 +3672,10 @@ public final class SBSConfig {
         @Shareable(Kind.BOOL)
         public boolean sound = true;
 
+        /** A reminder when Kat has finished upgrading a pet, from the time left her menu shows. */
+        @Shareable(Kind.BOOL)
+        public boolean katUpgrade = true;
+
         /**
          * Extra channels a due reminder uses on top of its chat line (an {@code AlertChannels}
          * mask). The chat line always goes out - it is the reminder.
@@ -4260,6 +4308,34 @@ public static final class CaseOpeningSettings {
 
         /** Channels for "your Golden Fish progress is about to reset". */
         public int goldenFishResetChannels = sbs.modid.client.core.alert.AlertChannels.TITLE_AND_SOUND;
+
+        /** Warn when the sea creatures you have out reach {@link #seaCreatureCap}. Off: unverified in game. */
+        @Shareable(Kind.BOOL)
+        public boolean seaCreatureCapWarning = false;
+
+        /** Per-player sea creature cap. 10 is the wiki figure (WIKI, not confirmed in game). */
+        public int seaCreatureCap = 10;
+
+        /** Channels for the sea creature cap warning. */
+        public int seaCreatureCapChannels = sbs.modid.client.core.alert.AlertChannels.TITLE_AND_SOUND;
+
+        /** Health bars and alive time for the sea creatures you have out. Off: unverified in game. */
+        @Shareable(Kind.BOOL)
+        public boolean seaCreatureHealthBars = false;
+
+        /** Warn once when the rod's bait drops to {@link #lowBaitThreshold}. */
+        @Shareable(Kind.BOOL)
+        public boolean lowBaitWarning = false;
+
+        /** Bait count at or below which the low bait warning fires. */
+        public int lowBaitThreshold = 20;
+
+        /** Channels for the low bait warning. */
+        public int lowBaitChannels = sbs.modid.client.core.alert.AlertChannels.TITLE_AND_SOUND;
+
+        /** Chip with how much Chum is in the inventory. */
+        @Shareable(Kind.BOOL)
+        public boolean chumCounter = false;
 
         /** Reel Timer section on the fishing tracker: the live wait for a bite and its averages. */
         @Shareable(Kind.BOOL)
@@ -5922,6 +5998,10 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean petNameServerColors = true;
 
+        /** A line on the Active Pet card with XP per hour and the time to the next level and level 100. */
+        @Shareable(Kind.BOOL)
+        public boolean petXpRate = true;
+
         /** HUD text with the held item's remaining cooldown ("10.1s"), right of the crosshair. */
         @Shareable(Kind.BOOL)
         public boolean showCooldownHud = true;
@@ -5933,6 +6013,17 @@ public static final class CaseOpeningSettings {
          */
         @Shareable(Kind.BOOL)
         public boolean showRemainingArrows = true;
+
+        /**
+         * Low Quiver Warning: an alert once the arrows left (read from the same slot-9 arrow display)
+         * drop below {@link #lowQuiverThreshold}. Re-armed when the count is back at or above it.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean lowQuiverWarning = true;
+        @Shareable(value = Kind.INT, min = 1, max = 2880)
+        public int lowQuiverThreshold = 128;
+        /** How the low-quiver alert reaches the player (an {@code AlertChannels} mask). */
+        public int lowQuiverChannels = sbs.modid.client.core.alert.AlertChannels.TITLE_AND_SOUND;
 
         /** HUD card with ping (ms), estimated server TPS and FPS, top-left by default. */
         @Shareable(Kind.BOOL)
@@ -9749,6 +9840,13 @@ public static final class CaseOpeningSettings {
         /** Server Scanner: start an M7 boss session on entering an F7/M7 boss fight, stop at its end. */
         public boolean scannerAutoM7 = false;
 
+        /**
+         * Frame Warp prototype: re-aims the finished world image by mouse movement that arrived
+         * while the frame was built (lower felt mouse latency, no FPS change). Experimental, shown
+         * on the Performance page, default off. Stays in {@code dev} so saved settings carry over. See {@code helper/framewarp/FrameWarp}.
+         */
+        public boolean frameWarp = false;
+
         /** Numpad 9 – opens the name GUI, then scans the room. */
         public int scanRoomKey = 329;
 
@@ -10367,6 +10465,34 @@ public static final class CaseOpeningSettings {
         public int staleHours = 24;
     }
 
+    /** Daily Checklist preferences. Today's flags are per profile, in {@code daily_checklist.json}. */
+    public DailyChecklistSettings dailyChecklist = new DailyChecklistSettings();
+
+    public static final class DailyChecklistSettings {
+        /** Master toggle. */
+        @Shareable(Kind.BOOL)
+        public boolean enabled = false;
+
+        /** Leave finished dailies off the card instead of dimming them. */
+        @Shareable(Kind.BOOL)
+        public boolean hideDone = false;
+
+        @Shareable(Kind.BOOL)
+        public boolean showCrimson = true;
+
+        @Shareable(Kind.BOOL)
+        public boolean showPuzzler = true;
+
+        @Shareable(Kind.BOOL)
+        public boolean showFetchur = true;
+
+        @Shareable(Kind.BOOL)
+        public boolean showRift = true;
+
+        @Shareable(Kind.BOOL)
+        public boolean showBingo = true;
+    }
+
     /** Bingo Card Overlay preferences. The card itself is per profile, in {@code bingo.json}. */
     public BingoSettings bingo = new BingoSettings();
 
@@ -10809,6 +10935,18 @@ public static final class CaseOpeningSettings {
         /** Refusing a visitor whose offer contains a valuable reward needs Ctrl+Shift on the click. */
         @Shareable(Kind.BOOL)
         public boolean visitorGuard = true;
+
+        /** Served / refused visitors with their copper and item cost, per profile ({@code /sbs visitorlog}). */
+        @Shareable(Kind.BOOL)
+        public boolean visitorLog = true;
+
+        /** Reads Anita's shop and the medal count; {@code /sbs medals} ranks the shop by coins per medal. */
+        @Shareable(Kind.BOOL)
+        public boolean jacobMedals = true;
+
+        /** Reads the farming fortune breakdown from its menus; {@code /sbs fortune} shows what is missing. */
+        @Shareable(Kind.BOOL)
+        public boolean fortuneGuide = true;
 
         /** Gold box + "★ Visitor · reward" over a visitor whose opened offer has a valuable reward. */
         @Shareable(Kind.BOOL)

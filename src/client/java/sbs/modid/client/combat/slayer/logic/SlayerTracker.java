@@ -331,6 +331,14 @@ public final class SlayerTracker {
     /** Tier of the running Voidgloom quest from its sidebar line, 0 when unknown. */
     private int questTier;
     private long bossSpawnAt;
+    /** Tier of your running quest from its sidebar boss line ("Revenant Horror IV"), 0 when unknown. */
+    private int bossTier;
+    /** The last booked kill time in ms, 0 before the first one this session. */
+    private long lastKillMs;
+    /** Tier and boss of {@link #lastKillMs}, and whether it set a new best. */
+    private int lastKillTier;
+    private SlayerBoss lastKillBoss;
+    private boolean lastKillWasBest;
     private LivingEntity bossEntity;
     /** Riftstalker: whether your boss can be staked yet - see {@link #updateStakeWindow}. */
     private final StakeWindow stakeWindow = new StakeWindow();
@@ -556,6 +564,10 @@ public final class SlayerTracker {
             SlayerBoss matched = SlayerBoss.matchNametag(line);
             if (matched != null) {
                 sidebarBoss = matched;
+                int tier = VoidgloomFight.tierOf(line);
+                if (tier > 0) {
+                    bossTier = tier;
+                }
                 if (matched == SlayerBoss.VOIDGLOOM) {
                     questTier = VoidgloomFight.tierOf(line);
                 }
@@ -1910,9 +1922,16 @@ public final class SlayerTracker {
             lastSlainBookedAt = now;
             bossesSlain++;
             if (bossSpawnAt > 0) {
-                killTimeTotalMs += now - bossSpawnAt;
+                long killMs = now - bossSpawnAt;
+                killTimeTotalMs += killMs;
                 killTimeCount++;
                 bossSpawnAt = 0;
+                lastKillMs = killMs;
+                lastKillBoss = questBoss;
+                lastKillTier = bossTier;
+                lastKillWasBest = SlayerBestTimes.getInstance().record(questBoss, bossTier, killMs);
+                SkyblockSimplifiedSBS.LOGGER.info("[SBS][Slayer] kill {} T{} in {} ms{}", questBoss, bossTier,
+                        killMs, lastKillWasBest ? " (new best)" : "");
             }
             if (lastSlainAt > 0 && now - lastSlainAt < 30 * 60_000L) {
                 cycleTotalMs += now - lastSlainAt;
@@ -2062,6 +2081,28 @@ public final class SlayerTracker {
 
     public int questsFailed() {
         return questsFailed;
+    }
+
+    /** The last kill time in seconds this session, or 0 while there is none. */
+    public double lastKillSeconds() {
+        return lastKillMs / 1000.0;
+    }
+
+    /** Whether the last kill set a new best for its boss and tier. */
+    public boolean lastKillWasBest() {
+        return lastKillWasBest;
+    }
+
+    /** Tier of the running (or last) quest, 0 when unknown. */
+    public int bossTier() {
+        return bossTier;
+    }
+
+    /** Best kill time in seconds for the current boss and tier, or 0 when there is none. */
+    public double bestKillSeconds() {
+        SlayerBoss boss = questBoss != null ? questBoss : lastKillBoss;
+        int tier = bossTier > 0 ? bossTier : lastKillTier;
+        return SlayerBestTimes.getInstance().best(boss, tier) / 1000.0;
     }
 
     /** Average kill time in seconds, or 0 while unknown. */

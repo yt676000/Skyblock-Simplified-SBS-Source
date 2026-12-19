@@ -108,6 +108,17 @@ public final class RiftTimeModule implements SbsModule {
                         .describe("Adds your motes purse to the same card. Off by default: motes "
                                 + "already have a row on the sidebar, and the clock is what this "
                                 + "card is for."),
+                SettingRow.toggle("Show Motes Per Hour", () -> cfg().showMotesRate,
+                        () -> { cfg().showMotesRate = !cfg().showMotesRate; save(); })
+                        .describe("The motes tracker: a row with the motes you earned this visit "
+                                + "and how many that is per hour. Only rises of your purse count as "
+                                + "earned, so buying something in a shop does not read as a loss. "
+                                + "The rate appears after half a minute in the Rift. Default: on."),
+                SettingRow.toggle("Visit Summary In Chat", () -> cfg().motesSummary,
+                        () -> { cfg().motesSummary = !cfg().motesSummary; save(); })
+                        .describe("When you leave the Rift, one chat line with the motes you earned "
+                                + "and spent, how long the visit was and the rate per hour. Nothing "
+                                + "is said after a visit that earned and spent nothing. Default: on."),
 
                 SettingRow.label("§8—— Colour thresholds ——"),
                 SettingRow.rangeSlider("Amber Below", 5, 90, () -> cfg().warnPercent,

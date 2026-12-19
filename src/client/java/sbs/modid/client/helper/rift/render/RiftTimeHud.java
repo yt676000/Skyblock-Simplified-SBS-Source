@@ -85,15 +85,16 @@ public final class RiftTimeHud {
         String maxRow = maxRow(cfg, time);
         String drainRow = cfg.showDrainRate ? drainRow() : "";
         String motesRow = cfg.showMotes ? motesRow() : "";
+        String rateRow = cfg.showMotesRate ? rateRow() : "";
 
         int contentW = bigW;
-        for (String row : new String[] {maxRow, drainRow, motesRow}) {
+        for (String row : new String[] {maxRow, drainRow, motesRow, rateRow}) {
             if (!row.isEmpty()) {
                 contentW = Math.max(contentW, font.width(strip(row)));
             }
         }
         int rows = (maxRow.isEmpty() ? 0 : 1) + (drainRow.isEmpty() ? 0 : 1)
-                + (motesRow.isEmpty() ? 0 : 1);
+                + (motesRow.isEmpty() ? 0 : 1) + (rateRow.isEmpty() ? 0 : 1);
         int width = Math.max(90, contentW + PAD * 2);
         int barH = cfg.showBar && time.fraction() >= 0 ? 5 : 0;
         int height = PAD * 2 + bigH + (barH > 0 ? barH + 3 : 0) + rows * lineH;
@@ -119,7 +120,7 @@ public final class RiftTimeHud {
             drawBar(g, x + PAD, iy, width - PAD * 2, barH, time.fraction(), color);
             iy += barH;
         }
-        for (String row : new String[] {maxRow, drainRow, motesRow}) {
+        for (String row : new String[] {maxRow, drainRow, motesRow, rateRow}) {
             if (row.isEmpty()) {
                 continue;
             }
@@ -156,6 +157,21 @@ public final class RiftTimeHud {
         // The certainty rides on the row because this is the number most likely to be wrong: it is
         // wiki-derived until somebody has watched the clock actually do it.
         return area.certainty.trusted() ? rate : rate + " §8?";
+    }
+
+    /**
+     * "+1,234 motes · 5,600/h" - motes earned this visit and the hourly rate. Earned counts only
+     * rises of the purse, so a shop purchase does not read as a loss. The rate waits for half a
+     * minute of visit, since a few orbs extrapolated over an hour is a silly number.
+     */
+    private static String rateRow() {
+        RiftMotes motes = RiftMotes.getInstance();
+        if (!motes.available()) {
+            return "";
+        }
+        double rate = motes.earnedPerHour();
+        return "+" + NumberDisplay.format(motes.earned()) + " motes"
+                + (rate >= 0 ? " · " + NumberDisplay.format(Math.round(rate)) + "/h" : "");
     }
 
     private static String motesRow() {

@@ -833,6 +833,13 @@ public final class ModuleSettings {
                                     + "in, so a legendary pet reads gold. Off: it is drawn in your "
                                     + "theme's colours like every other card title. On by default - "
                                     + "the rarity colour is information, not decoration."),
+                    SettingRow.toggle("Pet XP Rate", () -> cfg().hypixelGui.petXpRate,
+                            () -> { cfg().hypixelGui.petXpRate = !cfg().hypixelGui.petXpRate; save(); })
+                            .describe("A line on the Active Pet card with the XP per hour your pet "
+                                    + "is gaining, and how long until its next level and level "
+                                    + "100 at that pace. Averaged over the last ten minutes; it "
+                                    + "appears after half a minute of levelling and clears after "
+                                    + "five idle minutes."),
                     SettingRow.toggle("Chroma Bar at Max Level", () -> cfg().hypixelGui.chromaMaxPetBar,
                             () -> { cfg().hypixelGui.chromaMaxPetBar = !cfg().hypixelGui.chromaMaxPetBar; save(); })
                             .describe("On a maxed pet the XP bar has nothing left to fill, so it "
@@ -854,6 +861,18 @@ public final class ModuleSettings {
                             .describe("While you hold a bow: which arrows you are shooting and how "
                                     + "many are left in your quiver, beside the hotbar."),
                     SettingRow.label("While a bow is held: the arrow type and how many are left, beside the hotbar"),
+                    SettingRow.toggle("Low Quiver Warning", () -> cfg().hypixelGui.lowQuiverWarning,
+                            () -> { cfg().hypixelGui.lowQuiverWarning = !cfg().hypixelGui.lowQuiverWarning; save(); })
+                            .describe("Warns once when the arrows left in your quiver drop below "
+                                    + "the amount set below. The count is only visible while you "
+                                    + "hold a bow, so that is when the warning can fire."),
+                    SettingRow.intField("Warn Below", 1, 2880, () -> cfg().hypixelGui.lowQuiverThreshold,
+                            v -> { cfg().hypixelGui.lowQuiverThreshold = v; save(); }, " arrows")
+                            .describe("The arrow count the Low Quiver Warning fires under.")),
+                    sbs.modid.client.core.alert.AlertChannelRows.forAlert("low_quiver", "your quiver runs low",
+                            () -> cfg().hypixelGui.lowQuiverChannels,
+                            mask -> { cfg().hypixelGui.lowQuiverChannels = mask; save(); }),
+                    List.of(
                     SettingRow.enumOptions("Recipe Viewer Position",
                             () -> cfg().hypixelGui.recipeViewerPosition,
                             value -> { cfg().hypixelGui.recipeViewerPosition = value; save(); }, v -> v.displayName())
@@ -3998,6 +4017,33 @@ public final class ModuleSettings {
                             () -> { cfg().fishing.showRemainingBaits = !cfg().fishing.showRemainingBaits; save(); })
                             .describe("A small chip with your current bait and how many are "
                                     + "left, read from the rod's own bait display."),
+                    SettingRow.toggle("Low Bait Warning", () -> cfg().fishing.lowBaitWarning,
+                            () -> { cfg().fishing.lowBaitWarning = !cfg().fishing.lowBaitWarning; save(); })
+                            .describe("Warns once when the bait your rod uses drops to the number "
+                                    + "below. Warns again after you restock or switch bait."),
+                    SettingRow.rangeSlider("Low Bait Threshold", 0, 500,
+                            () -> cfg().fishing.lowBaitThreshold,
+                            v -> { cfg().fishing.lowBaitThreshold = v; save(); }, "")
+                            .describe("At how many baits left the warning fires."),
+                    SettingRow.toggle("Sea Creature Cap Warning", () -> cfg().fishing.seaCreatureCapWarning,
+                            () -> { cfg().fishing.seaCreatureCapWarning = !cfg().fishing.seaCreatureCapWarning; save(); })
+                            .describe("Warns when the sea creatures you have out reach the cap, so "
+                                    + "new catches are not lost. Counts only your own creatures that "
+                                    + "are in render range. Not yet checked in game.")
+                            .inDevelopment(),
+                    SettingRow.rangeSlider("Sea Creature Cap", 1, 30,
+                            () -> cfg().fishing.seaCreatureCap,
+                            v -> { cfg().fishing.seaCreatureCap = v; save(); }, "")
+                            .describe("How many sea creatures you may have out at once. The wiki "
+                                    + "says 10; change it if Hypixel does."),
+                    SettingRow.toggle("Sea Creature Health Bars", () -> cfg().fishing.seaCreatureHealthBars,
+                            () -> { cfg().fishing.seaCreatureHealthBars = !cfg().fishing.seaCreatureHealthBars; save(); })
+                            .describe("A panel with a health bar and the time alive for every sea "
+                                    + "creature you have out. Not yet checked in game.")
+                            .inDevelopment(),
+                    SettingRow.toggle("Chum Counter", () -> cfg().fishing.chumCounter,
+                            () -> { cfg().fishing.chumCounter = !cfg().fishing.chumCounter; save(); })
+                            .describe("A small chip with how much Chum is in your inventory."),
                     SettingRow.enumOptions("Tracker Visibility",
                             () -> cfg().fishing.hudVisibility(),
                             value -> { cfg().fishing.hudVisibility = value; save(); },
@@ -4023,7 +4069,8 @@ public final class ModuleSettings {
                     SettingRow.button("Move / Resize HUD", () -> open(new HudEditorScreen(
                             new HudElement[] {HudElement.FISHING_HUD, HudElement.FISHING_ALERT,
                                     HudElement.SEA_CREATURE_LIST, HudElement.BITE_ALERT,
-                                    HudElement.BAIT_COUNTER, HudElement.GOLDEN_FISH},
+                                    HudElement.BAIT_COUNTER, HudElement.GOLDEN_FISH,
+                                    HudElement.SEA_CREATURE_HEALTH, HudElement.CHUM_COUNTER},
                             "Edit Fishing HUD")))
                             .describe("Opens the editor where you drag every fishing panel and "
                                     + "alert anywhere on the screen and scale them."),
@@ -4051,6 +4098,14 @@ public final class ModuleSettings {
                         "your Golden Fish progress is about to reset",
                         () -> cfg().fishing.goldenFishResetChannels,
                         v -> { cfg().fishing.goldenFishResetChannels = v; save(); }));
+                fishing.addAll(sbs.modid.client.core.alert.AlertChannelRows.forAlert("sea_creature_cap",
+                        "your sea creatures reach the cap",
+                        () -> cfg().fishing.seaCreatureCapChannels,
+                        v -> { cfg().fishing.seaCreatureCapChannels = v; save(); }));
+                fishing.addAll(sbs.modid.client.core.alert.AlertChannelRows.forAlert("low_bait",
+                        "your bait runs low",
+                        () -> cfg().fishing.lowBaitChannels,
+                        v -> { cfg().fishing.lowBaitChannels = v; save(); }));
                 yield fishing;
             }
 

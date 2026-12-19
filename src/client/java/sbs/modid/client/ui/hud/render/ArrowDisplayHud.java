@@ -98,6 +98,12 @@ public final class ArrowDisplayHud {
         HudLayout.end(g);
     }
 
+    /** Arrows left per Hypixel's arrow display, or {@code null} while none is up (no bow in hand). */
+    public static Integer remaining(Player player) {
+        ArrowInfo info = read(player);
+        return info == null ? null : info.remaining();
+    }
+
     /**
      * Hypixel's arrow display from the hotbar, or {@code null} while none is up. Identified purely by
      * its "Arrows Remaining" lore line – the dungeon map and the fishing bait display share slot 9 but

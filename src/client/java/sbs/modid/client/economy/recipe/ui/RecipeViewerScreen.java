@@ -920,6 +920,14 @@ public final class RecipeViewerScreen extends Screen {
                     String counter = (recipeIndex + 1) + "/" + recipes.size();
                     g.text(font, Component.literal(counter), resX + 22, midY, SBSTheme.TEXT_MUTED);
                 }
+                if (!"Crafting".equals(recipe.category)) {
+                    // Forge & co.: say where this grid is made, and for the forge how long it takes.
+                    String kind = recipe.category + (recipe.source == null || recipe.source.isEmpty()
+                            ? "" : " · " + recipe.source);
+                    int kindX = resX + 22;
+                    g.text(font, Component.literal(font.plainSubstrByWidth(kind, innerX + contentWidth - kindX)),
+                            kindX, midY + font.lineHeight + 2, SBSTheme.HUD_MANA);
+                }
                 y = drawPriceTable(g, font, recipe, y + 3 * CELL + 4, mouseX, mouseY);
             }
 

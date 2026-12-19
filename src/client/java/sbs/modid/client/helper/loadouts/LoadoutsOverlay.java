@@ -371,13 +371,18 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
             // that used to (no "Left-click to equip!" hint = worn) no longer holds: the menu dump of
             // 2026-08-08 has that hint on the WORN loadout as well, so nothing was ever EQUIPPED and
             // no card lit up. EMPTY is left to statusOf - that is about the loadout, not the body.
-            if (wearing) {
+            // Right after an equip click the body still wears the set being left until the swap
+            // lands, so the click is the better witness for the green card - otherwise it stayed on
+            // the old loadout until the menu was reopened.
+            boolean swapPending = equippedSlot > 0 && System.currentTimeMillis() < captureUntil;
+            boolean marked = swapPending ? number == equippedSlot : wearing;
+            if (marked) {
                 entry.status = Status.EQUIPPED;
                 markedOnPage = number;
             } else if (entry.status == Status.EQUIPPED) {
                 entry.status = Status.READY;
             }
-            if (wearing && equippedSlot != number) {
+            if (wearing && !swapPending && equippedSlot != number) {
                 // Proven to be the worn one, so it overrules the anchor an equip click left behind
                 // and cancels a capture that is still aimed at the slot you left.
                 captureUntil = 0;
@@ -2734,6 +2739,15 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
                         // outlive it (see onClientTick).
                         equippedSlot = slotNumber;
                         adoptEquipped(slotNumber, "equipped through the overlay");
+                        // Move the green card now, not on the next menu read.
+                        for (Map.Entry<Integer, Entry> e : slots.entrySet()) {
+                            Entry other = e.getValue();
+                            if (e.getKey() == slotNumber && other.status != Status.EMPTY) {
+                                other.status = Status.EQUIPPED;
+                            } else if (other.status == Status.EQUIPPED) {
+                                other.status = Status.READY;
+                            }
+                        }
                         long now = System.currentTimeMillis();
                         captureUntil = now + CAPTURE_WINDOW_MS;
                         // The body still wears the set being left until the swap lands: no compare meanwhile.

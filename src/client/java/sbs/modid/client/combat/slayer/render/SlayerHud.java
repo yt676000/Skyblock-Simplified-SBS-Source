@@ -110,6 +110,14 @@ public final class SlayerHud {
         List<HudCard.Line> stats = new ArrayList<>();
         stats.add(stat(font, "Bosses", tracker.bossesSlain()
                 + (tracker.questsFailed() > 0 ? "  (" + tracker.questsFailed() + " failed)" : "")));
+        if (tracker.lastKillSeconds() > 0) {
+            stats.add(stat(font, "Last kill", String.format(Locale.ROOT, "%.1fs", tracker.lastKillSeconds())
+                    + (tracker.lastKillWasBest() ? "  (new best!)" : "")));
+        }
+        if (tracker.bestKillSeconds() > 0) {
+            stats.add(stat(font, "Best T" + tracker.bossTier(),
+                    String.format(Locale.ROOT, "%.1fs", tracker.bestKillSeconds())));
+        }
         if (tracker.avgKillSeconds() > 0) {
             stats.add(stat(font, "Avg kill", String.format(Locale.ROOT, "%.1fs", tracker.avgKillSeconds())));
         }

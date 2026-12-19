@@ -188,18 +188,19 @@ public final class WarpSuggestion {
     }
 
     /**
-     * The next point the key warps toward: the nearest live arrow guess, else the spade guess.
-     * {@code null} when there is neither.
+     * The next point the key warps toward - the guess the map shows: a spade guess (the live one,
+     * else the nearest kept one) whenever there is one, else the nearest arrow guess. {@code null}
+     * when there is neither.
      */
     public static BlockPos nextTarget() {
         SBSConfig.DianaSettings cfg = cfg();
-        if (cfg.arrowGuess) {
-            BlockPos arrow = ArrowGuess.getInstance().nearestGuess();
-            if (arrow != null) {
-                return arrow;
+        if (cfg.spadeGuess) {
+            BlockPos spade = SpadeGuess.getInstance().nearestGuess();
+            if (spade != null) {
+                return spade;
             }
         }
-        return cfg.spadeGuess ? SpadeGuess.getInstance().guess() : null;
+        return cfg.arrowGuess ? ArrowGuess.getInstance().nearestGuess() : null;
     }
 
     // ------------------------------------------------------------------ switches

@@ -315,6 +315,8 @@ public final class SBSHudRenderer {
         sbs.modid.client.skills.fishing.render.SeaCreatureListHud.render(g);
         // Movable "baits left" chip: current bait's icon + how many remain (self-gating).
         sbs.modid.client.skills.fishing.render.BaitHud.render(g);
+        sbs.modid.client.skills.fishing.render.ChumHud.render(g);
+        sbs.modid.client.skills.fishing.render.SeaCreatureHealthHud.render(g);
         sbs.modid.client.skills.fishing.render.GoldenFishHud.render(g);
         // Trophy Fish grid + session cards (self-gating: off by default, Crimson Isle only).
         sbs.modid.client.skills.trophyfish.render.TrophyFishHud.render(g);
@@ -325,6 +327,8 @@ public final class SBSHudRenderer {
         sbs.modid.client.helper.chocolate.render.ChocolateHud.render(g);
         // Bingo card: only on a Bingo profile with this month's card read (self-gating, default off).
         sbs.modid.client.helper.bingo.render.BingoCardHud.render(g);
+        // Daily Checklist card: the dailies still open today (self-gating, default off).
+        sbs.modid.client.helper.dailies.render.DailyChecklistHud.render(g);
         // "Free slots: N" chip: drawn only at or under the warning threshold (self-gating).
         sbs.modid.client.helper.inventory.render.FreeSlotsHud.render(g);
         // Dungeon Score card: self-gating on the toggle + being in a dungeon (default off).
@@ -449,7 +453,7 @@ public final class SBSHudRenderer {
      * PetTracker.PetState} and kept until that snapshot, the number setting or the name-colour
      * setting changes, so a steady frame formats, measures and allocates nothing.
      */
-    private record PetCardModel(Component title, Component line2, Component heldLine,
+    private record PetCardModel(Component title, Component line2, Component heldLine, Component rateLine,
                                 int w, int h, int fill, boolean maxLevel) {
     }
 
@@ -458,16 +462,20 @@ public final class SBSHudRenderer {
      * which {@link PetTracker} bumps on every real change), the short-number and name-colour
      * settings, and the font.
      */
-    record PetKey(PetTracker.PetState pet, int version, boolean shortNumbers, boolean serverColors, Font font) {
+    record PetKey(PetTracker.PetState pet, int version, boolean shortNumbers, boolean serverColors, Font font,
+                  String rate, int rateVersion) {
 
         /** {@code last} itself while nothing moved, so a steady frame allocates no key. */
         static PetKey of(PetKey last, PetTracker.PetState pet, boolean shortNumbers, boolean serverColors,
-                         Font font) {
+                         Font font, int rateVersion) {
             if (last != null && last.version == pet.version() && last.shortNumbers == shortNumbers
-                    && last.serverColors == serverColors && last.font == font) {
+                    && last.serverColors == serverColors && last.font == font
+                    && last.rateVersion == rateVersion) {
                 return last;
             }
-            return new PetKey(pet, pet.version(), shortNumbers, serverColors, font);
+            // -1 is "rate off": the line is then never read, so a running rate cannot rebuild the card.
+            String rate = rateVersion < 0 ? "" : sbs.modid.client.ui.hud.logic.PetXpRate.getInstance().line();
+            return new PetKey(pet, pet.version(), shortNumbers, serverColors, font, rate, rateVersion);
         }
     }
 
@@ -487,7 +495,9 @@ public final class SBSHudRenderer {
         // Hypixel writes the pet's rarity into the name as colour codes. Kept by default (the colour
         // is a fact about the pet), but strippable for a card that matches every other card's title.
         boolean serverColors = ConfigManager.getInstance().get().hypixelGui.petNameServerColors;
-        petKey = PetKey.of(petKey, pet, shortNumbers, serverColors, font);
+        int rateVersion = ConfigManager.getInstance().get().hypixelGui.petXpRate
+                ? sbs.modid.client.ui.hud.logic.PetXpRate.getInstance().version() : -1;
+        petKey = PetKey.of(petKey, pet, shortNumbers, serverColors, font, rateVersion);
         return PET_MODEL.get(petKey);
     }
 
@@ -514,17 +524,20 @@ public final class SBSHudRenderer {
         }
         String held = pet.heldItem();
         String heldText = held.isEmpty() ? "" : "Held: " + held;
+        String rate = pet.maxLevel() ? "" : key.rate();
 
-        // Dynamic card size: width fits the widest line, height fits 2 or 3 text rows.
+        // Dynamic card size: width fits the widest line, height fits 2 to 4 text rows.
         int lineH = font.lineHeight + 2;
-        int w = PET_TEXT_X + Math.max(Math.max(font.width(title), PET_BAR_W + 6 + font.width(secondLine)),
-                held.isEmpty() ? 0 : font.width(heldText)) + 8;
-        int h = 6 + lineH * (held.isEmpty() ? 2 : 3) + 2;
+        int w = PET_TEXT_X + Math.max(Math.max(Math.max(font.width(title), PET_BAR_W + 6 + font.width(secondLine)),
+                held.isEmpty() ? 0 : font.width(heldText)), rate.isEmpty() ? 0 : font.width(rate)) + 8;
+        int rows = 2 + (held.isEmpty() ? 0 : 1) + (rate.isEmpty() ? 0 : 1);
+        int h = 6 + lineH * rows + 2;
 
         // The XP bar's fill in pixels; -1 when the percent is unknown (track only).
         int fill = percent >= 0 ? (int) Math.round(Math.min(100, percent) / 100.0 * PET_BAR_W) : -1;
         return new PetCardModel(Component.literal(title), Component.literal(secondLine),
-                held.isEmpty() ? null : Component.literal(heldText), w, h, fill, pet.maxLevel());
+                held.isEmpty() ? null : Component.literal(heldText),
+                rate.isEmpty() ? null : Component.literal(rate), w, h, fill, pet.maxLevel());
     }
 
     /** The real captured skin when there is one, else the default head for this pet's name. */
@@ -584,6 +597,10 @@ public final class SBSHudRenderer {
         g.text(font, m.line2(), tx + PET_BAR_W + 6, ty, SBSTheme.TEXT_MUTED);
         ty += lineH;
 
+        if (m.rateLine() != null) {
+            g.text(font, m.rateLine(), tx, ty, SBSTheme.TEXT_MUTED);
+            ty += lineH;
+        }
         if (m.heldLine() != null) {
             g.text(font, m.heldLine(), tx, ty, SBSTheme.TEXT_MUTED);
         }

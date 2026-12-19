@@ -141,6 +141,34 @@ public final class GardenHelpersModule implements SbsModule {
                                 + "Garden. Off, the list is still kept and /sbs visitors still "
                                 + "works. Default: on."),
 
+                SettingRow.toggle("Visitor Log", () -> cfg().visitorLog,
+                        () -> { cfg().visitorLog = !cfg().visitorLog; save(); })
+                        .describe("Keeps a log of every Garden visitor you serve or refuse on this "
+                                + "profile: the copper each paid, what the items they took cost on "
+                                + "the Bazaar, and how long since your last visitor with a rare "
+                                + "reward. A visitor who leaves without an accept message counts as "
+                                + "refused. Values are known only for visitors whose menu you opened. "
+                                + "/sbs visitorlog shows it. Default: on."),
+                SettingRow.button("Clear Visitor Log", () -> sbs.modid.client.skills.garden.logic
+                        .VisitorLog.getInstance().clear())
+                        .describe("Empties the visitor log and its totals for this profile."),
+
+                SettingRow.toggle("Jacob Medal Helper", () -> cfg().jacobMedals,
+                        () -> { cfg().jacobMedals = !cfg().jacobMedals; save(); })
+                        .describe("Reads Anita's shop when you open it and your medal count from "
+                                + "Jacob's menu. /sbs medals then ranks every offer by coins per "
+                                + "medal (sell price of the item, minus any tickets and coins it also "
+                                + "costs) and says how many of the best one your medals buy. Items "
+                                + "with no market price are listed without a value. Display only. "
+                                + "Default: on."),
+
+                SettingRow.toggle("Farming Fortune Guide", () -> cfg().fortuneGuide,
+                        () -> { cfg().fortuneGuide = !cfg().fortuneGuide; save(); })
+                        .describe("/sbs fortune splits your farming fortune into tool, armour and "
+                                + "the rest (pet, equipment, upgrades), names the parts that add "
+                                + "nothing, and shows a breakdown from Hypixel's menu once you have "
+                                + "opened one. Hold your farming tool when you run it. Default: on."),
+
                 SettingRow.toggle("Visitor Timer", () -> cfg().visitorTimer,
                         () -> { cfg().visitorTimer = !cfg().visitorTimer; save(); })
                         .describe("A card on the Garden with how many visitors are waiting and when "

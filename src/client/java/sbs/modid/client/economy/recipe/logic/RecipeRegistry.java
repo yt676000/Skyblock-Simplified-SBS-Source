@@ -52,7 +52,8 @@ public final class RecipeRegistry {
         register(SkyBlockRepoRecipeProvider.getInstance()); // pre-populated database (no discovery needed)
         register(ScrapedRecipeStore.getInstance());         // in-game captures supplement / correct it
         register(EnchantmentRecipeProvider.getInstance());  // bazaar enchants: search + combine recipe
-        // Future providers (Forge, Kat, NPC, vanilla display book, ...) register here.
+        register(ForgeRecipeProvider.getInstance());        // Dwarven Forge, from the same repo cache
+        // Future providers (Kat, NPC, vanilla display book, ...) register here.
     }
 
     public static RecipeRegistry getInstance() {

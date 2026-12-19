@@ -111,6 +111,11 @@ public final class DianaPrompts {
                 return true;
             }
         }
+        for (SpadeGuess.Kept earlier : SpadeGuess.getInstance().kept()) {
+            if (player.position().distanceToSqr(Vec3.atCenterOf(earlier.pos())) <= limit) {
+                return true;
+            }
+        }
         BlockPos spade = SpadeGuess.getInstance().guess();
         return spade != null && player.position().distanceToSqr(Vec3.atCenterOf(spade)) <= limit;
     }

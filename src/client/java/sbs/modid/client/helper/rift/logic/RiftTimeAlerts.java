@@ -13,7 +13,9 @@ import sbs.modid.client.core.audio.SbsAudio;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.location.SkyBlockLocation;
+import sbs.modid.client.core.util.NumberDisplay;
 import sbs.modid.client.helper.rift.model.RiftData;
+import sbs.modid.client.social.chat.logic.SBSChat;
 
 /**
  * Turns the Rift clock into the two things worth being interrupted for: running low, and walking
@@ -50,6 +52,7 @@ public final class RiftTimeAlerts {
     private String minimumWarnedZone = "";
 
     private RiftTimeAlerts() {
+        RiftMotes.getInstance().onVisitEnd(RiftTimeAlerts::visitSummary);
         RiftState.getInstance().register(new RiftState.Listener() {
             @Override
             public void onRiftEnter() {
@@ -155,6 +158,24 @@ public final class RiftTimeAlerts {
     private void send(SBSConfig.RiftTimeSettings cfg, String title, String detail,
                       SbsAudio.Tone tone) {
         Alerts.send(new Alerts.Alert(title, detail, tone, null), cfg.alertChannels);
+    }
+
+    /** The motes tracker's chat line on leaving the Rift. Nothing for a visit that earned nothing. */
+    private static void visitSummary(RiftMotes.VisitSummary visit) {
+        SBSConfig.RiftTimeSettings cfg = cfg();
+        if (!cfg.enabled || !cfg.motesSummary || (visit.earned() <= 0 && visit.spent() <= 0)) {
+            return;
+        }
+        double rate = visit.perHour();
+        String text = " Rift visit: +" + NumberDisplay.format(visit.earned()) + " motes earned"
+                + (visit.spent() > 0 ? ", " + NumberDisplay.format(visit.spent()) + " spent" : "")
+                + " in " + RiftTime.format((int) (visit.millis() / 1000L))
+                + (rate >= 0 ? " (" + NumberDisplay.format(Math.round(rate)) + "/h)" : "");
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc != null) {
+            mc.execute(() -> SBSChat.send("rift_motes",
+                    net.minecraft.network.chat.Component.literal(text).withColor(SBSChat.WHITE)));
+        }
     }
 
     private void reset() {

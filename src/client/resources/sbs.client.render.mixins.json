@@ -18,6 +18,7 @@
     "OwnPlayerTransparencyMixin",
     "FallingBlockHideMixin",
     "FarmingSoundMuteMixin",
+    "FrameWarpMixin",
     "FontReloadMixin",
     "GameRendererBobAccessor",
     "GhostSwirlDimMixin",

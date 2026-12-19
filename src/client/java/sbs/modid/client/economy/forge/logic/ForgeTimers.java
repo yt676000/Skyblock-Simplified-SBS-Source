@@ -180,6 +180,10 @@ public final class ForgeTimers {
                 SkyblockSimplifiedSBS.LOGGER.info("[SBS][ForgeTimer] '{}' slot {} name=\"{}\" x{} lore={}",
                         title, slot.index, name, stack.getCount(), lore);
             }
+            if (ForgeSlotParser.isButton(name)) {
+                // "Claim All" carries a claim line but is a button, not a slot.
+                continue;
+            }
             ForgeSlotParser.Reading reading = ForgeSlotParser.read(lore);
             if (reading.state() == ForgeSlotParser.State.UNKNOWN) {
                 unknown++;

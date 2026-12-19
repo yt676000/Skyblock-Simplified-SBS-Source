@@ -139,15 +139,18 @@ public final class DianaModule implements SbsModule {
 
         rows.add(SettingRow.toggle("Spade Guess", () -> cfg().spadeGuess,
                         () -> { cfg().spadeGuess = !cfg().spadeGuess; save(); })
-                .describe("Fits the arc the spade's ability draws and marks where it lands. Needs "
+                .describe("Fits the arc the spade's ability draws and marks where it lands. Every "
+                        + "Echo's guess stays until you dig that burrow, so several chains show at "
+                        + "once. While a spade guess is up, the arrow's guesses are hidden. Needs "
                         + "the particles to arrive, so Hypixel's own particle quality setting has "
                         + "to be high enough to send them."));
 
         rows.add(SettingRow.toggle("Arrow Guess", () -> cfg().arrowGuess,
                         () -> { cfg().arrowGuess = !cfg().arrowGuess; save(); })
                 .describe("Fits the arrow drawn out of a burrow you just dug and casts it at the "
-                        + "ground to find the next one. The better of the two - it costs no "
-                        + "ability and it is drawn every time."));
+                        + "ground to find the next one. Only shown while there is no spade guess: "
+                        + "the spade's arc lands on the burrow itself, the arrow often cannot be "
+                        + "read and its candidates are mostly wrong."));
 
         rows.add(SettingRow.toggle("Show Alternative Guesses", () -> cfg().showAlternativeGuesses,
                         () -> { cfg().showAlternativeGuesses = !cfg().showAlternativeGuesses; save(); })

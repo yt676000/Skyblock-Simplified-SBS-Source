@@ -30,6 +30,7 @@ sbs.modid.client.dungeons.spiritbear.SpiritBearModule
 sbs.modid.client.dungeons.traps.TrapHighlightModule
 sbs.modid.client.economy.ahflipprofit.AhFlipProfitModule
 sbs.modid.client.economy.auctions.AhFlipAlertsModule
+sbs.modid.client.economy.auctionalerts.AuctionAlertsModule
 sbs.modid.client.economy.bitsshop.BitsShopModule
 sbs.modid.client.economy.calculator.CalculatorModule
 sbs.modid.client.economy.coinsperhour.CoinsPerHourModule
@@ -49,6 +50,7 @@ sbs.modid.client.helper.camera.ViewBobbingModule
 sbs.modid.client.helper.cape.CapeModule
 sbs.modid.client.helper.chocolate.ChocolateFactoryModule
 sbs.modid.client.helper.customskin.CustomSkinModule
+sbs.modid.client.helper.dailies.DailyChecklistModule
 sbs.modid.client.helper.experiment.ExperimentationModule
 sbs.modid.client.helper.fairysouls.FairySoulsModule
 sbs.modid.client.helper.floordrop.FloorDropModule
@@ -80,6 +82,7 @@ sbs.modid.client.helper.skyblockmenu.SkyBlockMenuButtonsModule
 sbs.modid.client.helper.slothotkey.SlotHotkeysModule
 sbs.modid.client.helper.sound.SoundManagerModule
 sbs.modid.client.helper.springboots.SpringBootsModule
+sbs.modid.client.helper.stash.StashReminderModule
 sbs.modid.client.helper.streamer.StreamerModule
 sbs.modid.client.helper.tablist.TabListModule
 sbs.modid.client.helper.terrain.FarTerrainModule

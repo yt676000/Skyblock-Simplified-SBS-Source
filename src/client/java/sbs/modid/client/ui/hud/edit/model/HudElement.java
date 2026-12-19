@@ -100,6 +100,16 @@ public enum HudElement {
         @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(140, gh / 2f + 84, 52, 22); }
     },
 
+    /** Health bars for the sea creatures you have out, with the count against the cap. */
+    SEA_CREATURE_HEALTH("sea_creature_health", "Sea Creature Health") {
+        @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(gw - 160, gh / 2f - 60, 150, 80); }
+    },
+
+    /** Small Chum chip: the Chum icon + how much is in the inventory. */
+    CHUM_COUNTER("chum_counter", "Chum Counter") {
+        @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(196, gh / 2f + 84, 70, 22); }
+    },
+
     /** Golden Fish timer: continuous lava-fishing time, the reset countdown, the fish while it is up. */
     GOLDEN_FISH("golden_fish", "Golden Fish Timer") {
         @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(140, gh / 2f + 110, 130, 34); }
@@ -188,6 +198,11 @@ public enum HudElement {
     // usual height; it measures itself, so this is the anchor only.
     BINGO_CARD("bingo_card", "Bingo Card") {
         @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(gw - 240f, 110, 230, 80); }
+    },
+    // Daily Checklist: the dailies still open today. Left edge, below the usual chat-free band; it
+    // measures itself, so this is the anchor only.
+    DAILY_CHECKLIST("daily_checklist", "Daily Checklist") {
+        @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(5, 60, 110, 70); }
     },
     FREE_SLOTS("free_slots", "Free Slots Counter") {
         @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(gw / 2f + 96, gh - 55, 86, 18); }
@@ -807,7 +822,8 @@ public enum HudElement {
      */
     public String settingsModuleId() {
         return switch (this) {
-            case FISHING_ALERT, FISHING_HUD, SEA_CREATURE_LIST, BITE_ALERT, BAIT_COUNTER, GOLDEN_FISH ->
+            case FISHING_ALERT, FISHING_HUD, SEA_CREATURE_LIST, BITE_ALERT, BAIT_COUNTER, GOLDEN_FISH,
+                 SEA_CREATURE_HEALTH, CHUM_COUNTER ->
                     sbs.modid.client.core.module.ModuleManager.FISHING_ID;
             case TROPHY_FISH, TROPHY_SESSION -> "trophy_fish";
             case CHAT -> "better_chat";
@@ -820,6 +836,7 @@ public enum HudElement {
             case CHOCOLATE_FACTORY -> "chocolate_factory";
             case FREE_SLOTS -> "full_inventory";
             case BINGO_CARD -> "bingo_card";
+            case DAILY_CHECKLIST -> "daily_checklist";
             case SKILL_PROGRESS -> sbs.modid.client.core.module.ModuleManager.SKILL_PROGRESS_ID;
             case QUEST_GUIDE -> sbs.modid.client.core.module.ModuleManager.QUEST_GUIDE_ID;
             case CUSTOM_SCOREBOARD -> "custom_scoreboard";
