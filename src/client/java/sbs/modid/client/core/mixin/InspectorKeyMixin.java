@@ -8,9 +8,10 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
+import sbs.modid.client.core.keybind.Glfw;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -36,7 +37,7 @@ public class InspectorKeyMixin {
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$inspectorEscape(long window, int action, KeyEvent event,
                                                     CallbackInfo ci) {
-        if (action != SBS_PRESS || event.key() != GLFW.GLFW_KEY_ESCAPE) {
+        if (action != SBS_PRESS || Keys.code(event) != Glfw.GLFW_KEY_ESCAPE) {
             return;
         }
         OverlayInspector inspector = OverlayInspector.getInstance();

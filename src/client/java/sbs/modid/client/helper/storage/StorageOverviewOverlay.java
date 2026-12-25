@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.storage;
 
+import sbs.modid.client.core.keybind.Keys;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -576,7 +577,7 @@ public final class StorageOverviewOverlay {
             }
             g.tooltip(font, parts, mouseX, mouseY,
                     net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
-                    SBSTheme.tooltipStyle());
+                    SBSTheme.tooltipStyle(), true);
         }
     }
 
@@ -995,7 +996,7 @@ public final class StorageOverviewOverlay {
         // In reveal mode the workspace is stood down: only the "back to SBS UI" button is ours,
         // every other click falls through to the real menu.
         if (revealVanilla) {
-            if (event.button() == 0 && hit(revealRect, mx, my)) {
+            if (Keys.button(event) == 0 && hit(revealRect, mx, my)) {
                 revealVanilla = false;
                 return true;
             }
@@ -1005,11 +1006,11 @@ public final class StorageOverviewOverlay {
             return false;
         }
 
-        if (event.button() == 0 && hit(settingsRect, mx, my)) {
+        if (Keys.button(event) == 0 && hit(settingsRect, mx, my)) {
             Minecraft.getInstance().setScreenAndShow(new SBSMainScreen());
             return true;
         }
-        if (event.button() == 0 && hit(vanillaRect, mx, my)) {
+        if (Keys.button(event) == 0 && hit(vanillaRect, mx, my)) {
             revealVanilla = true;   // step aside so the real menu is usable
             searchFocused = false;
             return true;
@@ -1022,11 +1023,11 @@ public final class StorageOverviewOverlay {
         // under the active card, so moving items works before "click a card to open" does.
         for (int i = 0; i < liveRects.size(); i++) {
             if (hit(liveRects.get(i), mx, my)) {
-                clickRealSlot(screen, liveSlots.get(i), event.button());
+                clickRealSlot(screen, liveSlots.get(i), Keys.button(event));
                 return true;
             }
         }
-        if (event.button() == 0) {
+        if (Keys.button(event) == 0) {
             for (int i = 0; i < openRects.size(); i++) {
                 if (hit(openRects.get(i), mx, my) && openCommands.get(i) != null) {
                     var player = Minecraft.getInstance().player;
@@ -1046,8 +1047,8 @@ public final class StorageOverviewOverlay {
             return;
         }
         var window = mc.getWindow();
-        boolean shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
-                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+        boolean shift = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)
+                || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
         ContainerInput input = shift ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP;
         mc.gameMode.handleContainerInput(screen.getMenu().containerId, slot,
                 button == 1 ? 1 : 0, input, mc.player);
@@ -1081,7 +1082,7 @@ public final class StorageOverviewOverlay {
         if (!active || !searchFocused) {
             return false;
         }
-        int key = event.key();
+        int key = Keys.code(event);
         if (key == KEY_ESCAPE || key == KEY_ENTER || key == KEY_NUMPAD_ENTER) {
             searchFocused = false;
         } else if (key == KEY_BACKSPACE && !query.isEmpty()) {
@@ -1089,6 +1090,11 @@ public final class StorageOverviewOverlay {
             queryChanged();
         }
         return true;
+    }
+
+    /** Read by {@code TextInput}: whether typed characters would land here. */
+    public boolean typing() {
+        return active && searchFocused;
     }
 
     public boolean charTyped(CharacterEvent event) {

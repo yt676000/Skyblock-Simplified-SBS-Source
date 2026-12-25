@@ -8,6 +8,7 @@
 
 package sbs.modid.client.combat.bestiary;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -148,7 +149,7 @@ public final class BestiaryPinsScreen extends Screen implements KeyedScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (list.mouseClicked(event.x(), event.y(), event.button())) {
+        if (list.mouseClicked(event.x(), event.y(), Keys.button(event))) {
             return true;
         }
         return super.mouseClicked(event, doubled);
@@ -177,7 +178,7 @@ public final class BestiaryPinsScreen extends Screen implements KeyedScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (list.keyPressed(event.key(), event.modifiers())) {
+        if (list.keyPressed(Keys.code(event), Keys.modifiers(event))) {
             return true;
         }
         return super.keyPressed(event);

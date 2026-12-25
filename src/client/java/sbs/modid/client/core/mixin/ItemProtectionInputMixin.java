@@ -43,7 +43,7 @@ public abstract class ItemProtectionInputMixin {
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$toggleProtectionKey(KeyEvent event,
                                                         CallbackInfoReturnable<Boolean> cir) {
-        if (skyblockSimplified$handles(event.key()) && skyblockSimplified$toggle()) {
+        if (skyblockSimplified$handles(Keys.code(event)) && skyblockSimplified$toggle()) {
             cir.setReturnValue(true);
         }
     }
@@ -51,7 +51,7 @@ public abstract class ItemProtectionInputMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$toggleProtectionMouse(MouseButtonEvent event, boolean doubled,
                                                           CallbackInfoReturnable<Boolean> cir) {
-        if (skyblockSimplified$handles(Keys.ofMouseButton(event.button())) && skyblockSimplified$toggle()) {
+        if (skyblockSimplified$handles(Keys.ofMouseButton(Keys.button(event))) && skyblockSimplified$toggle()) {
             cir.setReturnValue(true);
         }
     }

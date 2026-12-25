@@ -29,7 +29,7 @@ import java.util.Map;
  *
  * <ul>
  *   <li>{@code Level.getOverworldClockTime()} goes through
- *       {@code ClientClockManager.getTotalTicks}, which our own Dark Mode client-time setting
+ *       {@code ClientClockInstance.totalTicks}, which our own Dark Mode client-time setting
  *       overrides for the whole client - with it on, the clock reports the hour the player picked
  *       and any day count off it is pinned at zero.</li>
  *   <li>That same manager builds its clock lazily: {@code getInstance} is a

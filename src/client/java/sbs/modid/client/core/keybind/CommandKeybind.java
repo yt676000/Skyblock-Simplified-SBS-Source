@@ -25,7 +25,7 @@ public final class CommandKeybind {
     /** Sentinel {@link #keyCode} meaning "no key assigned yet". Matches GLFW's unknown key. */
     public static final int UNBOUND = -1;
 
-    /** Modifier bit masks – identical to GLFW's ({@code KeyEvent.modifiers()}), so they compare directly. */
+    /** Modifier bit masks – identical to GLFW's and to what {@code Keys.modifiers(event)} returns. */
     public static final int MOD_SHIFT = 1;
     public static final int MOD_CTRL = 2;
     public static final int MOD_ALT = 4;

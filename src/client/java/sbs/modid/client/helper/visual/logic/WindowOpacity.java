@@ -10,7 +10,8 @@ package sbs.modid.client.helper.visual.logic;
 
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFWNativeWin32;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.windows.User32;
 import sbs.modid.SkyblockSimplifiedSBS;
@@ -34,7 +35,7 @@ import java.util.Locale;
  *
  * <h2>Reaching the API</h2>
  * The same route the {@linkplain WindowTitleBar title bar colours} take: the {@code HWND} behind
- * Minecraft's GLFW window from {@link GLFWNativeWin32#glfwGetWin32Window}, and LWJGL's own
+ * Minecraft's SDL window from SDL's window properties, and LWJGL's own
  * {@link User32} bindings, which already ship with the game. No extra dependency and no bundled
  * native.
  *
@@ -207,7 +208,7 @@ public final class WindowOpacity {
         }
     }
 
-    /** The {@code HWND} behind Minecraft's GLFW window; {@code 0} before the window exists. */
+    /** The {@code HWND} behind Minecraft's SDL window; {@code 0} before the window exists. */
     private static long hwnd() {
         try {
             Minecraft minecraft = Minecraft.getInstance();
@@ -215,7 +216,10 @@ public final class WindowOpacity {
             if (window == null || window.handle() == 0L) {
                 return 0L;
             }
-            return GLFWNativeWin32.glfwGetWin32Window(window.handle());
+            // SDL hands the native window out as a property.
+            return SDLProperties.SDL_GetPointerProperty(
+                    SDLVideo.SDL_GetWindowProperties(window.handle()),
+                    SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
         } catch (Throwable t) {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS] could not reach the native window handle", t);
             return 0L;

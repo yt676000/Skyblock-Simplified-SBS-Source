@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -54,8 +55,8 @@ public abstract class RecipeLookupKeyMixin {
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$recipeLookup(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         SBSConfig.RecipeViewerSettings settings = ConfigManager.getInstance().get().recipeViewer;
-        boolean lookup = settings.lookupKey > 0 && event.key() == settings.lookupKey;
-        boolean enchanted = settings.enchantedFormKey > 0 && event.key() == settings.enchantedFormKey;
+        boolean lookup = settings.lookupKey > 0 && Keys.code(event) == settings.lookupKey;
+        boolean enchanted = settings.enchantedFormKey > 0 && Keys.code(event) == settings.enchantedFormKey;
         if (!lookup && !enchanted) {
             return;
         }
@@ -75,7 +76,7 @@ public abstract class RecipeLookupKeyMixin {
         if (stack == null || stack.isEmpty()) {
             return;
         }
-        char hotkeyChar = RecipeLookup.hotkeyChar(event.key());
+        char hotkeyChar = RecipeLookup.hotkeyChar(Keys.code(event));
         RecipeViewerScreen screen = lookup
                 ? lookupScreen(stack, event.hasShiftDown(), hotkeyChar)
                 : enchantedFormScreen(stack, hotkeyChar);

@@ -476,18 +476,18 @@ public final class DianaDevLog {
 
     public static void onParticle(ClientboundLevelParticlesPacket packet) {
         try {
-            double x = packet.getX();
-            double y = packet.getY();
-            double z = packet.getZ();
+            double x = packet.x();
+            double y = packet.y();
+            double z = packet.z();
             double distance = distance(x, y, z);
             if (outOfRange(distance)) {
                 return;
             }
-            ParticleOptions options = packet.getParticle();
+            ParticleOptions options = packet.particle();
             submit(DevLogEvents.particle(stamp(), new Pos(x, y, z), particleType(options),
                     optionsDetail(options), options == null ? null : ParticleProbe.colour(options),
-                    packet.getXDist(), packet.getYDist(), packet.getZDist(), packet.getMaxSpeed(),
-                    packet.getCount(), packet.isOverrideLimiter(), packet.alwaysShow(), distance));
+                    packet.xDist(), packet.yDist(), packet.zDist(), packet.xMaxSpeed(),
+                    packet.count(), packet.overrideLimiter(), packet.alwaysShow(), distance));
         } catch (RuntimeException | LinkageError e) {
             failed(DevLogEvents.PARTICLE, e);
         }
@@ -595,7 +595,7 @@ public final class DianaDevLog {
         try {
             List<Integer> near = new ArrayList<>();
             int far = 0;
-            for (int id : packet.getEntityIds()) {
+            for (int id : packet.entityIds()) {
                 Entity entity = entity(id);
                 if (entity != null && !outOfRange(distance(entity.getX(), entity.getY(), entity.getZ()))) {
                     near.add(id);

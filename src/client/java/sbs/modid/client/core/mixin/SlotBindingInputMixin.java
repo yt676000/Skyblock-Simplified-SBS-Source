@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -63,11 +64,11 @@ public abstract class SlotBindingInputMixin {
             return;
         }
         int index = SlotBindings.inventoryIndexOf(this.hoveredSlot);
-        if (SlotBindings.bindKeyDown() && (event.button() == 0 || event.button() == 1)) {
+        if (SlotBindings.bindKeyDown() && (Keys.button(event) == 0 || Keys.button(event) == 1)) {
             if (index < 0) {
                 return;   // not a player-inventory slot - nothing bindable here
             }
-            if (event.button() == 1) {
+            if (Keys.button(event) == 1) {
                 SlotBindings.unbind(index);
             } else {
                 SlotBindings.dragPressed(index);
@@ -75,7 +76,7 @@ public abstract class SlotBindingInputMixin {
             cir.setReturnValue(true);
             return;
         }
-        if (event.button() != 0 || !event.hasShiftDown() || this.hoveredSlot == null) {
+        if (Keys.button(event) != 0 || !event.hasShiftDown() || this.hoveredSlot == null) {
             return;
         }
         SlotBindings.Swap swap = SlotBindings.resolve(getMenu(), this.hoveredSlot);
@@ -104,7 +105,7 @@ public abstract class SlotBindingInputMixin {
     @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$slotBindingRelease(MouseButtonEvent event,
                                                        CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() == 0
+        if (Keys.button(event) == 0
                 && SlotBindings.dragReleased(SlotBindings.inventoryIndexOf(this.hoveredSlot))) {
             cir.setReturnValue(true);
         }

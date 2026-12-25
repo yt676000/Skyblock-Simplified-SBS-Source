@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.recipe.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.core.net.UrlGuard;
 
 import net.minecraft.client.Minecraft;
@@ -212,10 +213,8 @@ public final class RecipeOverlay {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
-                com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
-                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
-                        com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
+                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
     }
 
     // ------------------------------------------------------------------
@@ -534,7 +533,7 @@ public final class RecipeOverlay {
             components.add(ClientTooltipComponent.create(line.getVisualOrderText()));
         }
         g.tooltip(font, components, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,
-                sbs.modid.client.ui.theme.SBSTheme.tooltipStyle());
+                sbs.modid.client.ui.theme.SBSTheme.tooltipStyle(), true);
     }
 
     /** Whether a docked recipe is showing; a new search query closes it, back to the item grid. */
@@ -726,16 +725,16 @@ public final class RecipeOverlay {
             return false; // outside the window – the container stays fully usable
         }
         SearchHighlightState.getInstance().setSearchFocused(false);
-        if (inMinimizeBox(screen, mx, my) && event.button() == 0) {
+        if (inMinimizeBox(screen, mx, my) && Keys.button(event) == 0) {
             minimized = true;
             rememberWindow();
             return true;
         }
         int[] r = windowRect(screen);
-        if (event.button() == 0 && windowResizer.begin(mx, my, r[0], r[1], r[2], r[3])) {
+        if (Keys.button(event) == 0 && windowResizer.begin(mx, my, r[0], r[1], r[2], r[3])) {
             return true;
         }
-        if (my < r[1] + WIN_HEADER && event.button() == 0) {
+        if (my < r[1] + WIN_HEADER && Keys.button(event) == 0) {
             draggingWindow = true;
             grabDX = mx - r[0];
             grabDY = my - r[1];
@@ -754,7 +753,7 @@ public final class RecipeOverlay {
         // The result chip is a button: it replaces the query with its own value, so the sum can be
         // continued ("64*1.2m" → "76800000" → "+5k"). The value goes in as plain digits, never as
         // the grouped display form – "7,500" would read back as 7.5.
-        if (clickableMath() && event.button() == 0 && inMathChip(screen, event.x(), event.y())) {
+        if (clickableMath() && Keys.button(event) == 0 && inMathChip(screen, event.x(), event.y())) {
             Double value = MathEval.eval(state.rawQuery());
             if (value != null) {
                 state.setQuery(MathEval.toInput(value));
@@ -762,7 +761,7 @@ public final class RecipeOverlay {
                 return true;
             }
         }
-        if (event.button() == 0) {
+        if (Keys.button(event) == 0) {
             int chip = sbs.modid.client.ui.render.ChipSwitch.hit(Minecraft.getInstance().font,
                     chipsX(screen), chipsY(screen), event.x(), event.y(), KIND_LABELS);
             if (chip >= 0) {
@@ -833,13 +832,13 @@ public final class RecipeOverlay {
         }
         // Shift + Click: /bz for bazaar items, /ahsearch for everything else.
         // Middle click does the same (the Recipe Viewer screen's gesture for it).
-        if (event.hasShiftDown() || event.button() == 2) {
+        if (event.hasShiftDown() || Keys.button(event) == 2) {
             sbs.modid.client.economy.recipe.logic.MarketSearch.run(item);
             return true;
         }
         // Plain click: the recipe, right-click: its usages - docked in this panel, so it stays beside
         // the inventory / crafting table ("Full" in its header opens the full-screen viewer).
-        docked.open(item, event.button() == 1);
+        docked.open(item, Keys.button(event) == 1);
         dockedQuery = SearchHighlightState.getInstance().rawQuery();
         return true;
     }

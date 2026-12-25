@@ -35,5 +35,8 @@ public abstract class KeepMouseCloseMixin {
             shift = At.Shift.AFTER))
     private void sbs$afterServerClose(CallbackInfo ci) {
         MouseKeeper.serverClosing(false);
+        // The AH Flip Screen stays up between the menus of a purchase. In here, not a tick later, so
+        // no frame shows the bare world and the held-back mouse grab never runs.
+        sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().onServerClosed();
     }
 }

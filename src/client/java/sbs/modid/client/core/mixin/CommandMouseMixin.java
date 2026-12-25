@@ -50,7 +50,7 @@ public abstract class CommandMouseMixin {
         if (sbs.modid.client.helper.overlayinspector.OverlayInspector.getInstance().isActive()) {
             return;
         }
-        KeybindDispatch.press(Keys.ofMouseButton(button.button()), button.modifiers());
+        KeybindDispatch.press(Keys.ofMouseButton(Keys.button(button)), Keys.modifiers(button));
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"))

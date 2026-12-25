@@ -8,12 +8,13 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
-import org.lwjgl.glfw.GLFW;
+import sbs.modid.client.core.keybind.Glfw;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,7 +36,7 @@ public abstract class AuctionSearchClickMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$auctionSearch(MouseButtonEvent event, boolean doubled,
                                                   CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || this.hoveredSlot == null
+        if (Keys.button(event) != Glfw.GLFW_MOUSE_BUTTON_MIDDLE || this.hoveredSlot == null
                 || !this.hoveredSlot.hasItem()
                 || !ConfigManager.getInstance().get().ahFlips.middleClickSearch) {
             return;

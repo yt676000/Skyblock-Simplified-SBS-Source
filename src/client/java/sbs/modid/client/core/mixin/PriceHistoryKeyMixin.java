@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -41,9 +42,9 @@ public abstract class PriceHistoryKeyMixin {
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$priceHistoryKey(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         var settings = ConfigManager.getInstance().get().priceHistory;
-        boolean isOpenKey = settings.openKey != 0 && event.key() == settings.openKey;
-        boolean isValueKey = settings.valueKey != 0 && event.key() == settings.valueKey;
-        boolean isSimilarKey = settings.similarAuctionsKey != 0 && event.key() == settings.similarAuctionsKey;
+        boolean isOpenKey = settings.openKey != 0 && Keys.code(event) == settings.openKey;
+        boolean isValueKey = settings.valueKey != 0 && Keys.code(event) == settings.valueKey;
+        boolean isSimilarKey = settings.similarAuctionsKey != 0 && Keys.code(event) == settings.similarAuctionsKey;
         if (!isOpenKey && !isValueKey && !isSimilarKey) {
             return;
         }

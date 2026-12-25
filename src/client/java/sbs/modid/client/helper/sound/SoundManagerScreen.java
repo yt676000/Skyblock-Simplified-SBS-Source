@@ -8,6 +8,8 @@
 
 package sbs.modid.client.helper.sound;
 
+import sbs.modid.client.core.keybind.TypingScreen;
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -33,7 +35,7 @@ import java.util.List;
  * screen costs the same whether the search matches five sounds or all of them. Nothing here runs on
  * the sound engine's path - {@link SoundControl} owns that and reads compiled maps.
  */
-public final class SoundManagerScreen extends Screen {
+public final class SoundManagerScreen extends Screen implements TypingScreen {
 
     private static final int ROW_HEIGHT = 16;
     private static final int PANEL_W = 420;
@@ -103,6 +105,11 @@ public final class SoundManagerScreen extends Screen {
     }
 
     @Override
+    public boolean typing() {
+        return true;
+    }
+
+    @Override
     public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
         if (event.isAllowedChatCharacter()) {
             query += event.codepointAsString();
@@ -115,7 +122,7 @@ public final class SoundManagerScreen extends Screen {
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (event.key() == GLFW_KEY_BACKSPACE && !query.isEmpty()) {
+        if (Keys.code(event) == GLFW_KEY_BACKSPACE && !query.isEmpty()) {
             query = query.substring(0, query.length() - 1);
             scroll = 0;
             refresh();

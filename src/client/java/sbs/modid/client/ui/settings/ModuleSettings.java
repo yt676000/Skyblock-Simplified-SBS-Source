@@ -565,7 +565,7 @@ public final class ModuleSettings {
                             java.nio.file.Path dir = sbs.modid.client.core.config.SBSFiles.scannerDir();
                             try {
                                 java.nio.file.Files.createDirectories(dir);
-                                net.minecraft.util.Util.getPlatform().openPath(dir);
+                                com.mojang.blaze3d.Blaze3D.openPath(dir);
                             } catch (Exception e) {
                                 sbs.modid.SkyblockSimplifiedSBS.LOGGER.warn("[SBS][Scanner] could not open {}: {}",
                                         dir, e.toString());
@@ -3285,7 +3285,8 @@ public final class ModuleSettings {
                                     + "Minecraft controls, other mods' keys, SBS setting keys, command "
                                     + "keybinds and slot hotkeys. Hover or click a key to list its "
                                     + "binds; keys where two binds fire on the same press are marked "
-                                    + "as conflicts. Click a bind to go to where it is set."),
+                                    + "as conflicts. Pick a key and press Assign to put something on it, or "
+                                    + "use Change and Clear on a bind. Also reachable as /sbs keyboard."),
                     SettingRow.label("Also reachable as /sbs keybind (and /sbs gui for the main menu)"),
                     SettingRow.label("Keybinds: key + modifiers, commands or cycled messages"),
                     SettingRow.label("Conditions: run only on a chosen island / area"),
@@ -3373,6 +3374,11 @@ public final class ModuleSettings {
                                     + "scanner, gates like the Catacombs check are bypassed. Not "
                                     + "needed for playing - leave it off unless you are "
                                     + "recording data."),
+                    SettingRow.toggle("Show Room Outline", () -> cfg().dev.showRoomOutline,
+                            () -> { cfg().dev.showRoomOutline = !cfg().dev.showRoomOutline; save(); })
+                            .describe("Draws yellow lines around the dungeon room you are in, as "
+                                    + "the mod detected it, so you can check that the room was "
+                                    + "recognised correctly. Needs Developer Mode. Default: off."),
 
                     SettingRow.label("Keybinds: Numpad 9 = Scan, 7 = Standing, 8 = Looking"),
                     SettingRow.label("Numpad 6 = Scan Secrets, 3 = Item Secret (at legs)"),

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.forge.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -319,7 +320,7 @@ public final class ForgeFlipsScreen extends Screen {
             return true;
         }
         List<Row> list = rows();
-        if (event.button() == 0 && !list.isEmpty()) {
+        if (Keys.button(event) == 0 && !list.isEmpty()) {
             int top = listStart();
             int visible = Math.max(1, (listBottom - top) / ROW_H);
             int start = clamp(scroll, 0, Math.max(0, list.size() - visible));

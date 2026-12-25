@@ -11,7 +11,7 @@ package sbs.modid.client.core.mixin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
-import org.lwjgl.glfw.GLFW;
+import sbs.modid.client.core.keybind.Glfw;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -45,7 +45,7 @@ public abstract class ScreenOpacityInputMixin {
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void sbs$opacityReset(long window, MouseButtonInfo button, int action, CallbackInfo ci) {
         var screen = ScreenAccess.current();
-        if (action != GLFW.GLFW_PRESS || screen == null || button.button() != GLFW.GLFW_MOUSE_BUTTON_MIDDLE
+        if (action != Glfw.GLFW_PRESS || screen == null || Keys.button(button) != Glfw.GLFW_MOUSE_BUTTON_MIDDLE
                 || window != Minecraft.getInstance().getWindow().handle()
                 || Keys.heldModifiers() != CommandKeybind.MOD_CTRL) {
             return;

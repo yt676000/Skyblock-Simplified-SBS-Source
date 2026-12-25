@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.localflips.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -19,11 +20,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
+import sbs.modid.client.economy.auctions.logic.BestAhFlip;
 import sbs.modid.client.economy.localflips.logic.AlertGate;
 import sbs.modid.client.economy.localflips.logic.FlipText;
 import sbs.modid.client.economy.localflips.logic.LocalFlipFinder;
 import sbs.modid.client.economy.localflips.model.LocalFlip;
 import sbs.modid.client.ui.component.SciFiScrollbar;
+import sbs.modid.client.helper.visual.render.ChromaBorder;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.theme.SBSTheme;
 import sbs.modid.client.ui.window.FloatingWindows;
@@ -748,6 +751,9 @@ public final class LocalFlipsWindow {
         SciFiRender.roundedRectWithBorder(g, x, top, cardW, card.h(), SBSTheme.CORNER_RADIUS,
                 card.gone() ? SBSTheme.CARD_BG_DISABLED : hovered ? SBSTheme.CARD_BG_HOVER : SBSTheme.CARD_BG,
                 SBSTheme.CARD_BORDER);
+        if (!card.gone() && BestAhFlip.getInstance().highlights(card.flip().auction())) {
+            ChromaBorder.drawInside(g, x, top, cardW, card.h());
+        }
 
         int textX = x + CARD_PAD;
         int y = top + CARD_PAD;
@@ -799,7 +805,7 @@ public final class LocalFlipsWindow {
 
     public boolean handleClick(Screen screen, MouseButtonEvent event) {
         if (!open) {
-            if (showsOpenButton(screen) && event.button() == 0
+            if (showsOpenButton(screen) && Keys.button(event) == 0
                     && event.x() >= minBarX && event.x() < minBarX + minBarW
                     && event.y() >= minBarY && event.y() < minBarY + minBarH) {
                 show();
@@ -810,7 +816,7 @@ public final class LocalFlipsWindow {
         double mx = event.x();
         double my = event.y();
         if (minimized) {
-            if (event.button() == 0 && mx >= minBarX && mx < minBarX + minBarW
+            if (Keys.button(event) == 0 && mx >= minBarX && mx < minBarX + minBarW
                     && my >= minBarY && my < minBarY + minBarH) {
                 minimized = false;
                 memory.remember(posX, posY, sizeW, sizeH, false);
@@ -823,7 +829,7 @@ public final class LocalFlipsWindow {
             return false;
         }
         FloatingWindows.raise(FloatingWindows.Layer.LOCAL_FLIPS);
-        if (event.button() != 0) {
+        if (Keys.button(event) != 0) {
             return true;
         }
         if (inMinimizeBox(mx, my)) {
@@ -1054,8 +1060,8 @@ public final class LocalFlipsWindow {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
     }
 
     private static int clamp(int value, int min, int max) {

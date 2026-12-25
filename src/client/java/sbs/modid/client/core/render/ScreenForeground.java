@@ -73,6 +73,13 @@ public final class ScreenForeground {
                             .renderTopMost(container, g, mouseX, mouseY));
             return;
         }
+        // The AH Flip Screen covers the auction menus it works with, whole.
+        if (sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().covers(container)) {
+            MenuRenderPriority.run("auctions.flip_screen", RenderTier.RELEVANT,
+                    () -> sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance()
+                            .render(container, g, mouseX, mouseY));
+            return;
+        }
         // The Custom Leap Menu is exclusive the same way: it covers the leap chest whole.
         if (sbs.modid.client.dungeons.run.ui.LeapScreenOverlay.getInstance().isActive(container)) {
             MenuRenderPriority.run("dungeon.leap_screen", RenderTier.RELEVANT,

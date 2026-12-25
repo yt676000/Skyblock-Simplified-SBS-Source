@@ -68,7 +68,11 @@ public final class AhEndedAuctionsClient {
                 return null;
             }
             Response parsed = MessageSchemas.parse(MessageTypes.HYPIXEL_AUCTIONS_ENDED, response.body(), Response.class);
-            return (parsed != null && parsed.auctions != null) ? parsed : null;
+            if (parsed == null || parsed.auctions == null) {
+                return null;
+            }
+            FlipUpdateClock.seen(parsed.lastUpdated);
+            return parsed;
         } catch (Exception e) {
             SkyblockSimplifiedSBS.LOGGER.debug("[SBS][Flips] ended-auctions request failed: {}", e.toString());
             return null;
@@ -78,6 +82,8 @@ public final class AhEndedAuctionsClient {
     /** Top-level response. Field names mirror the API JSON exactly; only what the watcher needs. */
     public static final class Response {
         public boolean success;
+        /** Hypixel's stamp on its auction data, the same as on the auction pages. */
+        public long lastUpdated;
         public List<Ended> auctions;
     }
 

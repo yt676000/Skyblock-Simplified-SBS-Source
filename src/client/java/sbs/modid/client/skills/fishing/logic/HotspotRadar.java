@@ -189,14 +189,14 @@ public final class HotspotRadar {
         if (now - useAt > RadarSignature.WINDOW_MS) {
             return;
         }
-        double dist = distance(packet.getX(), packet.getY(), packet.getZ());
+        double dist = distance(packet.x(), packet.y(), packet.z());
         if (dist > RadarSignature.REACH) {
             return;
         }
-        String type = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(packet.getParticle().getType()));
-        probe.particle(now, type, packet.getCount(), packet.getMaxSpeed(), packet.getXDist(), packet.getYDist(),
-                packet.getZDist(), packet.getX(), packet.getY(), packet.getZ(), dist);
-        current.add(type, packet.getX(), packet.getY(), packet.getZ());
+        String type = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(packet.particle().getType()));
+        probe.particle(now, type, packet.count(), packet.xMaxSpeed(), packet.xDist(), packet.yDist(),
+                packet.zDist(), packet.x(), packet.y(), packet.z(), dist);
+        current.add(type, packet.x(), packet.y(), packet.z());
     }
 
     /** From {@code HotspotRadarSoundMixin}, main thread, only while {@link #LISTENING}. */

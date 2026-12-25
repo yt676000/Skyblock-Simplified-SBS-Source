@@ -225,9 +225,9 @@ public class HudMixin {
      */
     @org.spongepowered.asm.mixin.injection.Redirect(method = "extractItemHotbar",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
     private void skyblockSimplified$hotbarSprites(GuiGraphicsExtractor g,
-                                                  com.mojang.blaze3d.pipeline.RenderPipeline pipeline,
+                                                  com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline,
                                                   net.minecraft.resources.Identifier sprite,
                                                   int x, int y, int width, int height) {
         if (!ConfigManager.getInstance().get().minecraftOverlay.enabled) {

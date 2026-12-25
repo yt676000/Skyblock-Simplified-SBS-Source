@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.skyblockmenu.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -257,7 +258,7 @@ public final class MenuButtonEditScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if ((event.key() == 257 || event.key() == 335) && saveButton != null && saveButton.active) {
+        if ((Keys.code(event) == 257 || Keys.code(event) == 335) && saveButton != null && saveButton.active) {
             save(); // Enter or keypad Enter
             return true;
         }

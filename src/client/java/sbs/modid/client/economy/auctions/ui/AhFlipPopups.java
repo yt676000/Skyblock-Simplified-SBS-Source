@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.auctions.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,6 +19,8 @@ import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.economy.auctions.logic.AhFlipClient;
 import sbs.modid.client.economy.auctions.logic.AhFlipFeed;
+import sbs.modid.client.economy.auctions.logic.BestAhFlip;
+import sbs.modid.client.helper.visual.render.ChromaBorder;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.theme.SBSTheme;
 import sbs.modid.client.ui.hud.edit.model.HudElement;
@@ -76,8 +79,19 @@ public final class AhFlipPopups {
     public synchronized void push(AhFlipFeed.Flip flip) {
         cards.addFirst(new Card(flip, System.currentTimeMillis()));
         while (cards.size() > MAX_CARDS) {
-            cards.removeLast();
+            removeOldest();
         }
+    }
+
+    /** Drops the oldest card, passing over the framed one: newer, lesser flips must not push it out. */
+    private void removeOldest() {
+        for (var it = cards.descendingIterator(); it.hasNext();) {
+            if (!BestAhFlip.getInstance().highlights(it.next().flip().auctionId())) {
+                it.remove();
+                return;
+            }
+        }
+        cards.removeLast();
     }
 
     /** Cards still alive: not timed out, flip not expired, not dismissed elsewhere. */
@@ -154,6 +168,9 @@ public final class AhFlipPopups {
         SciFiRender.roundedRectWithBorder(g, x, y, CARD_W, CARD_H, SBSTheme.HUD_CORNER,
                 hover ? SBSTheme.CARD_BG_HOVER : SBSTheme.HUD_CARD_BG,
                 hover ? SBSTheme.ACCENT_BRIGHT : SBSTheme.HUD_CARD_BORDER);
+        if (BestAhFlip.getInstance().highlights(flip.auctionId())) {
+            ChromaBorder.drawInside(g, x, y, CARD_W, CARD_H);
+        }
 
         int lineH = font.lineHeight + 3;
         int tx = x + PAD;
@@ -188,7 +205,7 @@ public final class AhFlipPopups {
      * render above every window.
      */
     public boolean handleClick(AbstractContainerScreen<?> screen, MouseButtonEvent event) {
-        if (!active() || event.button() != 0) {
+        if (!active() || Keys.button(event) != 0) {
             return false;
         }
         List<Card> list = alive();

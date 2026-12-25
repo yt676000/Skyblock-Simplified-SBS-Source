@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.screen;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -1014,7 +1015,7 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
      */
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && profileSelector != null
+        if (Keys.code(event) == sbs.modid.client.core.keybind.Glfw.GLFW_KEY_ESCAPE && profileSelector != null
                 && (profileSelector.isOpen() || profileSelector.isEditing())) {
             profileSelector.close();
             return true;

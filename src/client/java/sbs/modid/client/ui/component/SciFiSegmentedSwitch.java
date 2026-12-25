@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.component;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -47,6 +48,8 @@ public final class SciFiSegmentedSwitch extends AbstractWidget {
     private final List<Component> options;
     private final IntSupplier selected;
     private final IntConsumer onSelect;
+    /** Pixels beyond what the labels need, shared out between the segments. */
+    private final int spare;
 
     /**
      * @param options the segment labels, left to right; their indices are what {@code selected}
@@ -54,7 +57,16 @@ public final class SciFiSegmentedSwitch extends AbstractWidget {
      */
     public SciFiSegmentedSwitch(int x, int y, int height, List<String> options,
                                 IntSupplier selected, IntConsumer onSelect) {
-        super(x, y, widthFor(options), height, Component.literal(String.join(" / ", options)));
+        this(x, y, widthFor(options), height, options, selected, onSelect);
+    }
+
+    /**
+     * A switch that fills {@code width}: what is left over beyond {@link #widthFor} is shared out
+     * evenly between the segments. A smaller width than that is raised to it.
+     */
+    public SciFiSegmentedSwitch(int x, int y, int width, int height, List<String> options,
+                                IntSupplier selected, IntConsumer onSelect) {
+        super(x, y, Math.max(width, widthFor(options)), height, Component.literal(String.join(" / ", options)));
         List<Component> labels = new ArrayList<>(options.size());
         for (String option : options) {
             labels.add(Component.literal(option));
@@ -62,6 +74,7 @@ public final class SciFiSegmentedSwitch extends AbstractWidget {
         this.options = List.copyOf(labels);
         this.selected = selected;
         this.onSelect = onSelect;
+        this.spare = getWidth() - widthFor(options);
     }
 
     /**
@@ -78,7 +91,9 @@ public final class SciFiSegmentedSwitch extends AbstractWidget {
     }
 
     private int segmentWidth(Font font, int index) {
-        return font.width(options.get(index).getString()) + SEGMENT_PADDING * 2;
+        int count = options.size();
+        int share = spare * (index + 1) / count - spare * index / count;
+        return font.width(options.get(index).getString()) + SEGMENT_PADDING * 2 + share;
     }
 
     /** The segment under {@code mouseX}, or {@code -1} outside every one of them. */
@@ -146,7 +161,7 @@ public final class SciFiSegmentedSwitch extends AbstractWidget {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (!this.visible || !this.active || event.button() != 0
+        if (!this.visible || !this.active || Keys.button(event) != 0
                 || !isMouseOver(event.x(), event.y())) {
             return false;
         }

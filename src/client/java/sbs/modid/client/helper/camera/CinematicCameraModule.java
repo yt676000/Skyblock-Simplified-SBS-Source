@@ -88,7 +88,9 @@ public final class CinematicCameraModule implements SbsModule {
                                 + "server. Works with Build Tools off. Off by default."),
                 SettingRow.keybind("Cinematic Freecam Key", () -> cfg().key,
                         key -> { cfg().key = key; save(); })
-                        .describe("Toggles cinematic freecam (also /sbs freecam). Pressing it in build "
+                        .describe("Toggles cinematic freecam (also /sbs freecam). /sbs freecam save "
+                                + "<name> keeps the camera's position and angle, /sbs freecam tp "
+                                + "<name> goes back to it. Pressing the key in build "
                                 + "freecam switches over without snapping back. Unbound by default."),
 
                 SettingRow.label("Clean screen"),
@@ -100,6 +102,20 @@ public final class CinematicCameraModule implements SbsModule {
                         () -> { cfg().showWorldMarkers = !cfg().showWorldMarkers; save(); })
                         .describe("With the HUD hidden, still draw SBS markers in the world - holograms, "
                                 + "waypoints, highlights. Off by default, for a clean shot."),
+
+                SettingRow.label("Speed"),
+                SettingRow.rangeSlider("Flight Speed", 5, 400, () -> cfg().flySpeed,
+                        value -> { cfg().flySpeed = value; save(); }, "%")
+                        .describe("How fast the camera flies. The wheel still changes the speed in steps "
+                                + "on top of this while you fly. Default 100%."),
+                SettingRow.rangeSlider("Sprint Speed", 100, 500, () -> cfg().sprintSpeed,
+                        value -> { cfg().sprintSpeed = value; save(); }, "%")
+                        .describe("How fast it flies while you hold the sprint key, compared with the "
+                                + "normal speed. Default 250%."),
+                SettingRow.rangeSlider("Look Speed", 10, 200, () -> cfg().lookSpeed,
+                        value -> { cfg().lookSpeed = value; save(); }, "%")
+                        .describe("How fast the mouse turns the camera. Lower is calmer for slow pans. "
+                                + "Default 100%."),
 
                 SettingRow.label("Smooth camera"),
                 SettingRow.rangeSlider("Movement Smoothing", 0, 95, () -> cfg().movementSmoothing,

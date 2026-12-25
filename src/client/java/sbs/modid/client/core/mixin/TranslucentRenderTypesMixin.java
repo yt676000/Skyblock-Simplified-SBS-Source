@@ -21,30 +21,19 @@ import sbs.modid.client.helper.visual.transparency.OwnPlayerTransparency;
  * Own Player Transparency: while the local player's faded state submits
  * ({@link OwnPlayerTransparency#scope}), the opaque entity render types ask for are handed out as
  * their translucent twins - a cutout or solid type ignores the colour alpha, so without this the
- * fade would only reach the parts that were translucent already. Armour keeps its armour pipeline
- * ({@code armorTranslucent}); everything else becomes {@code entityTranslucent}. Both are memoised
- * by vanilla, so the swap allocates nothing per frame. Outside the scope: one boolean check.
+ * fade would only reach the parts that were translucent already. Vanilla dropped its
+ * translucent armour type in 26.3, so armour and its trims become {@code entityTranslucent} like
+ * everything else; the enchant glint, which 26.3 folded into the {@code ...Glint} types, goes with
+ * the swap. The result is memoised by vanilla, so the swap
+ * allocates nothing per frame. Outside the scope: one boolean check.
  */
 @Mixin(RenderTypes.class)
 public abstract class TranslucentRenderTypesMixin {
 
-    @Inject(method = "armorCutoutNoCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
-            at = @At("HEAD"), cancellable = true)
-    private static void skyblockSimplified$armor(Identifier texture, CallbackInfoReturnable<RenderType> cir) {
-        if (OwnPlayerTransparency.scope) {
-            cir.setReturnValue(RenderTypes.armorTranslucent(texture));
-        }
-    }
-
-    @Inject(method = "createArmorDecalCutoutNoCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
-            at = @At("HEAD"), cancellable = true)
-    private static void skyblockSimplified$armorDecal(Identifier texture, CallbackInfoReturnable<RenderType> cir) {
-        if (OwnPlayerTransparency.scope) {
-            cir.setReturnValue(RenderTypes.armorTranslucent(texture));
-        }
-    }
-
     @Inject(method = {
+            "armorCutoutNoCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
+            "armorCutoutNoCullGlint(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
+            "entitySolidGlint(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
             "entitySolid(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
             "entitySolidZOffsetForward(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
             "entityCutoutCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
@@ -65,6 +54,16 @@ public abstract class TranslucentRenderTypesMixin {
                                                       CallbackInfoReturnable<RenderType> cir) {
         if (OwnPlayerTransparency.scope) {
             cir.setReturnValue(RenderTypes.entityTranslucent(texture, flag));
+        }
+    }
+
+    /** Trims carry the armour atlas here since 26.3, before that they came from {@code Sheets}. */
+    @Inject(method = "armorTrim(Lnet/minecraft/resources/Identifier;Z)Lnet/minecraft/client/renderer/rendertype/RenderType;",
+            at = @At("HEAD"), cancellable = true)
+    private static void skyblockSimplified$trims(Identifier texture, boolean decal,
+                                                 CallbackInfoReturnable<RenderType> cir) {
+        if (OwnPlayerTransparency.scope) {
+            cir.setReturnValue(RenderTypes.entityTranslucent(texture));
         }
     }
 }

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.dungeons.terminal;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -321,7 +322,7 @@ public final class TerminalBoardOverlay {
         }
         int slot = slotAt(event.x(), event.y());
         if (slot >= 0 && !TerminalSolver.getInstance().blocks(slot)) {
-            clickSlot(screen, slot, event.button());
+            clickSlot(screen, slot, Keys.button(event));
         }
         return true;
     }

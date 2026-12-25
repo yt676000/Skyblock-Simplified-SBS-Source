@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.essenceshop.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -394,7 +395,7 @@ public final class EssenceShopOverlay {
         double mx = event.x();
         double my = event.y();
         if (minimized) {
-            if (event.button() == 0 && mx >= minBarX && mx < minBarX + minBarW
+            if (Keys.button(event) == 0 && mx >= minBarX && mx < minBarX + minBarW
                     && my >= minBarY && my < minBarY + minBarH) {
                 minimized = false;
                 rememberWindow();
@@ -406,12 +407,12 @@ public final class EssenceShopOverlay {
         if (!inPanel(mx, my)) {
             return false;
         }
-        if (event.button() == 0 && inMinimizeBox(mx, my)) {
+        if (Keys.button(event) == 0 && inMinimizeBox(mx, my)) {
             minimized = true;
             rememberWindow();
             return true;
         }
-        if (event.button() == 0 && inHeader(mx, my)) {
+        if (Keys.button(event) == 0 && inHeader(mx, my)) {
             dragging = true;
             grabDX = mx - posX;
             grabDY = my - posY;
@@ -419,12 +420,12 @@ public final class EssenceShopOverlay {
         }
         // The Bazaar button: the one place in this panel that sends anything, and only ever on a
         // left click the player aimed at the button drawn last frame.
-        if (event.button() == 0 && buttonType != null && mx >= buttonX && mx < buttonX + buttonW
+        if (Keys.button(event) == 0 && buttonType != null && mx >= buttonX && mx < buttonX + buttonW
                 && my >= buttonY && my < buttonY + buttonH) {
             EssenceBazaar.open(buttonType);
             return true;
         }
-        if (event.button() == 0 && bar.handleClick(mx, my, scroll, value -> scroll = value)) {
+        if (Keys.button(event) == 0 && bar.handleClick(mx, my, scroll, value -> scroll = value)) {
             return true;
         }
         // Swallow every other click inside the panel: it is ours, not the shop's underneath.

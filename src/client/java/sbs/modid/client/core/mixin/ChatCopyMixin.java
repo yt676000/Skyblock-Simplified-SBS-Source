@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,7 +35,7 @@ public class ChatCopyMixin {
         if (!ConfigManager.getInstance().get().chatOptions.copyChatToClipboard) {
             return;
         }
-        if (event.button() != 0 || !event.hasControlDown()) {
+        if (Keys.button(event) != 0 || !event.hasControlDown()) {
             return; // only CTRL + left-click
         }
         if (ChatCopy.copyMessageAt(event.x(), event.y())) {
@@ -54,7 +55,7 @@ public class ChatCopyMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$sphinxAnswer(MouseButtonEvent event, boolean doubled,
                                                  CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() != 0 || event.hasControlDown()) {
+        if (Keys.button(event) != 0 || event.hasControlDown()) {
             return;
         }
         // Fenced like every other Diana entry point: a throw here would come out of the chat screen's

@@ -314,6 +314,21 @@ public final class SBSCommands {
                 return true;
             }
 
+            // /sbs keyboard - the drawn keyboard: what is on each key, and changing it there.
+            if (sub[0].equalsIgnoreCase("keyboard")) {
+                Minecraft minecraft = Minecraft.getInstance();
+                minecraft.execute(() -> minecraft.setScreenAndShow(
+                        new sbs.modid.client.core.keybind.KeyboardOverviewScreen(null)));
+                return true;
+            }
+
+            // /sbs flipscreen - the full-window AH flipping page.
+            if (sub[0].equalsIgnoreCase("flipscreen")) {
+                Minecraft minecraft = Minecraft.getInstance();
+                minecraft.execute(() -> sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().open());
+                return true;
+            }
+
             // /sbs irc <message> - sends into the SBS IRC chat (quotes optional, like itemrename).
             if (sub[0].equalsIgnoreCase("irc")) {
                 String message = sub.length > 1
@@ -923,12 +938,19 @@ public final class SBSCommands {
             // /sbs freecam - toggles cinematic freecam (not under //: it is not a build tool).
             // /sbs freecam packets (dev mode) - sent vs blocked packet types since freecam started,
             // the tester's proof of the "nothing extra is sent" rule.
+            // /sbs freecam save|tp|list|delete - camera placements for matching takes.
             if (sub[0].equalsIgnoreCase("freecam")) {
                 if (sub.length > 1 && sub[1].equalsIgnoreCase("packets")) {
                     // DEV-ONLY: dev command handling
                     if (sbs.modid.client.core.dev.DevMode.ACTIVE) {
                         say("§b freecam packets §7- §f"
                                 + sbs.modid.client.helper.build.logic.FreecamPacketGuard.report());
+                    }
+                    return true;
+                }
+                if (sub.length > 1 && !sub[1].isBlank()) {
+                    if (!sbs.modid.client.helper.build.logic.FreecamShots.run(sub[1])) {
+                        say("§c Usage: /sbs freecam [save|tp|list|delete] [name]");
                     }
                     return true;
                 }

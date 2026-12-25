@@ -8,6 +8,7 @@
 
 package sbs.modid.client.skills.garden.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -165,10 +166,8 @@ public final class GardenPlotsOverlay {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
-                com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
-                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
-                        com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
+                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
     }
 
     /** Whether the cursor sits over the window, so the container suppresses its own tooltip. */
@@ -251,7 +250,7 @@ public final class GardenPlotsOverlay {
         if (!inWindow(screen, mx, my)) {
             return false;   // outside: the container stays fully usable
         }
-        if (event.button() != 0) {
+        if (Keys.button(event) != 0) {
             return true;    // right-clicks inside the window never reach a slot
         }
         if (inMinimizeBox(screen, mx, my)) {

@@ -116,6 +116,31 @@ public final class AhFlipAlertsModule implements SbsModule {
                         () -> { cfg().chatAlerts = !cfg().chatAlerts; save(); })
                         .describe("Each flip also as a clickable chat line - it stays in the chat "
                                 + "history, unlike a popup."),
+                SettingRow.toggle("Highlight Best Flip", () -> cfg().highlightBest,
+                        () -> { cfg().highlightBest = !cfg().highlightBest; save(); })
+                        .describe("An animated RGB frame around the incoming flip with the highest "
+                                + "profit, on its popup card and in the Flip Finder window. Same "
+                                + "colours and speed as the frame on filled Bazaar orders. "
+                                + "Default: on."),
+                SettingRow.toggle("Best Flip: Only Affordable", () -> cfg().bestOnlyAffordable,
+                        () -> { cfg().bestOnlyAffordable = !cfg().bestOnlyAffordable; save(); })
+                        .describe("The best flip is picked only among flips your purse can pay for; "
+                                + "coins in the bank do not count. Off: the highest profit, whatever "
+                                + "it costs. Default: on."),
+                SettingRow.keybind("Open Best Flip Key", () -> cfg().openBestKey,
+                                key -> { cfg().openBestKey = key; save(); })
+                        .describe("A key that opens the auction of the best incoming flip, the one "
+                                + "with the RGB frame - one /viewauction per press, buying is up to "
+                                + "you. Works without the frame too. Default: unbound."),
+                SettingRow.button("Open AH Flip Screen",
+                                () -> sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().open())
+                        .describe("A full-window page for flipping: flips best first, one button that "
+                                + "opens, buys, confirms and collects in the same spot, chat by channel, "
+                                + "profit figures and what you bought. Every press is one click in the "
+                                + "real menu. Also: /sbs flipscreen."),
+                SettingRow.keybind("Open AH Flip Screen Key", () -> cfg().flipScreenKey,
+                                key -> { cfg().flipScreenKey = key; save(); })
+                        .describe("A key that opens the AH Flip Screen. Default: unbound."),
                 SettingRow.validatedText("Min Price", "all", 12,
                         () -> cfg().minPrice > 0 ? fmt(cfg().minPrice) : "",
                         text -> { cfg().minPrice = parseCoins(text); save(); },

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.minions.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -35,7 +36,7 @@ import sbs.modid.client.ui.component.SciFiTextField;
 import sbs.modid.client.ui.render.DevNotice;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.theme.SBSTheme;
-import org.lwjgl.glfw.GLFW;
+import sbs.modid.client.core.keybind.Glfw;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -513,7 +514,7 @@ public final class MinionCalcScreen extends Screen implements sbs.modid.client.u
     /** Escape closes an open list rather than the calculator - the list is the innermost thing open. */
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (Keys.code(event) == Glfw.GLFW_KEY_ESCAPE) {
             for (SciFiDropdown dropdown : dropdowns) {
                 if (dropdown.isOpen()) {
                     dropdown.close();

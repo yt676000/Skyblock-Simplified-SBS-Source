@@ -8,6 +8,7 @@
 
 package sbs.modid.client.dungeons.terminal;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -314,7 +315,7 @@ public final class TerminalSimulatorScreen extends Screen {
         if (finishMs == 0) {
             int index = cellAt(mx, my);
             if (index >= 0) {
-                clickCell(index, event.button() == 1);
+                clickCell(index, Keys.button(event) == 1);
                 return true;
             }
         }
@@ -393,7 +394,7 @@ public final class TerminalSimulatorScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == KEY_ESCAPE) {
+        if (Keys.code(event) == KEY_ESCAPE) {
             onClose();
             return true;
         }

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.forge.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -251,7 +252,7 @@ public final class ForgeFlipsOverlay {
         double mx = event.x();
         double my = event.y();
         if (minimized) {
-            if (event.button() == 0 && mx >= minBarX && mx < minBarX + minBarW
+            if (Keys.button(event) == 0 && mx >= minBarX && mx < minBarX + minBarW
                     && my >= minBarY && my < minBarY + minBarH) {
                 minimized = false;
                 rememberWindow();
@@ -263,12 +264,12 @@ public final class ForgeFlipsOverlay {
         if (!inPanel(mx, my)) {
             return false;
         }
-        if (event.button() == 0 && inMinimizeBox(mx, my)) {
+        if (Keys.button(event) == 0 && inMinimizeBox(mx, my)) {
             minimized = true;
             rememberWindow();
             return true;
         }
-        if (event.button() == 0 && inHeader(mx, my)) {
+        if (Keys.button(event) == 0 && inHeader(mx, my)) {
             dragging = true;
             grabDX = mx - posX;
             grabDY = my - posY;
@@ -276,7 +277,7 @@ public final class ForgeFlipsOverlay {
         }
         // The source switch, before anything else in the body.
         var font = Minecraft.getInstance().font;
-        if (event.button() == 0) {
+        if (Keys.button(event) == 0) {
             Boolean picked = SourceSwitch.hit(font, posX + PAD, posY + HEADER_H + 3, mx, my);
             if (picked != null) {
                 sbs.modid.client.core.api.RankingSource.choose(
@@ -288,7 +289,7 @@ public final class ForgeFlipsOverlay {
         // The scrollbar before anything else inside the body, or a click on the bar also lands on
         // the row painted under it.
         syncBar();
-        if (event.button() == 0 && bar.handleClick(mx, my, scroll, value -> scroll = value)) {
+        if (Keys.button(event) == 0 && bar.handleClick(mx, my, scroll, value -> scroll = value)) {
             return true;
         }
         // Swallow clicks inside the window: they are ours, not the forge slots' underneath.

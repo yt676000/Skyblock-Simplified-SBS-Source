@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.build.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -603,12 +604,12 @@ public final class BuildLibraryScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == 256 && editing != null) {
+        if (Keys.code(event) == 256 && editing != null) {
             closeEdit();
             buildDetails();
             return true;
         }
-        if ((event.key() == 257 || event.key() == 335) && editField != null && getFocused() == editField) {
+        if ((Keys.code(event) == 257 || Keys.code(event) == 335) && editField != null && getFocused() == editField) {
             confirmEdit(editField.getValue());
             return true;
         }

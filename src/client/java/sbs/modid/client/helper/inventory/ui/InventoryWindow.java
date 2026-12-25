@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.inventory.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -258,7 +259,7 @@ public final class InventoryWindow {
         if (!active(s) || !onBar(s, event.x(), event.y())) {
             return false;
         }
-        if (event.button() != 0) {
+        if (Keys.button(event) != 0) {
             return true; // the bar is ours; a right-click on it must not reach the menu
         }
         if (onFoldButton(s, event.x(), event.y())) {

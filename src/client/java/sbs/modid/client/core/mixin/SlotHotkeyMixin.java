@@ -31,7 +31,7 @@ public abstract class SlotHotkeyMixin {
     private void skyblockSimplified$slotHotkeyMouse(MouseButtonEvent event, boolean doubled,
                                                     CallbackInfoReturnable<Boolean> cir) {
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
-        if (SlotHotkeyManager.getInstance().handleMouse(self, event.button(), event.modifiers(),
+        if (SlotHotkeyManager.getInstance().handleMouse(self, Keys.button(event), Keys.modifiers(event),
                 event.x(), event.y())) {
             cir.setReturnValue(true);
         }
@@ -53,11 +53,11 @@ public abstract class SlotHotkeyMixin {
     private void skyblockSimplified$slotHotkeyKey(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
         // Leap Menu: a class key clicks that class's teammate's slot while the Spirit Leap menu is open.
-        if (sbs.modid.client.dungeons.run.ui.LeapMenu.getInstance().handleKey(self, event.key())) {
+        if (sbs.modid.client.dungeons.run.ui.LeapMenu.getInstance().handleKey(self, Keys.code(event))) {
             cir.setReturnValue(true);
             return;
         }
-        if (SlotHotkeyManager.getInstance().handleKey(self, event.key(), event.modifiers())) {
+        if (SlotHotkeyManager.getInstance().handleKey(self, Keys.code(event), Keys.modifiers(event))) {
             cir.setReturnValue(true);
         }
     }

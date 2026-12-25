@@ -8,11 +8,12 @@
 
 package sbs.modid.client.core.mixin;
 
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sbs.modid.client.dungeons.run.logic.DungeonStateManager;
 import sbs.modid.client.helper.itemprotection.logic.ItemProtection;
 
@@ -21,7 +22,7 @@ import sbs.modid.client.helper.itemprotection.logic.ItemProtection;
  *
  * <p>This is the one way an item leaves the inventory without passing through a container screen, so
  * it needs its own veto beside {@code ItemProtectionGuardMixin}. Cancelling at HEAD is safe for the
- * same reason it is there: {@code drop} calls {@code getInventory().removeFromSelected(all)} before
+ * same reason it is there: {@code dropItem} calls {@code getInventory().removeFromSelected(all)} before
  * {@code connection.send}, so refusing first removes nothing locally and sends nothing.
  *
  * <p><b>Never inside a dungeon.</b> Hypixel disables dropping in the Catacombs and reuses the press
@@ -30,18 +31,17 @@ import sbs.modid.client.helper.itemprotection.logic.ItemProtection;
  * the ability instead. The same guard, for the same reason, opens {@code SlotLockDropMixin}; it is
  * repeated rather than shared because a veto that forgets it is a bug in the veto, not in a helper.
  */
-@Mixin(value = LocalPlayer.class, priority = 800)
+@Mixin(value = MultiPlayerGameMode.class, priority = 800)
 public abstract class ItemProtectionDropMixin {
 
-    @Inject(method = "drop", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$blockProtectedDrop(boolean dropStack,
-                                                       CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)
+    private void skyblockSimplified$blockProtectedDrop(LocalPlayer self, boolean dropStack,
+                                                       CallbackInfo ci) {
         if (DungeonStateManager.getInstance().inDungeon()) {
             return;   // the press is a class ability, not a drop - see the class comment
         }
-        LocalPlayer self = (LocalPlayer) (Object) this;
         if (ItemProtection.blocksDrop(self)) {
-            cir.setReturnValue(false);
+            ci.cancel();
         }
     }
 }

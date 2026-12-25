@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.pets;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -369,7 +370,7 @@ public final class PetsOverlay {
             }
             g.tooltip(font, parts, mouseX, mouseY,
                     net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
-                    SBSTheme.tooltipStyle());
+                    SBSTheme.tooltipStyle(), true);
         }
     }
 
@@ -478,7 +479,7 @@ public final class PetsOverlay {
                 Pet pet = current.get(index);
                 int currentPage = currentPage(title(screen));
                 if (pet.page == currentPage) {
-                    clickMenuSlot(screen, pet.menuSlot, event.button() == 1 ? 1 : 0);
+                    clickMenuSlot(screen, pet.menuSlot, Keys.button(event) == 1 ? 1 : 0);
                 } else {
                     // One step towards it; click the card again on the new page (never auto-chained).
                     clickSlotNamed(screen, pet.page > currentPage ? "next page" : "previous page");

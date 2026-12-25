@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.storage;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -292,7 +293,7 @@ public final class StorageSearchScreen extends Screen {
         if (entry == null) {
             return false;
         }
-        if (event.button() == 1) {
+        if (Keys.button(event) == 1) {
             toggleFavorite(entry);
         } else {
             onEntryClicked(entry);
@@ -317,11 +318,11 @@ public final class StorageSearchScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         // Enter remembers the query; the configured open key closes the screen again (toggle).
-        if (event.key() == 257 || event.key() == 335) {
+        if (Keys.code(event) == 257 || Keys.code(event) == 335) {
             recordRecent(search.getValue());
             return true;
         }
-        if (event.key() == cfg().openKey && !search.isFocused()) {
+        if (Keys.code(event) == cfg().openKey && !search.isFocused()) {
             onClose();
             return true;
         }

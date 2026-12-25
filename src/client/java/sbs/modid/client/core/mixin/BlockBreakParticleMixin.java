@@ -22,10 +22,10 @@ import sbs.modid.client.helper.particles.ParticleFilter;
  * The block dust the Particles module's "block" choice could not reach.
  *
  * <p>{@code addDestroyBlockEffect} (a block broken - yours, and other players' through the level
- * event) and {@code addBreakingBlockEffect} (the crack dust while mining) build their
+ * event) and {@code addBreakingParticles} (the crack dust while mining) build their
  * {@code TerrainParticle}s themselves and hand them straight to {@code ParticleEngine.add}, so they
  * never pass {@code createParticle}, where {@link ParticleCleanupMixin} filters. Verified with javap
- * on the 26.2 client jar: both methods only spawn particles - the break sound, the crack overlay and
+ * on the 26.3 client jar: both methods only spawn particles - the break sound, the crack overlay and
  * the server interaction live elsewhere and are untouched by cancelling them here.
  *
  * <p>One switch for both, the existing {@code block} id: the Particles screen lists registry ids,
@@ -42,8 +42,8 @@ public abstract class BlockBreakParticleMixin {
         }
     }
 
-    @Inject(method = "addBreakingBlockEffect", at = @At("HEAD"), cancellable = true)
-    private void sbs$hideCrackDust(BlockPos pos, Direction side, CallbackInfo ci) {
+    @Inject(method = "addBreakingParticles", at = @At("HEAD"), cancellable = true)
+    private void sbs$hideCrackDust(BlockPos pos, Direction side, BlockState state, CallbackInfo ci) {
         if (ParticleFilter.blockDustHidden()) {
             ci.cancel();
         }

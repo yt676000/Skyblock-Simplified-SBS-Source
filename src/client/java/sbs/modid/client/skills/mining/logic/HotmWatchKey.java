@@ -8,6 +8,7 @@
 
 package sbs.modid.client.skills.mining.logic;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.EditBox;
@@ -83,7 +84,7 @@ public final class HotmWatchKey {
      */
     public static boolean handle(AbstractContainerScreen<?> screen, KeyEvent event, Slot hovered) {
         MiningHelpersSettings settings = ConfigManager.getInstance().get().miningHelpers;
-        if (settings.hotmWatchKey <= 0 || event.key() != settings.hotmWatchKey) {
+        if (settings.hotmWatchKey <= 0 || Keys.code(event) != settings.hotmWatchKey) {
             return false;   // the common case, before any screen or slot is looked at
         }
         Minecraft mc = Minecraft.getInstance();
@@ -94,7 +95,7 @@ public final class HotmWatchKey {
                     + "left to the game", settings.hotmWatchKey);
         }
         boolean hotm = screen.getTitle() != null && HotmTreeReader.isHotmTitle(screen.getTitle().getString());
-        Decision decision = decide(event.key(), settings.hotmWatchKey, gameKey, hotm,
+        Decision decision = decide(Keys.code(event), settings.hotmWatchKey, gameKey, hotm,
                 screen.getFocused() instanceof EditBox, hotm ? perkUnder(hovered) : null);
         if (decision.action() == Action.TOGGLE) {
             boolean watched = HotmTreeStore.getInstance().toggleWatched(decision.perkId());

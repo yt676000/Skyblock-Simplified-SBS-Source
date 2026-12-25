@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.pricehistory.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.economy.pricehistory.logic.PriceBrowser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -209,7 +210,7 @@ public final class PriceBrowserManager {
             return false;
         }
         // "Close All" button.
-        if (inCloseAllButton(screen, event.x(), event.y()) && event.button() == 0) {
+        if (inCloseAllButton(screen, event.x(), event.y()) && Keys.button(event) == 0) {
             closeAll();
             return true;
         }

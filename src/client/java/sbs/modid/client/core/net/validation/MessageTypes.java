@@ -463,13 +463,16 @@ public final class MessageTypes {
                 relay);
         MessageSchemas.register(HYPIXEL_AUCTIONS, relayed()
                 .required("success", bool())
+                .optional("lastUpdated", epoch())
                 .optional("page", integer(0, 100_000)).optional("totalPages", integer(0, 100_000))
                 .required("auctions", array(relayed()
                         .optional("bin", bool()).optional("starting_bid", count())
-                        .optional("item_name", text(256)).optional("uuid", string(36, UUID)).optional("end", epoch()),
+                        .optional("item_name", text(256)).optional("uuid", string(36, UUID)).optional("end", epoch())
+                        .optional("coop", array(string(36, UUID), 64)),
                         5_000)), relay);
         MessageSchemas.register(HYPIXEL_AUCTIONS_ENDED, relayed()
                 .required("success", bool())
+                .optional("lastUpdated", epoch())
                 .required("auctions", array(relayed()
                         .optional("auction_id", string(36, UUID)).optional("seller", string(36, UUID))
                         .optional("buyer", string(36, UUID)).optional("price", count()).optional("bin", bool()),

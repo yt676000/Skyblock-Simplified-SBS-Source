@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.calculator;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -203,10 +204,8 @@ public final class CalculatorOverlay {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
-                com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
-                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
-                        com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
+                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
     }
 
     /** Whether the window covers this point - the tooltip suppressor asks before drawing. */
@@ -435,7 +434,7 @@ public final class CalculatorOverlay {
         if (!inWindow(screen, mx, my)) {
             return false;   // outside: the container stays fully usable
         }
-        if (event.button() != 0) {
+        if (Keys.button(event) != 0) {
             return true;    // right-clicks inside the window are swallowed, never passed to a slot
         }
         if (inMinimizeBox(screen, mx, my)) {
@@ -550,7 +549,8 @@ public final class CalculatorOverlay {
         memory.remember(winX, winY, winW, winH, minimized);
     }
 
-    private boolean typing() {
+    /** Read by {@code TextInput}: whether typed characters would land here. */
+    public boolean typing() {
         return active() && focused && !minimized;
     }
 
@@ -562,7 +562,7 @@ public final class CalculatorOverlay {
         if (!typing()) {
             return false;
         }
-        int key = event.key();
+        int key = Keys.code(event);
         if (key == KEY_ESCAPE) {
             focused = false;
         } else if (key == KEY_ENTER || key == KEY_NUMPAD_ENTER) {

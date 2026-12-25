@@ -8,6 +8,7 @@
 
 package sbs.modid.client.skills.hunting.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -618,7 +619,7 @@ public final class MissingShardsOverlay {
         double mx = event.x();
         double my = event.y();
         if (minimized) {
-            if (event.button() == 0 && mx >= minBarX && mx < minBarX + minBarW
+            if (Keys.button(event) == 0 && mx >= minBarX && mx < minBarX + minBarW
                     && my >= minBarY && my < minBarY + minBarH) {
                 minimized = false;
                 rememberWindow();
@@ -630,12 +631,12 @@ public final class MissingShardsOverlay {
         if (!inPanel(mx, my)) {
             return false;
         }
-        if (event.button() == 0 && inMinimizeBox(mx, my)) {
+        if (Keys.button(event) == 0 && inMinimizeBox(mx, my)) {
             minimized = true;
             rememberWindow();
             return true;
         }
-        if (event.button() == 0 && inHeader(mx, my)) {
+        if (Keys.button(event) == 0 && inHeader(mx, my)) {
             dragging = true;
             grabDX = mx - posX;
             grabDY = my - posY;
@@ -643,14 +644,14 @@ public final class MissingShardsOverlay {
         }
         // The scrollbar is offered the click before the rows: a click on the bar must not also land
         // on whatever is painted underneath it.
-        if (event.button() == 0 && bar.handleClick(mx, my, scroll, value -> scroll = value)) {
+        if (Keys.button(event) == 0 && bar.handleClick(mx, my, scroll, value -> scroll = value)) {
             return true;
         }
-        if (event.button() == 0 && sortSwitch != null && sortFits()
+        if (Keys.button(event) == 0 && sortSwitch != null && sortFits()
                 && (sortSwitch.mouseClicked(event, false) || directionSwitch.mouseClicked(event, false))) {
             return true;
         }
-        if (event.button() == 0 && cfg().missingShardsClickOpensBazaar) {
+        if (Keys.button(event) == 0 && cfg().missingShardsClickOpensBazaar) {
             ShardProgress.Row row = rowAt(mx, my);
             if (row != null) {
                 // The one place this panel sends anything, and only ever on a left click the player

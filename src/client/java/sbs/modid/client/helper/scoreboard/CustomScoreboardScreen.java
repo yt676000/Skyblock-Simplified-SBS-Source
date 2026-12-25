@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.scoreboard;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -279,8 +280,8 @@ public final class CustomScoreboardScreen extends Screen implements sbs.modid.cl
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (palette.mouseClicked(event.x(), event.y(), event.button())
-                || layout.mouseClicked(event.x(), event.y(), event.button())) {
+        if (palette.mouseClicked(event.x(), event.y(), Keys.button(event))
+                || layout.mouseClicked(event.x(), event.y(), Keys.button(event))) {
             return true;
         }
         return super.mouseClicked(event, doubled);
@@ -314,14 +315,14 @@ public final class CustomScoreboardScreen extends Screen implements sbs.modid.cl
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == KEY_TAB) {
+        if (Keys.code(event) == KEY_TAB) {
             boolean toLayout = palette.isFocused();
             layout.setFocused(toLayout);
             palette.setFocused(!toLayout);
             return true;
         }
-        if (palette.keyPressed(event.key(), event.modifiers())
-                || layout.keyPressed(event.key(), event.modifiers())) {
+        if (palette.keyPressed(Keys.code(event), Keys.modifiers(event))
+                || layout.keyPressed(Keys.code(event), Keys.modifiers(event))) {
             return true;
         }
         return super.keyPressed(event);

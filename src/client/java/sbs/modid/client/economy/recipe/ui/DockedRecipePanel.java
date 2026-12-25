@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.recipe.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -344,10 +345,10 @@ final class DockedRecipePanel {
         if (item == null) {
             return false;
         }
-        if (event.button() == 2) {
+        if (Keys.button(event) == 2) {
             return hovered != null && MarketSearch.run(hovered);
         }
-        if (event.button() != 0) {
+        if (Keys.button(event) != 0) {
             return false;
         }
         for (Hit hit : List.copyOf(hits)) {

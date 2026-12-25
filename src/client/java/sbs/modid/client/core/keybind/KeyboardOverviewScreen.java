@@ -16,11 +16,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import sbs.modid.client.core.keybind.Glfw;
 import sbs.modid.client.core.keybind.KeyBindOverview.Bind;
 import sbs.modid.client.core.keybind.KeyBindOverview.Status;
 import sbs.modid.client.ui.component.SciFiButton;
 import sbs.modid.client.ui.component.SciFiScrollbar;
+import sbs.modid.client.ui.component.SciFiTextField;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.theme.SBSTheme;
 
@@ -36,6 +37,12 @@ import java.util.List;
  * board; clicking (or pressing the key itself) pins that list. A bind with a known home has a
  * "Open" affordance – clicking the row goes to where it is set.
  *
+ * <p>Keys are changed here in two directions. "Assign" on a pinned key lists every action that can go
+ * on it ({@link Mode#PICK}); "Change" on a bind waits for its new key ({@link Mode#CAPTURE}), which is
+ * pressed or clicked on the board. Each change is saved at once by the bind's owner
+ * ({@link KeyBindOverview.Rebind}) and the last one can be undone. Unlike the settings rows, Escape
+ * only cancels here: clearing has its own button, and the hint line says so.
+ *
  * <p>The board shrinks with the viewport: the numpad and then the navigation cluster are dropped
  * before caps get too small to read ({@link KeyboardLayout#fitting}). With nothing selected, the list
  * shows every conflicting bind, which is what most players open this screen to find.
@@ -50,9 +57,43 @@ public final class KeyboardOverviewScreen extends Screen {
     private static final int BOUND_COLOR = 0xFF3FB4FF;
     /** Pseudo-code for "keys the picture has no cap for". */
     private static final int OTHER = Integer.MIN_VALUE;
+    private static final String OPEN = "Open ›";
+    private static final String CLEAR = "Clear";
+    private static final String CHANGE = "Change";
+    private static final int CHIP_GAP = 8;
+
+    /** What the lower half of the screen is doing. */
+    private enum Mode {
+        /** Listing the binds of a key. */
+        VIEW,
+        /** Listing the actions that can be put on the pinned key. */
+        PICK,
+        /** Waiting for the new key of {@link #editing}. */
+        CAPTURE
+    }
+
+    /** The last change, for Undo: what moved, and the code it had before ({@code 0} = none). */
+    private record Change(KeyBindOverview.Rebind rebind, int oldCode, String name) {
+    }
 
     private final Screen parent;
 
+    private Mode mode = Mode.VIEW;
+    /** The bind waiting for a key in {@link Mode#CAPTURE}. */
+    private Bind editing;
+    private Change lastChange;
+    /** Result of the last action, shown in the heading until the next one. */
+    private String message;
+    private String filter = "";
+    private SciFiTextField filterField;
+    private SciFiButton assignButton;
+    private SciFiButton undoButton;
+    private SciFiButton newButton;
+    private SciFiButton cancelButton;
+
+    private List<Bind> allBinds = List.of();
+    /** The rows of {@link Mode#PICK}; recomputed when the key, the filter or the binds change. */
+    private List<Bind> pickable = List.of();
     private KeyBindOverview overview = KeyBindOverview.of(List.of());
     private KeyboardLayout layout = KeyboardLayout.build(KeyboardLayout.Size.FULL);
     private List<Integer> outside = List.of();
@@ -94,7 +135,8 @@ public final class KeyboardOverviewScreen extends Screen {
 
     @Override
     protected void init() {
-        overview = KeyBindOverview.of(KeyBindSources.collect(this));
+        allBinds = KeyBindSources.collect(this);
+        overview = KeyBindOverview.of(allBinds);
 
         int margin = this.width >= 480 ? SBSTheme.SCREEN_MARGIN : 6;
         panelW = Math.max(1, Math.min(this.width - margin * 2, 760));
@@ -160,6 +202,129 @@ public final class KeyboardOverviewScreen extends Screen {
         } else {
             switcherLeft = switcherRight;   // too narrow: Auto only, which is the right answer there
         }
+        addEditControls();
+    }
+
+    // ------------------------------------------------------------------ changing keys
+
+    /** The controls on the list's heading line. Which of them show depends on {@link #mode}. */
+    private void addEditControls() {
+        int y = listTop - rowH - 1;
+        int right = innerX + innerW;
+        cancelButton = headingButton("Cancel", right, y, () -> setMode(Mode.VIEW));
+        assignButton = headingButton("Assign...", right, y, () -> setMode(Mode.PICK));
+        undoButton = headingButton("Undo", assignButton.getX() - 2, y, this::undo);
+        newButton = headingButton("New Command", cancelButton.getX() - 2, y, this::newCommandKeybind);
+
+        int fieldX = innerX + Math.min(innerW / 3, font.width("Put on Right Control:") + 4);
+        filterField = SciFiTextField.forRow(fieldX, y, Math.max(20, newButton.getX() - 4 - fieldX), rowH,
+                "Filter actions", "Search actions...", 40, () -> filter, text -> {
+                    filter = text;
+                    scroll = 0;
+                    refreshPickable();
+                });
+        addRenderableWidget(filterField);
+        refreshPickable();
+        syncControls();
+    }
+
+    private SciFiButton headingButton(String text, int right, int y, Runnable action) {
+        int w = font.width(text) + 8;
+        return addRenderableWidget(new SciFiButton(right - w, y, w, rowH, Component.literal(text), action));
+    }
+
+    /** A real key the player may put something on. Escape is the game's own way out of everything. */
+    private static boolean assignableKey(int code) {
+        return code > 0 && code != Glfw.GLFW_KEY_ESCAPE;
+    }
+
+    private void setMode(Mode next) {
+        mode = next;
+        scroll = 0;
+        message = null;
+        if (next != Mode.CAPTURE) {
+            editing = null;
+        }
+        if (next == Mode.PICK) {
+            filter = "";
+            filterField.setValue("");
+        }
+        refreshPickable();
+        syncControls();
+    }
+
+    private void syncControls() {
+        assignButton.visible = mode == Mode.VIEW && assignableKey(pinned);
+        undoButton.visible = mode == Mode.VIEW && lastChange != null;
+        undoButton.setX((assignButton.visible ? assignButton.getX() - 2 : innerX + innerW)
+                - undoButton.getWidth());
+        cancelButton.visible = mode != Mode.VIEW;
+        newButton.visible = mode == Mode.PICK;
+        filterField.visible = mode == Mode.PICK;
+        setFocused(mode == Mode.PICK ? filterField : null);
+    }
+
+    private void refreshPickable() {
+        pickable = mode == Mode.PICK ? KeyBindOverview.assignable(allBinds, pinned, filter) : List.of();
+    }
+
+    private void pin(int code) {
+        pinned = code;
+        scroll = 0;
+        message = null;
+        refreshPickable();
+        syncControls();
+    }
+
+    /** Puts {@code bind} on {@code code} ({@code 0} clears it), re-reads the binds and shows the result. */
+    private void move(Bind bind, int code) {
+        int old = bind.isBound() ? bind.code() : 0;
+        lastChange = new Change(bind.rebind(), old, bind.name());
+        bind.rebind().assign().accept(code);
+        reload(code == 0 ? old : code);
+        String text = bind.name() + ": " + keyName(old) + " → " + keyName(code);
+        if (code != 0 && overview.conflicts(code)) {
+            text += "  (conflict on this key)";
+        }
+        message = text;
+    }
+
+    private void undo() {
+        Change change = lastChange;
+        if (change == null) {
+            return;
+        }
+        lastChange = null;
+        change.rebind().assign().accept(change.oldCode());
+        reload(change.oldCode() == 0 ? pinned : change.oldCode());
+        message = change.name() + ": back on " + keyName(change.oldCode());
+    }
+
+    private void reload(int showCode) {
+        allBinds = KeyBindSources.collect(this);
+        overview = KeyBindOverview.of(allBinds);
+        outside = overview.codesOutside(layout.codes());
+        pinned = showCode;
+        setMode(Mode.VIEW);
+    }
+
+    /** Creates a command keybind on the pinned key and opens its editor, where the command is typed. */
+    private void newCommandKeybind() {
+        CommandKeybindManager manager = CommandKeybindManager.getInstance();
+        CommandKeybind keybind = manager.add();
+        manager.assignKey(keybind, pinned);
+        setMode(Mode.VIEW);
+        Minecraft.getInstance().setScreenAndShow(new KeybindEditScreen(keybind));
+    }
+
+    /** Ends a capture with {@code code}, or says why that input cannot be used and keeps waiting. */
+    private void capture(int code) {
+        if (assignableKey(code) && editing.canMoveTo(code)) {
+            move(editing, code);
+        } else {
+            message = Keys.isWheel(code) ? "The wheel can't be used for " + editing.name()
+                    : "That key can't be used";
+        }
     }
 
     // ------------------------------------------------------------------ input
@@ -186,24 +351,72 @@ public final class KeyboardOverviewScreen extends Screen {
         if (bar.handleClick(event.x(), event.y(), scroll, value -> scroll = value)) {
             return true;
         }
+        if (mode == Mode.CAPTURE && Keys.button(event) >= 2) {
+            capture(Keys.ofMouseButton(Keys.button(event)));   // left and right are picked on the board
+            return true;
+        }
         if (super.mouseClicked(event, doubled)) {
+            // The container focuses the clicked button after its action ran, which would take the
+            // focus off the search field "Assign" has just opened.
+            setFocused(mode == Mode.PICK ? filterField : null);
             return true;
         }
         int code = capAt(event.x(), event.y());
+        if (mode == Mode.CAPTURE) {
+            if (code != 0 && code != OTHER) {
+                capture(code);
+            } else {
+                setMode(Mode.VIEW);   // a click elsewhere cancels, as on every capture field
+            }
+            return true;
+        }
         if (code != 0) {
-            pinned = pinned == code ? 0 : code;
-            scroll = 0;
+            if (mode == Mode.PICK) {
+                if (assignableKey(code)) {
+                    pin(code);
+                }
+            } else {
+                pin(pinned == code ? 0 : code);
+            }
             return true;
         }
         int row = rowAt(event.x(), event.y());
         if (row >= 0 && row < shownRows.size()) {
-            Runnable open = shownRows.get(row).open();
-            if (open != null) {
-                open.run();
-            }
+            clickRow(shownRows.get(row), event.x());
             return true;
         }
         return false;
+    }
+
+    private void clickRow(Bind bind, double mx) {
+        if (mode == Mode.PICK) {
+            move(bind, pinned);
+            return;
+        }
+        int right = rowRight();
+        if (bind.open() != null) {
+            right -= font.width(OPEN) + CHIP_GAP;
+        }
+        if (bind.rebind() != null) {
+            int clearX = right - font.width(CLEAR);
+            int changeX = clearX - CHIP_GAP - font.width(CHANGE);
+            if (mx >= clearX - CHIP_GAP / 2 && mx < right + CHIP_GAP / 2) {
+                move(bind, 0);
+                return;
+            }
+            if (mx >= changeX - CHIP_GAP / 2 && mx < clearX - CHIP_GAP / 2) {
+                setMode(Mode.CAPTURE);
+                editing = bind;
+                return;
+            }
+        }
+        if (bind.open() != null) {
+            bind.open().run();
+        }
+    }
+
+    private int rowRight() {
+        return innerX + innerW - SciFiScrollbar.WIDTH - 4;
     }
 
     private int rowAt(double mx, double my) {
@@ -216,17 +429,43 @@ public final class KeyboardOverviewScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (Keys.code(event) == Glfw.GLFW_KEY_ESCAPE) {
+            if (mode != Mode.VIEW) {
+                setMode(Mode.VIEW);
+                return true;
+            }
             return super.keyPressed(event);
         }
+        if (mode == Mode.CAPTURE) {
+            capture(Keys.code(event));
+            return true;
+        }
+        if (mode == Mode.PICK) {
+            // Only from the search field: Tab can reach the buttons, and Enter presses those.
+            if (getFocused() == filterField
+                    && (Keys.code(event) == Glfw.GLFW_KEY_ENTER || Keys.code(event) == Glfw.GLFW_KEY_KP_ENTER)) {
+                if (!pickable.isEmpty()) {
+                    move(pickable.get(0), pinned);
+                }
+                return true;
+            }
+            super.keyPressed(event);   // typing goes to the search field
+            return true;
+        }
         // Pressing a key shows what is on it – the keyboard path to every cap.
-        pinned = event.key();
-        scroll = 0;
+        // Repeats of a held key are skipped, or they would wipe the result of the capture it just ended.
+        if (Keys.code(event) != pinned) {
+            pin(Keys.code(event));
+        }
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mode == Mode.CAPTURE && scrollY != 0) {
+            capture(Keys.ofWheel(scrollY));
+            return true;
+        }
         if (scrollY != 0) {
             scroll = Math.max(0, Math.min(scroll - (int) Math.signum(scrollY) * 2, bar.maxScroll()));
             return true;
@@ -395,9 +634,16 @@ public final class KeyboardOverviewScreen extends Screen {
         }
 
         private void drawList(GuiGraphicsExtractor g, Font font, int code, int mouseX, int mouseY) {
-            List<Bind> binds = bindsFor(code);
+            List<Bind> binds = mode == Mode.PICK ? pickable
+                    : mode == Mode.CAPTURE ? List.of(editing) : bindsFor(code);
             String heading;
-            if (code == 0) {
+            if (mode == Mode.PICK) {
+                heading = "Put on " + keyName(pinned) + ":";
+            } else if (message != null) {
+                heading = message;
+            } else if (mode == Mode.CAPTURE) {
+                heading = "New key for " + editing.name() + ": press it or click it above  (Esc: cancel)";
+            } else if (code == 0) {
                 heading = binds.isEmpty()
                         ? "No conflicts. Hover, click or press a key to see its binds."
                         : "All conflicts – hover, click or press a key for its binds";
@@ -405,26 +651,34 @@ public final class KeyboardOverviewScreen extends Screen {
                 heading = keyName(code) + ": " + (binds.isEmpty() ? "free" : binds.size() + " bind"
                         + (binds.size() == 1 ? "" : "s")) + (pinned != 0 ? "  (click again to unpin)" : "");
             }
-            g.text(font, Component.literal(font.plainSubstrByWidth(heading, innerW)), innerX,
-                    listTop - rowH, SBSTheme.ACCENT_BRIGHT);
+            int headingRight = mode == Mode.PICK ? filterField.getX() - 6
+                    : mode == Mode.CAPTURE ? cancelButton.getX()
+                    : undoButton.visible ? undoButton.getX()
+                    : assignButton.visible ? assignButton.getX() : innerX + innerW;
+            g.text(font, Component.literal(font.plainSubstrByWidth(heading,
+                    Math.max(0, headingRight - GAP - innerX))), innerX, listTop - rowH, SBSTheme.ACCENT_BRIGHT);
+            if (mode == Mode.PICK && binds.isEmpty()) {
+                g.text(font, Component.literal(font.plainSubstrByWidth("Nothing matches.", innerW)),
+                        innerX + 4, listTop, SBSTheme.TEXT_MUTED);
+            }
 
             int visible = visibleRows();
             bar.set(innerX + innerW - SciFiScrollbar.WIDTH, listTop, visible * rowH, binds.size(), visible);
             scroll = Math.max(0, Math.min(scroll, bar.maxScroll()));
-            int textW = innerW - SciFiScrollbar.WIDTH - 4;
+            int textW = rowRight() - innerX;
             shownRows.clear();
             for (int i = 0; i < visible && scroll + i < binds.size(); i++) {
                 Bind bind = binds.get(scroll + i);
                 shownRows.add(bind);
                 int y = listTop + i * rowH;
                 boolean hover = mouseX >= innerX && mouseX < innerX + textW && mouseY >= y && mouseY < y + rowH;
-                if (hover && bind.open() != null) {
+                if (hover && (mode == Mode.PICK || bind.open() != null || bind.rebind() != null)) {
                     g.fill(innerX, y - 1, innerX + textW, y + rowH - 1, SBSTheme.CARD_BG_HOVER);
                 }
                 // Value-first: the bind's name yields to space last, the origin first.
-                String open = bind.open() != null ? "  Open ›" : "";
-                int openW = font.width(open);
-                String keyPart = code == 0 || code == OTHER
+                boolean chips = mode == Mode.VIEW;
+                int openW = chips ? chipsWidth(font, bind) : 0;
+                String keyPart = mode != Mode.VIEW || code == 0 || code == OTHER
                         ? bind.modifierPrefix() + keyName(bind.code()) + "  " : bind.modifierPrefix();
                 String main = keyPart + bind.name();
                 String origin = "  " + bind.source().label() + " · " + bind.group();
@@ -437,12 +691,37 @@ public final class KeyboardOverviewScreen extends Screen {
                 g.fill(innerX, y + 1, innerX + 2, y + font.lineHeight - 1, statusColor);
                 g.text(font, Component.literal(mainFit), innerX + 4, y, SBSTheme.TEXT);
                 g.text(font, Component.literal(originFit), innerX + 4 + font.width(mainFit), y, SBSTheme.TEXT_MUTED);
-                if (!open.isEmpty() && openW <= textW) {
-                    g.text(font, Component.literal(open), innerX + textW - openW, y,
-                            hover ? SBSTheme.ACCENT_BRIGHT : SBSTheme.ACCENT);
+                if (chips) {
+                    drawChips(g, font, bind, y, hover, mouseX);
                 }
             }
             bar.render(g, scroll, mouseX, mouseY);
+        }
+
+        private int chipsWidth(Font font, Bind bind) {
+            int w = bind.open() != null ? font.width(OPEN) + CHIP_GAP : 0;
+            return bind.rebind() == null ? w
+                    : w + font.width(CLEAR) + CHIP_GAP + font.width(CHANGE) + CHIP_GAP;
+        }
+
+        /** The row's actions, right to left in the order {@link #clickRow} tests them. */
+        private void drawChips(GuiGraphicsExtractor g, Font font, Bind bind, int y, boolean hover, int mouseX) {
+            int right = rowRight();
+            if (bind.open() != null) {
+                right = drawChip(g, font, OPEN, right, y, hover, mouseX);
+            }
+            if (bind.rebind() != null) {
+                right = drawChip(g, font, CLEAR, right, y, hover, mouseX);
+                drawChip(g, font, CHANGE, right, y, hover, mouseX);
+            }
+        }
+
+        private int drawChip(GuiGraphicsExtractor g, Font font, String text, int right, int y,
+                             boolean rowHover, int mouseX) {
+            int x = right - font.width(text);
+            boolean over = rowHover && mouseX >= x - CHIP_GAP / 2 && mouseX < right + CHIP_GAP / 2;
+            g.text(font, Component.literal(text), x, y, over ? SBSTheme.ACCENT_BRIGHT : SBSTheme.ACCENT);
+            return x - CHIP_GAP;
         }
     }
 }

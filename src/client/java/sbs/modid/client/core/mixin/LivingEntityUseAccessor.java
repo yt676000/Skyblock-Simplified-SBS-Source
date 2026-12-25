@@ -17,8 +17,8 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 /**
  * Write access to the "using an item" state of a living entity, for the Loadouts preview model's
  * mirror (bow draw, eating, blocking). The state is protected in vanilla and normally only set by the
- * entity's own tick, which the preview deliberately never runs. Names javap-verified against 26.2:
- * {@code useItem}, {@code useItemRemaining}, {@code setLivingEntityFlag(int, boolean)}.
+ * entity's own tick, which the preview deliberately never runs. Names javap-verified against 26.3:
+ * {@code useItem}, {@code useItemRemaining}, {@code swingState}, {@code setLivingEntityFlag(int, boolean)}.
  */
 @Mixin(LivingEntity.class)
 public interface LivingEntityUseAccessor {
@@ -28,6 +28,9 @@ public interface LivingEntityUseAccessor {
 
     @Accessor("useItemRemaining")
     void sbs$setUseItemRemaining(int ticks);
+
+    @Accessor("swingState")
+    LivingEntity.SwingState sbs$getSwingState();
 
     /** Flag 1 = using an item, 2 = with the off hand (vanilla's own bit values). */
     @Invoker("setLivingEntityFlag")

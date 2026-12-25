@@ -43,7 +43,7 @@ import java.util.Set;
  * <h2>Where the veto happens, and why nothing can desync</h2>
  * Two choke points cover every way a protected item can leave:
  * {@code MultiPlayerGameMode.handleContainerInput} for anything done to a container, and
- * {@code LocalPlayer.drop} for the in-world drop key. Both are vetoed at HEAD, and the ordering
+ * {@code MultiPlayerGameMode.dropItem} for the in-world drop key. Both are vetoed at HEAD, and the ordering
  * inside those methods is what makes the veto safe rather than merely early:
  * {@code handleContainerInput} calls {@code containerMenu.clicked(...)} <b>first</b> and then builds
  * {@code ServerboundContainerClickPacket} out of the slots that changed; {@code drop} calls
@@ -590,7 +590,7 @@ public final class ItemProtection {
     // ------------------------------------------------------------------ the drop key
 
     /**
-     * Whether the in-world drop key must be refused. Asked at the HEAD of {@code LocalPlayer.drop},
+     * Whether the in-world drop key must be refused. Asked at the HEAD of {@code MultiPlayerGameMode.dropItem},
      * so nothing is removed locally and no packet is sent.
      *
      * <p>The dungeon exemption is <b>not</b> here: it belongs to the mixin, because in the Catacombs

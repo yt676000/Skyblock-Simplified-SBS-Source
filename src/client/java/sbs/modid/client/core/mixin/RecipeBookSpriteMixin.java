@@ -8,7 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,7 +29,7 @@ import sbs.modid.client.ui.theme.RecipeBookSkin;
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class RecipeBookSpriteMixin {
 
-    @Inject(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;"
+    @Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;"
             + "Lnet/minecraft/resources/Identifier;IIII)V", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$recipeBookSprite(RenderPipeline pipeline, Identifier sprite, int x, int y,
                                                      int width, int height, CallbackInfo ci) {
@@ -38,7 +38,7 @@ public abstract class RecipeBookSpriteMixin {
         }
     }
 
-    @Inject(method = "blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;"
+    @Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;"
             + "Lnet/minecraft/resources/Identifier;IIFFIIII)V", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$recipeBookTexture(RenderPipeline pipeline, Identifier texture, int x, int y,
                                                       float u, float v, int width, int height,

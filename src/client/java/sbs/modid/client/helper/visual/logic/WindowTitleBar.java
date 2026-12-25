@@ -10,7 +10,8 @@ package sbs.modid.client.helper.visual.logic;
 
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFWNativeWin32;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -37,8 +38,8 @@ import java.util.Locale;
  * colour per window. Those three attributes are exactly this feature.
  *
  * <h2>Reaching the API from Java</h2>
- * The window Minecraft owns is a {@code GLFWwindow*}; the compositor wants the {@code HWND} behind
- * it, which is what {@link GLFWNativeWin32#glfwGetWin32Window} returns. The call itself goes
+ * The window Minecraft owns is a {@code SDL_Window*}; the compositor wants the {@code HWND} behind
+ * it, which is what SDL's window properties hold. The call itself goes
  * through LWJGL's own foreign-call plumbing ({@link WindowsLibrary} to load the DLL, {@link JNI} to
  * invoke): every one of those pieces already ships with the game, so this stays a plain mod with no
  * extra dependency, no bundled native and none of the start-up flags a direct FFM binding would
@@ -235,7 +236,7 @@ public final class WindowTitleBar {
         return ((argb & 0xFF) << 16) | (argb & 0xFF00) | ((argb >> 16) & 0xFF);
     }
 
-    /** The {@code HWND} behind Minecraft's GLFW window; {@code 0} before the window exists. */
+    /** The {@code HWND} behind Minecraft's SDL window; {@code 0} before the window exists. */
     private static long hwnd() {
         try {
             Minecraft minecraft = Minecraft.getInstance();
@@ -243,7 +244,10 @@ public final class WindowTitleBar {
             if (window == null || window.handle() == 0L) {
                 return 0L;
             }
-            return GLFWNativeWin32.glfwGetWin32Window(window.handle());
+            // SDL hands the native window out as a property.
+            return SDLProperties.SDL_GetPointerProperty(
+                    SDLVideo.SDL_GetWindowProperties(window.handle()),
+                    SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
         } catch (Throwable t) {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS] could not reach the native window handle", t);
             return 0L;

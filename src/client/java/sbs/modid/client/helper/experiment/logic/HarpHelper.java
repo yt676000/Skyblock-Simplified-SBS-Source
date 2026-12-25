@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.experiment.logic;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -219,7 +220,7 @@ public final class HarpHelper {
         int index = slot == null ? -1 : screen.getMenu().slots.indexOf(slot);
         lastClickAt = System.currentTimeMillis();
         SkyblockSimplifiedSBS.LOGGER.info("[SBS][Harp] click t={} slot={} button={} grid={}", lastClickAt,
-                index, event.button(), lastCompact);
+                index, Keys.button(event), lastCompact);
     }
 
     /** Chat within 2 s of a logged click: whatever Hypixel says about a hit or a miss. */

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.inventorybuttons.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -69,7 +70,7 @@ public final class InventoryButtonsOverlay {
      * @return {@code true} when a button consumed it, so the click never reaches the slot behind it
      */
     public static boolean handleClick(AbstractContainerScreen<?> screen, MouseButtonEvent event) {
-        if (!InventoryButtons.enabled() || InventoryButtons.all().isEmpty() || event.button() != 0) {
+        if (!InventoryButtons.enabled() || InventoryButtons.all().isEmpty() || Keys.button(event) != 0) {
             return false;
         }
         AbstractContainerScreenAccessor bounds = (AbstractContainerScreenAccessor) screen;

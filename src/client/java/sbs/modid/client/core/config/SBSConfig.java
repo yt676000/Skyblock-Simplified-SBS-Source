@@ -5670,6 +5670,23 @@ public static final class CaseOpeningSettings {
         public boolean chatAlerts = false;
 
         /**
+         * Animated chroma frame around the best incoming flip, on its popup card and in the Flip
+         * Finder window (see {@code BestAhFlip}).
+         */
+        @Shareable(Kind.BOOL)
+        public boolean highlightBest = true;
+
+        /** The best flip is picked only among those the purse covers; off = highest profit overall. */
+        @Shareable(Kind.BOOL)
+        public boolean bestOnlyAffordable = true;
+
+        /** Opens the auction of the best incoming flip (0 = unbound). */
+        public int openBestKey = 0;
+
+        /** Opens the full-window AH Flip Screen (0 = unbound). */
+        public int flipScreenKey = 0;
+
+        /**
          * Lower bound of the alert price range in coins (total auction price), filtered in the
          * mod only; {@code 0} = show all flips. The server has no floor of its own.
          */
@@ -9805,7 +9822,7 @@ public static final class CaseOpeningSettings {
 
     /**
      * Keybinds for the hidden dev tools. Defaults are numpad keys (unlikely to clash with normal play)
-     * and they are inert unless {@code DevMode.ACTIVE}. GLFW key codes, matching {@code KeyEvent.key()}.
+     * and they are inert unless {@code DevMode.ACTIVE}. GLFW key codes, as {@code Keys.code(event)} returns them.
      */
     public static final class DevSettings {
         /** Layout Recorder: store every unique Hypixel screen layout in Development_Stuff/layouts. */
@@ -9819,6 +9836,9 @@ public static final class CaseOpeningSettings {
 
         /** Layout Recorder: total size of the layouts folder, in MB, past which nothing new is written. */
         public int layoutMaxMb = 50;
+
+        /** Draw the yellow border of the detected dungeon room, to check the room detection by eye. */
+        public boolean showRoomOutline = false;
 
         /** Server Scanner: record chat lines in a session started without channel words. */
         public boolean scannerChat = false;
@@ -10729,6 +10749,18 @@ public static final class CaseOpeningSettings {
 
         /** Acceleration / deceleration glide, 0 (instant) to 95 (longest). */
         public int movementSmoothing = 70;
+
+        /** Flight speed in percent (5-400); the wheel's steps multiply it. */
+        public int flySpeed = 100;
+
+        /** Flight speed while the sprint key is held, in percent of the normal speed (100-500). */
+        public int sprintSpeed = 250;
+
+        /** How far the mouse turns the camera, in percent of the normal sensitivity (10-200). */
+        public int lookSpeed = 100;
+
+        /** Saved camera placements by name, see {@code /sbs freecam save}. */
+        public Map<String, sbs.modid.client.helper.build.model.CameraShot> shots = new LinkedHashMap<>();
 
         /** Mouse look through vanilla's cinematic camera smoothing. */
         @Shareable(Kind.BOOL)

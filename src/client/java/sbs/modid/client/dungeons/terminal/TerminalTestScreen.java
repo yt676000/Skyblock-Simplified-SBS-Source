@@ -8,6 +8,7 @@
 
 package sbs.modid.client.dungeons.terminal;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -106,7 +107,7 @@ public final class TerminalTestScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == KEY_ESCAPE) {
+        if (Keys.code(event) == KEY_ESCAPE) {
             onClose();
             return true;
         }

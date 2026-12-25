@@ -11,7 +11,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * The animated chroma frame drawn around a slot that wants the player's attention - a claimable
- * Bazaar order, the SkyBlock button in the lobby's Game Menu.
+ * Bazaar order, the SkyBlock button in the lobby's Game Menu - or a whole card (the best AH flip).
  *
  * <p>One implementation so every framed slot looks and moves the same. It used to live privately in
  * the Bazaar code with its own rainbow and its own rate; it now goes through {@link Chroma}, so it
@@ -52,6 +52,36 @@ public final class ChromaBorder {
                 putPixel(g, left + w - 1, top + py, w - 1, py, span, phase);     // right edge
             }
         }
+    }
+
+    /** Length in pixels of one colour step along a {@link #drawInside} frame. */
+    private static final int STEP = 4;
+
+    /**
+     * The same frame around a whole card, drawn just inside its edge so a scissor or a neighbouring
+     * card never cuts it. Coloured in {@value #STEP}px steps: a card is large enough that single
+     * pixels would cost several times the draws for no visible difference.
+     */
+    public static void drawInside(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        if (w <= THICKNESS * 2 || h <= THICKNESS * 2) {
+            return;
+        }
+        double phase = Chroma.phase(Chroma.speed());
+        double span = w + h;
+        for (int px = 0; px < w; px += STEP) {
+            int right = x + Math.min(w, px + STEP);
+            g.fill(x + px, y, right, y + THICKNESS, argb(px / span - phase));
+            g.fill(x + px, y + h - THICKNESS, right, y + h, argb((px + h) / span - phase));
+        }
+        for (int py = THICKNESS; py < h - THICKNESS; py += STEP) {
+            int bottom = y + Math.min(h - THICKNESS, py + STEP);
+            g.fill(x, y + py, x + THICKNESS, bottom, argb(py / span - phase));
+            g.fill(x + w - THICKNESS, y + py, x + w, bottom, argb((w + py) / span - phase));
+        }
+    }
+
+    private static int argb(double turns) {
+        return 0xFF000000 | Chroma.vividRgb(Chroma.rampRgb(turns));
     }
 
     private static void putPixel(GuiGraphicsExtractor g, int screenX, int screenY,

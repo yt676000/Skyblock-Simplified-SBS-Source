@@ -587,8 +587,8 @@ public final class FarTerrainManager {
         FarTerrainStore store = active;
         if (store != null) {
             byte[] raw = encode(level, packet);
-            int x = packet.getX();
-            int z = packet.getZ();
+            int x = packet.x();
+            int z = packet.z();
             noteCapture(x, z);
             submitIo(() -> store.put(x, z, raw));
             return;
@@ -596,7 +596,7 @@ public final class FarTerrainManager {
         if (!unsupportedIsland) {
             // Island not resolved / file still reading (the login burst arrives seconds before the
             // tab list does): hold the bytes, tick() flushes them into the store or drops them.
-            earlyBuffer.put(FarTerrainStore.key(packet.getX(), packet.getZ()),
+            earlyBuffer.put(FarTerrainStore.key(packet.x(), packet.z()),
                     encode(level, packet));
         }
     }

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
@@ -35,7 +36,7 @@ public abstract class SlotLockInputMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$toggleSlotLock(MouseButtonEvent event, boolean doubled,
                                                    CallbackInfoReturnable<Boolean> cir) {
-        if (!SlotLock.enabled() || event.button() != 0 || !SlotLock.lockKeyDown()) {
+        if (!SlotLock.enabled() || Keys.button(event) != 0 || !SlotLock.lockKeyDown()) {
             return;
         }
         if (SlotLock.locksItems()) {

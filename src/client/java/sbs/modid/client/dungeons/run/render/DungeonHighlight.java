@@ -278,10 +278,14 @@ public final class DungeonHighlight {
                 marker(g, font, viewProjection, camPos, center(block.world()),
                         block.matched() ? COLOR_MATCH : COLOR_MISS, null, false);
             }
-            for (BlockPos[] box : debugComplexBoxes) {
-                drawComplexBox(g, viewProjection, camPos, box[0], box[1]);
+            // Own switch, off by default. The tracker keeps the border up to date either way, so
+            // switching it on inside a room shows that room at once.
+            if (ConfigManager.getInstance().get().dev.showRoomOutline) {
+                for (BlockPos[] box : debugComplexBoxes) {
+                    drawComplexBox(g, viewProjection, camPos, box[0], box[1]);
+                }
+                drawOutline(g, viewProjection, camPos);
             }
-            drawOutline(g, viewProjection, camPos);
         }
     }
 

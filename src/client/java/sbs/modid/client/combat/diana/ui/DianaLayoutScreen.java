@@ -8,6 +8,7 @@
 
 package sbs.modid.client.combat.diana.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -254,8 +255,8 @@ public final class DianaLayoutScreen extends Screen implements KeyedScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (palette.mouseClicked(event.x(), event.y(), event.button())
-                || card.mouseClicked(event.x(), event.y(), event.button())) {
+        if (palette.mouseClicked(event.x(), event.y(), Keys.button(event))
+                || card.mouseClicked(event.x(), event.y(), Keys.button(event))) {
             return true;
         }
         return super.mouseClicked(event, doubled);
@@ -287,14 +288,14 @@ public final class DianaLayoutScreen extends Screen implements KeyedScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == KEY_TAB) {
+        if (Keys.code(event) == KEY_TAB) {
             boolean toCard = palette.isFocused();
             card.setFocused(toCard);
             palette.setFocused(!toCard);
             return true;
         }
-        if (palette.keyPressed(event.key(), event.modifiers())
-                || card.keyPressed(event.key(), event.modifiers())) {
+        if (palette.keyPressed(Keys.code(event), Keys.modifiers(event))
+                || card.keyPressed(Keys.code(event), Keys.modifiers(event))) {
             return true;
         }
         return super.keyPressed(event);

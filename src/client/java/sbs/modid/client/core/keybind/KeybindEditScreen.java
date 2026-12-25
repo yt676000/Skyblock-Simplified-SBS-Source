@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import sbs.modid.client.core.keybind.Glfw;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.component.KeyCaptureWidget;
 import sbs.modid.client.ui.component.SciFiButton;
@@ -369,7 +369,7 @@ public final class KeybindEditScreen extends Screen {
     /** Escape closes an open list instead of the whole editor – the list is the innermost thing open. */
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (Keys.code(event) == Glfw.GLFW_KEY_ESCAPE) {
             for (SciFiDropdown dropdown : dropdowns) {
                 if (dropdown.isOpen()) {
                     dropdown.close();

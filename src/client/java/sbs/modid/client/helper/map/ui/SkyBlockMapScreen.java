@@ -8,6 +8,8 @@
 
 package sbs.modid.client.helper.map.ui;
 
+import sbs.modid.client.core.keybind.TypingScreen;
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -50,7 +52,7 @@ import java.util.Locale;
  * want; the sidebar switches to any other. Clicking a place hands it to {@link MapNavigation} and
  * closes the screen - the warp lands on a loading screen and this window would only be in the way.
  */
-public final class SkyBlockMapScreen extends Screen implements sbs.modid.client.ui.theme.KeyedScreen {
+public final class SkyBlockMapScreen extends Screen implements TypingScreen, sbs.modid.client.ui.theme.KeyedScreen {
 
     /** Stable id for per-screen settings (opacity). Never change it once shipped. */
     @Override
@@ -212,7 +214,7 @@ public final class SkyBlockMapScreen extends Screen implements sbs.modid.client.
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
+        int key = Keys.code(event);
         if (searchFocused) {
             if (key == KEY_ESCAPE) {
                 if (search.isEmpty()) {
@@ -234,6 +236,11 @@ public final class SkyBlockMapScreen extends Screen implements sbs.modid.client.
             }
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean typing() {
+        return searchFocused;
     }
 
     @Override

@@ -971,10 +971,10 @@ final class ScanCapture {
     /** {@code ClientPacketListener.handleParticleEvent}: counted, written once a second per type. */
     void onParticles(ClientboundLevelParticlesPacket packet) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || player.distanceToSqr(packet.getX(), packet.getY(), packet.getZ()) > r2) {
+        if (player == null || player.distanceToSqr(packet.x(), packet.y(), packet.z()) > r2) {
             return;
         }
-        ParticleType<?> type = packet.getParticle().getType();
+        ParticleType<?> type = packet.particle().getType();
         String key = particleTypes.get(type);
         if (key == null) {
             key = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(type));
@@ -986,10 +986,10 @@ final class ScanCapture {
             particles.put(key, agg);
         }
         agg.packets++;
-        agg.count += Math.max(1, packet.getCount());
-        agg.x += packet.getX();
-        agg.y += packet.getY();
-        agg.z += packet.getZ();
+        agg.count += Math.max(1, packet.count());
+        agg.x += packet.x();
+        agg.y += packet.y();
+        agg.z += packet.z();
     }
 
     private void flushParticles(long nowMs) {

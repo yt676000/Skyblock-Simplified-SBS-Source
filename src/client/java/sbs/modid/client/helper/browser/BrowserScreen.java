@@ -8,6 +8,8 @@
 
 package sbs.modid.client.helper.browser;
 
+import sbs.modid.client.core.keybind.TypingScreen;
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -34,7 +36,7 @@ import java.util.List;
  * instance running and draws it as a HUD overlay at the saved rectangle, so a video keeps playing while
  * you go back to farming. The toolbar's "x" closes the browser for real.
  */
-public final class BrowserScreen extends Screen {
+public final class BrowserScreen extends Screen implements TypingScreen {
 
     private static final int TOOLBAR_H = BrowserLayout.TOOLBAR_H;
     private static final int BTN = 16;
@@ -118,7 +120,7 @@ public final class BrowserScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         double mx = event.x();
         double my = event.y();
-        if (event.button() == 0) {
+        if (Keys.button(event) == 0) {
             // Toolbar buttons first.
             for (int i = 0; i < buttonRects.size(); i++) {
                 int[] r = buttonRects.get(i);
@@ -172,7 +174,7 @@ public final class BrowserScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
+        int key = Keys.code(event);
         if (urlFocused) {
             if (key == KEY_ENTER || key == KEY_NUMPAD_ENTER) {
                 navigate();
@@ -195,6 +197,11 @@ public final class BrowserScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean typing() {
+        return true;
     }
 
     @Override

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.social.playerviewer.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -768,7 +769,7 @@ public final class PlayerViewerScreen extends Screen {
         }
         // Enter in the gametag box loads that player, so the search needs no mouse at all.
         if (nameSearch != null && nameSearch.isFocused()
-                && (event.key() == 257 || event.key() == 335)) {  // Enter / keypad Enter
+                && (Keys.code(event) == 257 || Keys.code(event) == 335)) {  // Enter / keypad Enter
             loadSearchedPlayer();
             return true;
         }

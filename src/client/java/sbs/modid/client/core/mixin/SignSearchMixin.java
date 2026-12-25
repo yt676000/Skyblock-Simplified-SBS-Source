@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
@@ -66,6 +67,12 @@ public abstract class SignSearchMixin {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void skyblockSimplified$markSearchSign(CallbackInfo ci) {
+        // A price or duration sign the AH Flip Screen asked for is not a search either.
+        if (sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance()
+                .coversSign((AbstractSignEditScreen) (Object) this)) {
+            skyblockSimplified$searchSign = false;
+            return;
+        }
         // A re-order armed from the Order History panel is waiting for the Bazaar's custom-amount
         // sign, and that sign opens under the same Bazaar context as a search sign - so it gets first
         // refusal here, and a sign it claims is never also treated as a search input.
@@ -159,7 +166,7 @@ public abstract class SignSearchMixin {
         if (size == 0) {
             return;
         }
-        int key = event.key();
+        int key = Keys.code(event);
         // The panel lists most-recent-first (index 0 on top), so UP must walk toward index 0 and
         // DOWN toward the older entries below - matching the highlight's on-screen direction.
         if (key == SBS_KEY_UP) {

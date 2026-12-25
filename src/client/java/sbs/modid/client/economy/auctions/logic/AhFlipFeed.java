@@ -39,10 +39,11 @@ public final class AhFlipFeed {
     /**
      * One validated, display-ready flip. {@code auctionId} is guaranteed to be exactly 32 hex
      * chars (checked in {@link AhFlipClient}), {@code displayName} is whitelist-sanitized.
+     * {@code incoming} is true for a find the live stream announced, false for a flip-list entry.
      */
     public record Flip(String auctionId, String displayName, long price, long target, long profit,
                        double discountPct, long weekSales, long endAtMs, double rating,
-                       long receivedMs, String meta) {
+                       long receivedMs, String meta, boolean incoming) {
 
         public boolean expired(long nowMs) {
             return nowMs - receivedMs > TTL_MS || (endAtMs > 0 && nowMs > endAtMs);

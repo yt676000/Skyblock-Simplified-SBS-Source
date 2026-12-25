@@ -8,6 +8,7 @@
 
 package sbs.modid.client.combat.bestiary;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -150,7 +151,7 @@ public final class BestiaryStarDecorator implements SlotDecorator {
         AbstractContainerScreenAccessor access = (AbstractContainerScreenAccessor) screen;
         double x = event.x() - access.skyblockSimplified$leftPos();
         double y = event.y() - access.skyblockSimplified$topPos();
-        boolean shiftRight = event.button() == 1 && (event.modifiers() & MOD_SHIFT) != 0;
+        boolean shiftRight = Keys.button(event) == 1 && (Keys.modifiers(event) & MOD_SHIFT) != 0;
         for (Map.Entry<Integer, String> e : stars.entrySet()) {
             if (e.getKey() >= screen.getMenu().slots.size()) {
                 continue;
@@ -158,7 +159,7 @@ public final class BestiaryStarDecorator implements SlotDecorator {
             Slot slot = screen.getMenu().getSlot(e.getKey());
             boolean onItem = x >= slot.x - 1 && x < slot.x + 17 && y >= slot.y - 1 && y < slot.y + 17;
             if (onStar(slot, x, y) || (shiftRight && onItem)) {
-                if (event.button() == 0 || shiftRight) {
+                if (Keys.button(event) == 0 || shiftRight) {
                     BestiaryTracker.getInstance().togglePin(e.getValue());
                 }
                 return true;

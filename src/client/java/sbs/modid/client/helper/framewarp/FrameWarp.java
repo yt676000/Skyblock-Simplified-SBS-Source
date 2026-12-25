@@ -8,32 +8,33 @@
 
 package sbs.modid.client.helper.framewarp;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
-import com.mojang.blaze3d.pipeline.BindGroupLayout;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.CommandEncoder;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.pipeline.UniformType;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLEvents;
+import org.lwjgl.sdl.SDL_Event;
+import org.lwjgl.sdl.SDL_MouseMotionEvent;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.ConfigManager;
 
@@ -71,7 +72,7 @@ public final class FrameWarp {
             .withVertexShader("core/screenquad")
             .withFragmentShader(SHADER)
             .withBindGroupLayout(BindGroupLayout.builder()
-                    .withSampler("InSampler")
+                    .withUniform("InSampler", UniformType.COMBINED_IMAGE_SAMPLER)
                     .withUniform("FrameWarpInfo", UniformType.UNIFORM_BUFFER)
                     .build())
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
@@ -116,12 +117,11 @@ public final class FrameWarp {
                 || mc.player.isScoping()) {
             return;
         }
-        MouseHandler mouse = mc.mouseHandler;
-        if (!mouse.isMouseGrabbed()) {
+        if (!mc.mouseHandler.isMouseGrabbed()) {
             return;
         }
         try {
-            warp(mc, mouse, main, camera);
+            warp(mc, main, camera);
         } catch (RuntimeException e) {
             // A prototype must never take the game down: switch off for this session and say why.
             failed = true;
@@ -129,17 +129,20 @@ public final class FrameWarp {
         }
     }
 
-    private static void warp(Minecraft mc, MouseHandler mouse, RenderTarget main, CameraRenderState camera) {
-        // Pull in input that arrived while this frame was being built. Vanilla's cursor callback
-        // only queues onMove onto the main thread, so this does not move the player now; it lets
-        // glfwGetCursorPos report the newest position. MouseHandler.xpos() is the last position
-        // vanilla has applied, so the difference is exactly what the next frame will turn by.
-        RenderSystem.pollEvents();
-        double[] cx = CURSOR_X;
-        double[] cy = CURSOR_Y;
-        GLFW.glfwGetCursorPos(mc.getWindow().handle(), cx, cy);
-        double dxPixels = cx[0] - mouse.xpos();
-        double dyPixels = cy[0] - mouse.ypos();
+    private static void warp(Minecraft mc, RenderTarget main, CameraRenderState camera) {
+        // Look at input that arrived while this frame was being built without taking it: the motion
+        // events stay queued, vanilla applies them on the next frame, and their sum is exactly what
+        // that frame will turn by. Reading them out here would move the player.
+        SDLEvents.SDL_PumpEvents();
+        int queued = SDLEvents.SDL_PeepEvents(MOTION, SDLEvents.SDL_PEEKEVENT,
+                SDLEvents.SDL_EVENT_MOUSE_MOTION, SDLEvents.SDL_EVENT_MOUSE_MOTION);
+        double dxPixels = 0;
+        double dyPixels = 0;
+        for (int i = 0; i < queued; i++) {
+            long event = MOTION.address(i);
+            dxPixels += SDL_MouseMotionEvent.nxrel(event);
+            dyPixels += SDL_MouseMotionEvent.nyrel(event);
+        }
 
         // Same scaling as MouseHandler.turnPlayer + Entity.turn (0.15 degrees per unit).
         double ss = mc.options.sensitivity().get() * 0.6 + 0.2;
@@ -188,18 +191,18 @@ public final class FrameWarp {
 
         try (RenderPass pass = encoder.createRenderPass(() -> "SBS Frame Warp", main.getColorTextureView(),
                 Optional.empty(), null, OptionalDouble.empty())) {
-            pass.setPipeline(PIPELINE);
+            pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("FrameWarpInfo", ubo.currentBuffer());
-            pass.bindTexture("InSampler", copy.getColorTextureView(),
+            pass.setUniform("InSampler", copy.getColorTextureView(),
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             pass.draw(3, 1, 0, 0);
         }
         ubo.rotate();
     }
 
-    private static final double[] CURSOR_X = new double[1];
-    private static final double[] CURSOR_Y = new double[1];
+    /** Room for one frame of motion events, even from an 8 kHz mouse at 40 FPS. Never freed. */
+    private static final SDL_Event.Buffer MOTION = SDL_Event.calloc(256);
 
     private static void ensureResources(RenderTarget main) {
         if (ubo == null) {
@@ -208,7 +211,7 @@ public final class FrameWarp {
         }
         GpuFormat format = main.getColorTexture().getFormat();
         if (copy == null) {
-            copy = new TextureTarget("SBS Frame Warp Copy", main.width, main.height, false, format);
+            copy = new TextureTarget("SBS Frame Warp Copy", main.width, main.height, format, null);
         } else if (copy.width != main.width || copy.height != main.height) {
             copy.resize(main.width, main.height);
         }

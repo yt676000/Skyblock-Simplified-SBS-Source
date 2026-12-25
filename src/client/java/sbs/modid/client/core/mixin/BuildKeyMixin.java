@@ -8,6 +8,8 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,14 +31,14 @@ import sbs.modid.client.helper.build.logic.BuildKeys;
 public class BuildKeyMixin {
 
     private static final int GLFW_PRESS = 1;
-    private static final int GLFW_REPEAT = 2;
+    private static final int GLFW_REPEAT = InputConstants.REPEAT;
 
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$buildKeys(long window, int action, KeyEvent event, CallbackInfo ci) {
         if ((action != GLFW_PRESS && action != GLFW_REPEAT) || ScreenAccess.current() != null) {
             return;
         }
-        if (BuildKeys.onKey(event.key(), event.modifiers(), action == GLFW_REPEAT)) {
+        if (BuildKeys.onKey(Keys.code(event), Keys.modifiers(event), action == GLFW_REPEAT)) {
             ci.cancel();
         }
     }

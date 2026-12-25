@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.skyblockmenu.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -371,7 +372,7 @@ public final class MenuButtonsScreen extends Screen {
             return true;
         }
         int slot = slotAt(event.x(), event.y());
-        if (slot < 0 || event.button() != 0 || !MenuButtons.isFreeSlot(slot)) {
+        if (slot < 0 || Keys.button(event) != 0 || !MenuButtons.isFreeSlot(slot)) {
             return slot >= 0;
         }
         MenuButton there = MenuButtons.at(buttons(), slot, null);

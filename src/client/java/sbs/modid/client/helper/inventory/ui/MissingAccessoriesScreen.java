@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.inventory.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -389,7 +390,7 @@ public final class MissingAccessoriesScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (cfg().openKey != 0 && event.key() == cfg().openKey && !search.isFocused()) {
+        if (cfg().openKey != 0 && Keys.code(event) == cfg().openKey && !search.isFocused()) {
             onClose();
             return true;
         }

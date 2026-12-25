@@ -35,10 +35,10 @@
 		{ "config": "sbs.client.theme.mixins.json", "environment": "client" }
 	],
 	"depends": {
-		"fabricloader": ">=0.19.3",
-		"minecraft": "26.2",
+		"fabricloader": ">=0.19.5",
+		"minecraft": "26.3",
 		"java": ">=25",
 		"fabric-api": "*",
-		"mcef-modern": ">=0.3.3"
+		"mcef-modern": ">=0.3.4"
 	}
 }

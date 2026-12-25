@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.bazaar.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -242,7 +243,7 @@ public final class BestFlipsOverlay {
         if (!open || !budgetFocused) {
             return false;
         }
-        int key = event.key();
+        int key = Keys.code(event);
         if (key == KEY_ENTER || key == KEY_NUMPAD_ENTER || key == KEY_ESCAPE) {
             applyBudget();
         } else if (key == KEY_BACKSPACE && !budgetText.isEmpty()) {
@@ -252,6 +253,11 @@ public final class BestFlipsOverlay {
     }
 
     /** Feeds typed characters into the budget box while it is focused. */
+    /** Read by {@code TextInput}: whether typed characters would land here. */
+    public boolean typing() {
+        return open && budgetFocused;
+    }
+
     public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
         if (!open || !budgetFocused) {
             return false;
@@ -769,7 +775,7 @@ public final class BestFlipsOverlay {
         double my = event.y();
         if (minimized) {
             // Click the collapsed bar to restore; other clicks pass through.
-            if (event.button() == 0 && mx >= minBarX && mx < minBarX + minBarW
+            if (Keys.button(event) == 0 && mx >= minBarX && mx < minBarX + minBarW
                     && my >= minBarY && my < minBarY + minBarH) {
                 minimized = false;
                 rememberWindow();
@@ -781,18 +787,18 @@ public final class BestFlipsOverlay {
         if (!inPanel(mx, my)) {
             return false;
         }
-        if (inMinimizeBox(mx, my) && event.button() == 0) {
+        if (inMinimizeBox(mx, my) && Keys.button(event) == 0) {
             minimize();
             return true;
         }
-        if (event.button() == 0 && resizer.begin(mx, my, posX, posY, panelW, panelH)) {
+        if (Keys.button(event) == 0 && resizer.begin(mx, my, posX, posY, panelW, panelH)) {
             return true;
         }
         // The source switch, before the budget box: they share a row and a click that reached both
         // would retype the budget as well as change the ranking.
         var font = Minecraft.getInstance().font;
         int switchX = switchX(font);
-        if (event.button() == 0 && switchX > 0) {
+        if (Keys.button(event) == 0 && switchX > 0) {
             Boolean picked = SourceSwitch.hit(font, switchX, posY + HEADER_H + 3, mx, my);
             if (picked != null) {
                 if (budgetFocused) {
@@ -804,7 +810,7 @@ public final class BestFlipsOverlay {
             }
         }
         // Budget box: click focuses it; any other click inside the panel applies + unfocuses.
-        if (event.button() == 0 && inBudgetBox(mx, my)) {
+        if (Keys.button(event) == 0 && inBudgetBox(mx, my)) {
             budgetFocused = true;
             return true;
         }
@@ -813,12 +819,12 @@ public final class BestFlipsOverlay {
         }
         // The scrollbar before the rows: it is drawn in a strip of its own, but a click that reached
         // both would open a Bazaar page as well as move the list.
-        if (event.button() == 0 && bar.handleClick(mx, my, scrollRow, value -> scrollRow = value)) {
+        if (Keys.button(event) == 0 && bar.handleClick(mx, my, scrollRow, value -> scrollRow = value)) {
             return true;
         }
         // A left click on a flip row opens that item's Bazaar via /bz; an in-window action row (the
         // filtered toggle) runs its own handler instead and takes precedence over the /bz jump.
-        if (event.button() == 0 && my >= rowsTop && my < posY + panelH - PAD) {
+        if (Keys.button(event) == 0 && my >= rowsTop && my < posY + panelH - PAD) {
             int row = scrollRow + (int) ((my - rowsTop) / ROW_H);
             if (row >= 0 && row < renderedLines.size()) {
                 Line line = renderedLines.get(row);
@@ -833,7 +839,7 @@ public final class BestFlipsOverlay {
                 }
             }
         }
-        if (my < posY + HEADER_H && event.button() == 0) {
+        if (my < posY + HEADER_H && Keys.button(event) == 0) {
             dragging = true;
             grabDX = mx - posX;
             grabDY = my - posY;
@@ -937,8 +943,8 @@ public final class BestFlipsOverlay {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
     }
 
     private static int clamp(int value, int min, int max) {

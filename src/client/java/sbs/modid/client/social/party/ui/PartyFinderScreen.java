@@ -8,6 +8,7 @@
 
 package sbs.modid.client.social.party.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.core.net.Identity;
 
 import com.google.gson.JsonArray;
@@ -279,7 +280,7 @@ public final class PartyFinderScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (chatBox != null && chatBox.isFocused()
-                && (event.key() == 257 || event.key() == 335)) {  // Enter / keypad Enter
+                && (Keys.code(event) == 257 || Keys.code(event) == 335)) {  // Enter / keypad Enter
             sendChat();
             return true;
         }

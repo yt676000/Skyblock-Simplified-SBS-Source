@@ -14,6 +14,7 @@ import sbs.modid.client.core.net.validation.MessageTypes;
 
 import com.google.gson.Gson;
 import sbs.modid.SkyblockSimplifiedSBS;
+import sbs.modid.client.economy.auctions.logic.FlipUpdateClock;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -39,7 +40,8 @@ public final class LbinApiClient {
 // METHOD: GET
 // PURPOSE: Crawl the live auction pages to find the lowest bin per item - the licence-free
 //   fallback for auction prices when our own backend is not available. The same pages feed
-//   the AH Wishlist, which reads an auction's item data only when its name is on the list.
+//   the AH Wishlist, which reads an auction's item data only when its name is on the list, and
+//   the end times of the player's own listings, found by comparing seller ids on this PC.
 // DATA SENT: Only the page number in the query string. No body.
 // DATA RECEIVED: Read-only public JSON - one page of live auctions. Parsed with Gson into a
 //   fixed Response record. item_bytes (base64 gzip NBT of the listed item) is decoded only
@@ -66,7 +68,11 @@ public final class LbinApiClient {
                 return null;
             }
             Response parsed = MessageSchemas.parse(MessageTypes.HYPIXEL_AUCTIONS, response.body(), Response.class);
-            return (parsed != null && parsed.success && parsed.auctions != null) ? parsed : null;
+            if (parsed == null || !parsed.success || parsed.auctions == null) {
+                return null;
+            }
+            FlipUpdateClock.seen(parsed.lastUpdated);
+            return parsed;
         } catch (Exception e) {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS][LBIN] Auctions API request (page {}) failed: {}", page, e.toString());
             return null;
@@ -76,6 +82,8 @@ public final class LbinApiClient {
     /** Top-level response for one page. Field names mirror the API JSON exactly. */
     public static final class Response {
         public boolean success;
+        /** Hypixel's stamp on this data, epoch millis. */
+        public long lastUpdated;
         public int page;
         public int totalPages;
         public List<Auction> auctions;
@@ -96,6 +104,8 @@ public final class LbinApiClient {
         public String tier;
         /** The auction id, 32 hex chars. */
         public String uuid;
+        /** The seller and their co-op, 32 hex chars each; only looked through for the player's own id. */
+        public List<String> coop;
         /** When the auction ends, epoch millis. */
         public long end;
         /**

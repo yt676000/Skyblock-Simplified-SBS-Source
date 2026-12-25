@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.visual.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -236,7 +237,7 @@ public final class EntityTypeSelectionScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == 256) {
+        if (Keys.code(event) == 256) {
             onClose();
             return true;
         }

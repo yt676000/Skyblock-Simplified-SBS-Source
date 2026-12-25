@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.dev;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -145,7 +146,7 @@ public final class NameInputScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
+        int key = Keys.code(event);
         if (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER) {
             submit();
             return true;

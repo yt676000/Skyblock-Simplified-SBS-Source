@@ -36,7 +36,8 @@ public abstract class ArmorStandRenderCullMixin {
 
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private <E extends Entity> void skyblockSimplified$cullArmorStands(E entity, Frustum frustum,
-            double camX, double camY, double camZ, CallbackInfoReturnable<Boolean> cir) {
+            double camX, double camY, double camZ, float partialTick,
+            CallbackInfoReturnable<Boolean> cir) {
         if (ArmorStandCulling.skipRender(entity, camX, camY, camZ)
                 || sbs.modid.client.helper.hideplayers.logic.PlayerHiding.skipRender(entity)
                 // Freecam on a server: nothing but blocks from the camera's view, so it cannot scout.

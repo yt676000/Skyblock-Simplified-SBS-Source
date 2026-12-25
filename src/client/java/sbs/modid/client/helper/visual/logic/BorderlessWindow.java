@@ -8,11 +8,10 @@
 
 package sbs.modid.client.helper.visual.logic;
 
+import com.mojang.blaze3d.platform.Monitor;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWVidMode;
-import org.lwjgl.PointerBuffer;
+import org.lwjgl.sdl.SDLVideo;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.ConfigManager;
 
@@ -20,7 +19,7 @@ import sbs.modid.client.core.config.ConfigManager;
  * Borderless window mode (Visuals): strips the window decorations and stretches the window over the
  * monitor it is on – alt-tab friendly "fullscreen" without the exclusive-fullscreen mode switch.
  *
- * <p>Pure GLFW: {@code GLFW_DECORATED} off + position/size set to the monitor bounds; turning it off
+ * <p>Pure SDL: window border off + position/size set to the monitor bounds; turning it off
  * restores the decorations and the exact windowed rectangle from before. Skipped entirely while the
  * game is in real fullscreen (F11) – the two modes would fight over the window. Applied on toggle
  * and once at startup (deferred to the client thread, after the window exists).
@@ -31,8 +30,7 @@ import sbs.modid.client.core.config.ConfigManager;
  * anything else that takes the foreground, minimises the game instead of just leaving it behind the
  * Start menu. Making the window a single pixel taller than the monitor fails that test, so Windows
  * treats it as the ordinary window it is – and the extra row of pixels sits below the bottom edge of
- * the screen, where nothing is visible anyway. {@code GLFW_AUTO_ICONIFY} is switched off for the
- * same reason on the GLFW side.
+ * the screen, where nothing is visible anyway.
  *
  * <p>Because "the window changed size on its own" can also come from the desktop environment (a
  * resolution or DPI change, a monitor waking up), {@link #onClientTick} re-asserts the rectangle
@@ -80,7 +78,7 @@ public final class BorderlessWindow {
         try {
             Minecraft minecraft = Minecraft.getInstance();
             Window window = minecraft.getWindow();
-            if (window == null || window.isFullscreen()) {
+            if (window == null || fullscreen(window)) {
                 return; // real fullscreen owns the window - the toggle applies after leaving it
             }
             long handle = window.handle();
@@ -89,31 +87,23 @@ public final class BorderlessWindow {
                 restoreY = window.getY();
                 restoreW = window.getWidth();
                 restoreH = window.getHeight();
-                long monitor = monitorUnder(window);
-                GLFWVidMode mode = GLFW.glfwGetVideoMode(monitor);
-                if (mode == null) {
+                Monitor monitor = window.findBestMonitor();
+                if (monitor == null) {
                     return;
                 }
-                int[] mx = new int[1];
-                int[] my = new int[1];
-                GLFW.glfwGetMonitorPos(monitor, mx, my);
-                targetX = mx[0];
-                targetY = my[0];
-                targetW = mode.width();
+                targetX = monitor.x();
+                targetY = monitor.y();
+                targetW = monitor.w();
                 // The overhanging pixel that keeps Windows from managing this as a fullscreen app.
-                targetH = mode.height() + (WINDOWS ? 1 : 0);
-                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
-                // Only meaningful for real fullscreen windows, but harmless here and free insurance
-                // against GLFW itself iconifying the game the moment it loses focus.
-                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_AUTO_ICONIFY, GLFW.GLFW_FALSE);
-                GLFW.glfwSetWindowPos(handle, targetX, targetY);
-                GLFW.glfwSetWindowSize(handle, targetW, targetH);
+                targetH = monitor.h() + (WINDOWS ? 1 : 0);
+                SDLVideo.SDL_SetWindowBordered(handle, false);
+                SDLVideo.SDL_SetWindowPosition(handle, targetX, targetY);
+                SDLVideo.SDL_SetWindowSize(handle, targetW, targetH);
                 applied = true;
             } else if (!on && applied) {
-                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
-                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_AUTO_ICONIFY, GLFW.GLFW_TRUE);
-                GLFW.glfwSetWindowPos(handle, restoreX, restoreY);
-                GLFW.glfwSetWindowSize(handle, Math.max(320, restoreW), Math.max(240, restoreH));
+                SDLVideo.SDL_SetWindowBordered(handle, true);
+                SDLVideo.SDL_SetWindowPosition(handle, restoreX, restoreY);
+                SDLVideo.SDL_SetWindowSize(handle, Math.max(320, restoreW), Math.max(240, restoreH));
                 applied = false;
                 // The decorations are back, so there is a title bar to paint again - and the frame
                 // Windows just rebuilt is not guaranteed to have kept our caption colours.
@@ -135,46 +125,26 @@ public final class BorderlessWindow {
         }
         try {
             Window window = Minecraft.getInstance().getWindow();
-            if (window == null || window.isFullscreen()) {
+            if (window == null || fullscreen(window)) {
                 return;
             }
             long handle = window.handle();
-            if (GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE) {
+            if (window.isIconified()) {
                 return;
             }
             if (window.getX() == targetX && window.getY() == targetY
                     && window.getWidth() == targetW && window.getHeight() == targetH) {
                 return;
             }
-            GLFW.glfwSetWindowPos(handle, targetX, targetY);
-            GLFW.glfwSetWindowSize(handle, targetW, targetH);
+            SDLVideo.SDL_SetWindowPosition(handle, targetX, targetY);
+            SDLVideo.SDL_SetWindowSize(handle, targetW, targetH);
         } catch (Throwable t) {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS] borderless window re-apply failed", t);
         }
     }
 
-    /** The monitor whose area contains the window centre; primary monitor when none matches. */
-    private static long monitorUnder(Window window) {
-        long primary = GLFW.glfwGetPrimaryMonitor();
-        int cx = window.getX() + window.getWidth() / 2;
-        int cy = window.getY() + window.getHeight() / 2;
-        PointerBuffer monitors = GLFW.glfwGetMonitors();
-        if (monitors == null) {
-            return primary;
-        }
-        for (int i = 0; i < monitors.limit(); i++) {
-            long monitor = monitors.get(i);
-            GLFWVidMode mode = GLFW.glfwGetVideoMode(monitor);
-            if (mode == null) {
-                continue;
-            }
-            int[] mx = new int[1];
-            int[] my = new int[1];
-            GLFW.glfwGetMonitorPos(monitor, mx, my);
-            if (cx >= mx[0] && cx < mx[0] + mode.width() && cy >= my[0] && cy < my[0] + mode.height()) {
-                return monitor;
-            }
-        }
-        return primary;
+    /** Whether the game itself holds the window in fullscreen, exclusive or its own borderless one. */
+    private static boolean fullscreen(Window window) {
+        return Minecraft.getInstance().options.fullscreen().get() || window.isExclusiveFullscreen();
     }
 }

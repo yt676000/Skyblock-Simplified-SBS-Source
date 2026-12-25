@@ -8,6 +8,8 @@
 
 package sbs.modid.client.core.dev;
 
+import sbs.modid.client.core.keybind.TypingScreen;
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -47,7 +49,7 @@ import java.util.TreeMap;
  * <p>Immediate-mode buttons exactly like {@code SecretRoutesScreen}: rects + actions are rebuilt every
  * frame and hit-tested on click.
  */
-public final class ScannedRoomsScreen extends Screen {
+public final class ScannedRoomsScreen extends Screen implements TypingScreen {
 
     private static final int KEY_ESCAPE = 256;
     private static final int KEY_ENTER = 257;
@@ -350,7 +352,7 @@ public final class ScannedRoomsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
+        int key = Keys.code(event);
         if (searchFocused) {
             if (key == KEY_ESCAPE || key == KEY_ENTER || key == KEY_NUMPAD_ENTER) {
                 searchFocused = false;
@@ -365,6 +367,11 @@ public final class ScannedRoomsScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean typing() {
+        return searchFocused;
     }
 
     @Override

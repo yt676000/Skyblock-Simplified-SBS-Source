@@ -8,12 +8,13 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.world.inventory.Slot;
-import org.lwjgl.glfw.GLFW;
+import sbs.modid.client.core.keybind.Glfw;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,7 +41,7 @@ public abstract class LowballKeyMixin {
             return;
         }
         var window = sbs.modid.client.economy.lowball.ui.LowballWindow.getInstance();
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE && window.isOpen()) {
+        if (Keys.code(event) == Glfw.GLFW_KEY_ESCAPE && window.isOpen()) {
             window.close();   // Esc closes the Lowball window first, the container on the next press
             cir.setReturnValue(true);
             return;
@@ -49,8 +50,8 @@ public abstract class LowballKeyMixin {
         if (self.getFocused() instanceof EditBox || SearchHighlightState.getInstance().isSearchFocused()) {
             return;
         }
-        boolean shift = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
-        if (Lowball.onContainerKey(self, this.hoveredSlot, event.key(), shift)) {
+        boolean shift = (Keys.modifiers(event) & Glfw.GLFW_MOD_SHIFT) != 0;
+        if (Lowball.onContainerKey(self, this.hoveredSlot, Keys.code(event), shift)) {
             cir.setReturnValue(true);
         }
     }

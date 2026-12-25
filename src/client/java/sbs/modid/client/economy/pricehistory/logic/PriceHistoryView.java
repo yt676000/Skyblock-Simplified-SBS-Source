@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.pricehistory.logic;
 
+import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.core.net.UrlGuard;
 
 import net.minecraft.client.Minecraft;
@@ -718,7 +719,7 @@ public final class PriceHistoryView {
         if (!isSearchFocused()) {
             return false;
         }
-        int key = event.key();
+        int key = Keys.code(event);
         if (key == KEY_ESCAPE || key == KEY_ENTER || key == KEY_NUMPAD_ENTER) {
             searchFocused = false;
             allSelected = false;

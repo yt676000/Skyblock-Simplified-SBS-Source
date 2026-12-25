@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.pricehistory.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.core.net.UrlGuard;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -369,7 +370,7 @@ public final class PriceHistoryOverlay {
 
         // Check resize grip zones first (corners/edges of the panel).
         ResizeDir dir = hitTestResize(mx, my);
-        if (dir != ResizeDir.NONE && event.button() == 0) {
+        if (dir != ResizeDir.NONE && Keys.button(event) == 0) {
             resizing = dir;
             resizeStartMouseX = (int) mx;
             resizeStartMouseY = (int) my;
@@ -385,18 +386,18 @@ public final class PriceHistoryOverlay {
             view.unfocusSearch();
             return false;
         }
-        if (inCloseBox(mx, my) && event.button() == 0) {
+        if (inCloseBox(mx, my) && Keys.button(event) == 0) {
             close();
             return true;
         }
-        if (my < posY + HEADER_H && event.button() == 0) {
+        if (my < posY + HEADER_H && Keys.button(event) == 0) {
             dragging = true;
             grabDX = mx - posX;
             grabDY = my - posY;
             return true;
         }
         if (usingFallback()) {
-            if (event.button() == 0) {
+            if (Keys.button(event) == 0) {
                 view.mouseClicked(mx, my);
             }
         } else {
@@ -526,8 +527,8 @@ public final class PriceHistoryOverlay {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
     }
 
     private static int clamp(int value, int min, int max) {

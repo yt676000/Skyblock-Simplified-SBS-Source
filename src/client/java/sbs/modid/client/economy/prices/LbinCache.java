@@ -13,7 +13,11 @@ import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.item.SkyblockItem;
 
+import sbs.modid.client.economy.auctions.logic.OwnAuctionTimes;
+import sbs.modid.client.economy.auctions.logic.OwnAuctions;
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -59,6 +63,10 @@ public final class LbinCache {
      * shape that reads as a huge flip.
      */
     private LiveAuctionIndex.Builder building;
+
+    /** The player's and their co-op's listings in the crawl in progress; crawl thread only. */
+    private final List<OwnAuctionTimes.Live> own = new ArrayList<>();
+    private String self;
 
     private LbinCache() {
     }
@@ -149,6 +157,8 @@ public final class LbinCache {
         }
         Map<String, Long> map = new HashMap<>();
         building = new LiveAuctionIndex.Builder();
+        own.clear();
+        self = Minecraft.getInstance().getUser().getProfileId().toString().replace("-", "");
         wishlist.beginCrawl();
         try {
             crawl(first, map);
@@ -181,6 +191,7 @@ public final class LbinCache {
         PriceVersion.bump();
         building.publish(System.currentTimeMillis());
         building = null;
+        OwnAuctions.getInstance().crawled(own);
         BackupPrices.getInstance().observeLbin(this.lbin);
         SkyblockSimplifiedSBS.LOGGER.info(
                 "[SBS][LBIN] Cached lowest BIN for {} item(s) across {} page(s); live index holds {}.",
@@ -197,6 +208,9 @@ public final class LbinCache {
         for (LbinApiClient.Auction auction : response.auctions) {
             if (!auction.bin || auction.starting_bid <= 0) {
                 continue;
+            }
+            if (self != null && auction.coop != null && auction.coop.contains(self) && auction.item_name != null) {
+                own.add(new OwnAuctionTimes.Live(auction.item_name, auction.starting_bid, auction.end));
             }
             String key = SkyblockItem.normalizeName(auction.item_name);
             if (key.isEmpty()) {

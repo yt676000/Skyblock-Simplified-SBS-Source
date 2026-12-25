@@ -110,8 +110,8 @@ public final class BurrowDetector {
      */
     public boolean matchesSignature(String typeId, ClientboundLevelParticlesPacket packet) {
         return packet != null && armed()
-                && DianaParticles.roleOf(typeId, packet.getCount(), packet.getMaxSpeed(),
-                        packet.getXDist(), packet.getYDist(), packet.getZDist()) != null;
+                && DianaParticles.roleOf(typeId, packet.count(), packet.xMaxSpeed(),
+                        packet.xDist(), packet.yDist(), packet.zDist()) != null;
     }
 
     /**
@@ -127,12 +127,12 @@ public final class BurrowDetector {
         }
         packetsSeen++;
 
-        String type = typeId(packet.getParticle());
-        int count = packet.getCount();
-        double speed = packet.getMaxSpeed();
-        double offX = packet.getXDist();
-        double offY = packet.getYDist();
-        double offZ = packet.getZDist();
+        String type = typeId(packet.particle());
+        int count = packet.count();
+        double speed = packet.xMaxSpeed();
+        double offX = packet.xDist();
+        double offY = packet.yDist();
+        double offZ = packet.zDist();
 
         SignatureRole role = DianaParticles.roleOf(type, count, speed, offX, offY, offZ);
         if (role == null) {
@@ -147,12 +147,12 @@ public final class BurrowDetector {
 
         switch (role) {
             case SPADE_TRAIL -> SpadeGuess.getInstance()
-                    .onTrailParticle(packet.getX(), packet.getY(), packet.getZ());
+                    .onTrailParticle(packet.x(), packet.y(), packet.z());
             case ARROW -> ArrowGuess.getInstance()
-                    .onArrowParticle(packet.getX(), packet.getY(), packet.getZ(), offX, offY, offZ);
-            case REMOVED -> onRemoved(BurrowStore.blockOf(packet.getX(), packet.getY(), packet.getZ()));
+                    .onArrowParticle(packet.x(), packet.y(), packet.z(), offX, offY, offZ);
+            case REMOVED -> onRemoved(BurrowStore.blockOf(packet.x(), packet.y(), packet.z()));
             default -> onBurrowSignal(role,
-                    BurrowStore.blockOf(packet.getX(), packet.getY(), packet.getZ()));
+                    BurrowStore.blockOf(packet.x(), packet.y(), packet.z()));
         }
     }
 

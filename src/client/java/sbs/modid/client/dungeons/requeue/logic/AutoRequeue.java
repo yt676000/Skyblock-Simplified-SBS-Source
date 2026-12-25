@@ -429,8 +429,8 @@ public final class AutoRequeue {
     }
 
     private static String keyName(int code) {
-        String name = org.lwjgl.glfw.GLFW.glfwGetKeyName(code, 0);
-        return name == null ? "key " + code : name.toUpperCase(java.util.Locale.ROOT);
+        String name = sbs.modid.client.core.keybind.Keys.displayName(code).getString();
+        return name.toUpperCase(java.util.Locale.ROOT);
     }
 
     /** Prepared on the tick; the HUD only draws it. */

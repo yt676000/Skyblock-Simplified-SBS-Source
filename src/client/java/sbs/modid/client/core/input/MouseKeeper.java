@@ -81,7 +81,7 @@ public final class MouseKeeper {
      * <p><b>This is the fix for backpacks, Ender Chest pages, Accessory Bag pages and the Sack of
      * Sacks.</b> Those switches arrive as a server close followed ~1 ms later (same client tick) by
      * an open. The close runs {@code clientSideCloseContainer → Gui.setScreen(null) → grabMouse}
-     * (26.2 bytecode), and the grab calls {@code glfwSetCursorPos(centre)} in NORMAL mode - a real
+     * (written against 26.2 and GLFW), and the grab warps the cursor to the centre in NORMAL mode - a real
      * move of the OS cursor - and then disables the cursor, so GLFW also saves the centre as the
      * position the next release restores to. The guard then had to repair a centred cursor after
      * the fact. Not grabbing at all between two menus leaves nothing to repair: the cursor never

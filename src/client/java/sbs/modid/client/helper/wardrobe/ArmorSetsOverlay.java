@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.wardrobe;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -335,7 +336,7 @@ public final class ArmorSetsOverlay implements sbs.modid.client.core.config.Prof
             for (Component line : tooltip) {
                 parts.add(ClientTooltipComponent.create(line.getVisualOrderText()));
             }
-            g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle());
+            g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle(), true);
         }
     }
 
@@ -524,7 +525,7 @@ public final class ArmorSetsOverlay implements sbs.modid.client.core.config.Prof
                 }
             }
         }
-        if (event.button() != 0 || cellW <= 0 || cellH <= 0 || mx < gridLeft || my < gridTop) {
+        if (Keys.button(event) != 0 || cellW <= 0 || cellH <= 0 || mx < gridLeft || my < gridTop) {
             return true;
         }
         int col = (int) ((mx - gridLeft) / cellW);

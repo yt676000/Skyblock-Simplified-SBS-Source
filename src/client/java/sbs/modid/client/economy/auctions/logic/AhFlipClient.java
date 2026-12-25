@@ -61,6 +61,8 @@ public final class AhFlipClient {
     private String connectionKey;
     /** The settings a 401 was answered for: not reconnected until they change. */
     private volatile String rejectedKey;
+    /** Hypixel's stamp on the auction data the server last worked with, or -1. */
+    private volatile long apiLastUpdatedMs = -1;
 
     /**
      * How often the sold-watcher polls Hypixel's ended-auctions feed. That feed covers roughly the
@@ -78,6 +80,10 @@ public final class AhFlipClient {
 
     public static AhFlipClient getInstance() {
         return INSTANCE;
+    }
+
+    public long apiLastUpdatedMs() {
+        return apiLastUpdatedMs;
     }
 
     /** Starts the supervisor + sold-watch threads once (both idle cheaply while the toggle is off). */
@@ -191,6 +197,9 @@ public final class AhFlipClient {
 
         @Override
         public void onHealth(long apiLastUpdatedMs, double updatedSeconds) {
+            if (apiLastUpdatedMs > 0) {
+                AhFlipClient.this.apiLastUpdatedMs = apiLastUpdatedMs;
+            }
         }
     }
 
@@ -203,20 +212,22 @@ public final class AhFlipClient {
      * or ended - the client's own "is it gone?" check, no cloud server involved. This is what
      * replaces the old dismiss-on-click: a flip stays in the list while you look at it and only
      * leaves once it is genuinely off the market. Cheap: skipped entirely when the module is off,
-     * the player is out of world, or the feed is empty; otherwise one keyless request per
+     * the player is out of world, or the feed is empty, unless the open flip page needs the data's
+     * age ({@link FlipUpdateClock}); otherwise one keyless request per
      * {@link #SOLD_POLL_MS}.
      */
     private void soldLoop() {
         AhEndedAuctionsClient client = new AhEndedAuctionsClient();
         while (true) {
             try {
-                if (!cfg().enabled || !inWorld()) {
-                    Thread.sleep(5_000);
+                boolean stamp = FlipUpdateClock.needsStamp(System.currentTimeMillis());
+                if (!cfg().enabled && !stamp || !inWorld()) {
+                    Thread.sleep(2_000);
                     continue;
                 }
                 List<AhFlipFeed.Flip> flips = AhFlipFeed.getInstance().active();
-                if (flips.isEmpty()) {
-                    Thread.sleep(SOLD_POLL_MS);
+                if (flips.isEmpty() && !stamp) {
+                    Thread.sleep(2_000);
                     continue;
                 }
                 AhEndedAuctionsClient.Response ended = client.fetch();
@@ -304,7 +315,8 @@ public final class AhFlipClient {
         long endAt = Double.isNaN(in.endsMin()) ? 0
                 : System.currentTimeMillis() + Math.round(in.endsMin() * 60_000);
         AhFlipFeed.Flip flip = new AhFlipFeed.Flip(auctionId, in.displayName(), price, target, profit,
-                pct, weekSales, endAt, Math.max(0, in.safetyPct()), System.currentTimeMillis(), meta(in));
+                pct, weekSales, endAt, Math.max(0, in.safetyPct()), System.currentTimeMillis(), meta(in),
+                alert && in.kind() != LocalFlip.Kind.GEBOT);
         AhFlipFeed.getInstance().add(flip);
         if (!alert) {
             return;
@@ -373,12 +385,31 @@ public final class AhFlipClient {
      * with the popup card's ✕.
      */
     public static void openAuction(AhFlipFeed.Flip flip) {
+        openAuction(flip.auctionId());
+    }
+
+    /** One {@code /viewauction} for {@code auctionId}; anything but 32 hex characters is refused. */
+    static void openAuction(String auctionId) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || !AUCTION_ID.matcher(flip.auctionId()).matches()) {
+        if (minecraft.player == null || !AUCTION_ID.matcher(auctionId).matches()) {
             return;
         }
         minecraft.player.closeContainer();
-        minecraft.player.connection.sendCommand("viewauction " + flip.auctionId());
+        minecraft.player.connection.sendCommand("viewauction " + auctionId);
+    }
+
+    /**
+     * The same command for a page that is not a container and stays open: closes nothing.
+     *
+     * @return whether it was sent
+     */
+    public static boolean viewAuction(String auctionId) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || !AUCTION_ID.matcher(auctionId).matches()) {
+            return false;
+        }
+        minecraft.player.connection.sendCommand("viewauction " + auctionId);
+        return true;
     }
 
     /** Compact coin amounts: 8500000 -> "8.5M", 1200000000 -> "1.2B". */

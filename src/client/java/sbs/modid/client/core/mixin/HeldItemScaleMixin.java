@@ -9,16 +9,16 @@
 package sbs.modid.client.core.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import sbs.modid.client.core.config.ConfigManager;
 
 /**
@@ -27,27 +27,31 @@ import sbs.modid.client.core.config.ConfigManager;
  * so it grows/shrinks around its hand anchor – 100% is vanilla, 1000% is ten times larger and 0%
  * hides the item completely (the render is skipped).
  */
-@Mixin(ItemInHandRenderer.class)
+@Mixin(FirstPersonHandsAndItemsRenderer.class)
 public abstract class HeldItemScaleMixin {
 
-    @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$scaleHeldItem(LivingEntity entity, ItemStack stack,
-                                                  ItemDisplayContext context, PoseStack poseStack,
-                                                  SubmitNodeCollector collector, int light,
-                                                  CallbackInfo ci) {
+    /** Both submits of {@code submitArmWithItem}: the crossbow has its own branch in vanilla. */
+    @Redirect(method = "submitArmWithItem",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
+    private void skyblockSimplified$scaleHeldItem(ItemStackRenderState item, PoseStack poseStack,
+                                                  SubmitNodeCollector collector, int light, int overlay,
+                                                  int outline, PlayerRenderState player,
+                                                  FirstPersonHandsAndItemsRenderState hands, float partialTick,
+                                                  float pitch, InteractionHand hand, float attack,
+                                                  ItemStack stack, float height, PoseStack armPose,
+                                                  SubmitNodeCollector armCollector, int armLight) {
         var settings = ConfigManager.getInstance().get().animationScaling;
         if (!settings.itemViewMode.firstPerson()) {
+            item.submit(poseStack, collector, light, overlay, outline);
             return; // transform is configured for third person only
         }
         int percent = settings.itemSize;
         if (percent <= 0) {
-            ci.cancel(); // 0% – the held item is invisible
-            return;
+            return; // 0% – the held item is invisible
+
         }
-        // Which hand this render is for: the display context names the physical side, and the
-        // player's own main-arm option decides which side is the main hand.
-        boolean mainHand = (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
-                == (entity.getMainArm() == HumanoidArm.RIGHT);
+        boolean mainHand = hand == InteractionHand.MAIN_HAND;
         int offsetX = settings.handOffsetX(mainHand);
         int offsetY = settings.handOffsetY(mainHand);
         int offsetZ = settings.handOffsetZ(mainHand);
@@ -58,5 +62,6 @@ public abstract class HeldItemScaleMixin {
             float scale = Math.min(percent, 1000) / 100.0F;
             poseStack.scale(scale, scale, scale);
         }
+        item.submit(poseStack, collector, light, overlay, outline);
     }
 }

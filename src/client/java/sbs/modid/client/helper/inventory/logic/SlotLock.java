@@ -36,7 +36,7 @@ import java.util.List;
  *
  * <p><b>Enforcement.</b> Every container interaction the client can make funnels through
  * {@code MultiPlayerGameMode.handleContainerInput}, and every in-world drop through
- * {@code LocalPlayer.drop}. Vetoing those two choke points covers moving, swapping, stacking,
+ * {@code MultiPlayerGameMode.dropItem}. Vetoing those two choke points covers moving, swapping, stacking,
  * dropping and replacing, and means no packet is ever sent – so the client and server never
  * disagree about what is where.
  *

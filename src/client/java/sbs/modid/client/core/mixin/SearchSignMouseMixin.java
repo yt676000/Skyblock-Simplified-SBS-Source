@@ -8,10 +8,12 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -42,11 +44,19 @@ public abstract class SearchSignMouseMixin {
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$searchPanelClick(long window, MouseButtonInfo info, int action,
                                                      CallbackInfo ci) {
-        if (action != 1 || info == null || info.button() != 0) {
-            return;   // not a fresh left press
-        }
-        if (!(ScreenAccess.current() instanceof AbstractSignEditScreen)) {
+        if (!(ScreenAccess.current() instanceof AbstractSignEditScreen sign) || info == null) {
             return;
+        }
+        // The AH Flip Screen hides the whole sign, so every button on it belongs to the page.
+        sbs.modid.client.economy.auctions.ui.AhFlipDesk desk =
+                sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance();
+        boolean covered = desk.coversSign(sign);
+        if (covered && action != 1) {
+            desk.release();
+            return;
+        }
+        if (action != 1 || Keys.button(info) != 0 && !covered) {
+            return;   // not a fresh left press
         }
         Minecraft minecraft = Minecraft.getInstance();
         Window win = minecraft.getWindow();
@@ -55,6 +65,11 @@ public abstract class SearchSignMouseMixin {
         // same way vanilla scales it before handing a click to a screen.
         double x = MouseHandler.getScaledXPos(win, self.xpos());
         double y = MouseHandler.getScaledYPos(win, self.ypos());
+        if (covered) {
+            desk.click(null, new MouseButtonEvent(x, y, info), false);
+            ci.cancel();
+            return;
+        }
         if (BazaarSearchHistory.getInstance().click(x, y)
                 || sbs.modid.client.skills.farming.logic.MousematSign.getInstance().click(x, y)) {
             ci.cancel();

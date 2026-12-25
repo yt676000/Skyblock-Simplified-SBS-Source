@@ -139,8 +139,8 @@ public final class PerformanceModule implements SbsModule {
                                 + "a few times a second per label. Always-shown labels are never "
                                 + "hidden. Has no effect while another installed mod already "
                                 + "hides entities behind walls."),
-                SettingRow.label("— Frame Warp (Experimental) —"),
-                SettingRow.toggle("Frame Warp (Experimental)",
+                SettingRow.label("— Reprojection (Experimental) —"),
+                SettingRow.toggle("Reprojection (Experimental)",
                                 () -> ConfigManager.getInstance().get().dev.frameWarp,
                                 () -> {
                                     SBSConfig.DevSettings dev = ConfigManager.getInstance().get().dev;

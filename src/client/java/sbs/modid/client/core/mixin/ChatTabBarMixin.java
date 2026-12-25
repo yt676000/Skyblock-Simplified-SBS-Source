@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -45,7 +46,7 @@ public abstract class ChatTabBarMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$clickTab(MouseButtonEvent event, boolean doubled,
                                              CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() != LEFT_BUTTON
+        if (Keys.button(event) != LEFT_BUTTON
                 || !ChatTabBar.visible()
                 || (commandSuggestions != null && commandSuggestions.isVisible())) {
             return;

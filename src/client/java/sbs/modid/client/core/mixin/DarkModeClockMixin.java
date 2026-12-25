@@ -9,8 +9,6 @@
 package sbs.modid.client.core.mixin;
 
 import net.minecraft.client.ClientClockManager;
-import net.minecraft.core.Holder;
-import net.minecraft.world.clock.WorldClock;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,10 +18,10 @@ import sbs.modid.client.helper.visual.logic.DarkMode;
 /**
  * Dark Mode's client-side time: the world clock reports the hour the player picked.
  *
- * <p>{@code ClientClockManager.getTotalTicks} is the one place the client answers "what time is it".
- * In 26.2 the sky is no longer drawn from a time value read on the spot - every time-driven property
+ * <p>{@code ClientClockInstance.totalTicks} is the one place the client answers "what time is it".
+ * Since 26.2 the sky is no longer drawn from a time value read on the spot - every time-driven property
  * is an {@code EnvironmentAttribute} sampled by {@code AttributeTrackSampler}, and that sampler's
- * only input is this method: the sun and moon angles, the star brightness, the sky and fog colours,
+ * only inputs are this clock's two methods: the sun and moon angles, the star brightness, the sky and fog colours,
  * the sky light factor and the ambient light colour all come out of it. Overriding here is therefore
  * a real change of the time of day, with the sun standing where the setting says, rather than a
  * tinted sky drawn over the old one.
@@ -35,15 +33,22 @@ import sbs.modid.client.helper.visual.logic.DarkMode;
  * <p>Free while off - one config read and a branch - and nearly free while on, because the sampler
  * caches its result per game tick and a constant time is sampled once a tick, not once a frame.
  */
-@Mixin(ClientClockManager.class)
+@Mixin(ClientClockManager.ClientClockInstance.class)
 public abstract class DarkModeClockMixin {
 
-    @Inject(method = "getTotalTicks", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$clientTime(Holder<WorldClock> clock,
-                                               CallbackInfoReturnable<Long> cir) {
+    @Inject(method = "totalTicks", at = @At("HEAD"), cancellable = true)
+    private void skyblockSimplified$clientTime(CallbackInfoReturnable<Long> cir) {
         long override = DarkMode.clockOverride();
         if (override >= 0L) {
             cir.setReturnValue(override);
+        }
+    }
+
+    /** The sampler blends towards the next tick by this; a time that stands still has no next tick. */
+    @Inject(method = "partialTick", at = @At("HEAD"), cancellable = true)
+    private void skyblockSimplified$clientPartialTick(CallbackInfoReturnable<Float> cir) {
+        if (DarkMode.clockOverride() >= 0L) {
+            cir.setReturnValue(0.0F);
         }
     }
 }

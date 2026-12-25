@@ -42,8 +42,8 @@ dependencies {
 
 	// MCEF Modern: embedded Chromium (JCEF) – bundled into our jar (jar-in-jar) so the mod
 	// stays a single file; the ~100 MB CEF natives are downloaded by it on first use.
-	implementation "maven.modrinth:mcef-modern:0.3.3+mc26.2.jcef146.0.10"
-	include "maven.modrinth:mcef-modern:0.3.3+mc26.2.jcef146.0.10"
+	implementation "maven.modrinth:mcef-modern:0.3.4+mc26.3.jcef146.0.10"
+	include "maven.modrinth:mcef-modern:0.3.4+mc26.3.jcef146.0.10"
 
 	// JCEF API classes for compilation only (request handlers etc.). At runtime these come from
 	// MCEF Modern's nested jar; libs/jcef-api.jar is the identical artifact extracted from it.

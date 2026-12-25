@@ -185,16 +185,16 @@ public final class PrecisionMiningTracker {
         if (now - lastDestroyAt > PARTICLE_WINDOW_MS) {
             return;
         }
-        double dx = packet.getX() - (block.x() + 0.5);
-        double dy = packet.getY() - (block.y() + 0.5);
-        double dz = packet.getZ() - (block.z() + 0.5);
+        double dx = packet.x() - (block.x() + 0.5);
+        double dy = packet.y() - (block.y() + 0.5);
+        double dz = packet.z() - (block.z() + 0.5);
         double reach = PrecisionSignals.PROBE_RADIUS;
         if (dx * dx + dy * dy + dz * dz > reach * reach) {
             return;
         }
-        String type = typeId(packet.getParticle());
+        String type = typeId(packet.particle());
         logShape(packet, type, block, dx, dy, dz);
-        target.onParticle(type, packet.getCount(), packet.getX(), packet.getY(), packet.getZ(), now);
+        target.onParticle(type, packet.count(), packet.x(), packet.y(), packet.z(), now);
     }
 
     /**
@@ -207,9 +207,9 @@ public final class PrecisionMiningTracker {
                 || System.currentTimeMillis() - lastDestroyAt > PARTICLE_WINDOW_MS) {
             return false;
         }
-        double dx = packet.getX() - (block.x() + 0.5);
-        double dy = packet.getY() - (block.y() + 0.5);
-        double dz = packet.getZ() - (block.z() + 0.5);
+        double dx = packet.x() - (block.x() + 0.5);
+        double dy = packet.y() - (block.y() + 0.5);
+        double dz = packet.z() - (block.z() + 0.5);
         double reach = PrecisionSignals.PROBE_RADIUS;
         return dx * dx + dy * dy + dz * dz <= reach * reach;
     }
@@ -288,14 +288,14 @@ public final class PrecisionMiningTracker {
             return;
         }
         String shape = String.format(Locale.ROOT, "%s count=%d speed=%.3f off=%.2f,%.2f,%.2f",
-                type, packet.getCount(), packet.getMaxSpeed(),
-                packet.getXDist(), packet.getYDist(), packet.getZDist());
+                type, packet.count(), packet.xMaxSpeed(),
+                packet.xDist(), packet.yDist(), packet.zDist());
         if (!blockShapes.add(shape)) {
             return;
         }
         shapeLines++;
         PrecisionTarget.Face face = PrecisionTarget.nearestFace(block.x(), block.y(), block.z(),
-                packet.getX(), packet.getY(), packet.getZ());
+                packet.x(), packet.y(), packet.z());
         SkyblockSimplifiedSBS.LOGGER.info("[SBS][Precision] particle {} at {},{},{} from block centre "
                         + "face={} (block {}){}",
                 shape, fmt(dx), fmt(dy), fmt(dz), face, blockName,

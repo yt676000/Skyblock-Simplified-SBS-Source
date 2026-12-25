@@ -87,6 +87,10 @@ public abstract class OverlayRenderMixin {
             if (sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance().isWorkspaceActive(container)) {
                 return;
             }
+            // The AH Flip Screen likewise: what these passes draw would only be painted over.
+            if (sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().covers(container)) {
+                return;
+            }
             // Worked out once and handed to the three Bazaar passes below. Each of them used to ask
             // the same question of the same screen, separately, every frame.
             boolean bazaar = BazaarOrderTracker.isBazaarGui(frame.normalised());

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -486,7 +487,7 @@ public abstract class ContainerSearchBarMixin implements ContainerEventHandler {
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$searchBarKeys(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         // Escape closes the Craft Helper recipe list before it closes the screen.
-        if (event.key() == KEY_ESCAPE && sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().handleEscape()) {
+        if (Keys.code(event) == KEY_ESCAPE && sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().handleEscape()) {
             cir.setReturnValue(true);
             return;
         }
@@ -522,7 +523,7 @@ public abstract class ContainerSearchBarMixin implements ContainerEventHandler {
             return;
         }
         SearchHighlightState state = SearchHighlightState.getInstance();
-        int key = event.key();
+        int key = Keys.code(event);
         if (key == KEY_ESCAPE || key == KEY_ENTER || key == KEY_NUMPAD_ENTER) {
             state.setSearchFocused(false);
         } else if (key == KEY_TAB) {
@@ -550,6 +551,12 @@ public abstract class ContainerSearchBarMixin implements ContainerEventHandler {
      */
     @Override
     public boolean charTyped(CharacterEvent event) {
+        // The AH Flip Screen hides the menu: whatever is typed is for its chat line or for nothing.
+        if (sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance()
+                .covers((AbstractContainerScreen<?>) (Object) this)) {
+            sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().typed(event);
+            return true;
+        }
         if (PriceBrowserManager.getInstance().charTyped(event)) {
             return true;
         }

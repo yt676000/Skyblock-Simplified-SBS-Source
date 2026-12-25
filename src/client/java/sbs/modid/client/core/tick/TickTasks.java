@@ -257,6 +257,13 @@ public final class TickTasks {
                 // Local Flip Finder: starts/stops its connection and expires finds; one config read while off.
                 TickTask.of("tick.LocalFlipFinder", ALWAYS,
                         () -> sbs.modid.client.economy.localflips.logic.LocalFlipFinder.getInstance().tick()),
+                // Best AH flip for the frame and the key; a few config reads while unwanted. After the
+                // finder, so a find it just expired is not picked.
+                TickTask.of("tick.BestAhFlip", ALWAYS,
+                        () -> sbs.modid.client.economy.auctions.logic.BestAhFlip.getInstance().onClientTick()),
+                // AH Flip Screen: one boolean while it is closed.
+                TickTask.of("tick.AhFlipDesk", ALWAYS,
+                        () -> sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().tick()),
                 TickTask.of("tick.RejoinTimer", ALWAYS,
                         () -> sbs.modid.client.helper.rejoin.RejoinTimer.getInstance().onClientTick()),
                 TickTask.of("tick.ReminderTracker", PLAYER,
@@ -489,6 +496,8 @@ public final class TickTasks {
     private static List<TickTask> tailTasks() {
         Minecraft minecraft = Minecraft.getInstance();
         return List.of(
+                // Menus work without a player, and so do the text fields in them.
+                TickTask.of("tick.TextInput", ALWAYS, sbs.modid.client.core.keybind.TextInput::tick),
                 // Index the config options on the first tick, before any player exists.
                 TickTask.of("tick.OptionIndex", ALWAYS, sbs.modid.client.ui.settings.OptionIndex::auditOnce),
                 // Account/profile first, so the per-profile stores point at the right folder.
@@ -535,6 +544,8 @@ public final class TickTasks {
                         () -> sbs.modid.client.helper.hideplayers.logic.PlayerHiding.tick(minecraft)),
                 TickTask.of("tick.MuseumMenuReader", CONTAINER,
                         () -> sbs.modid.client.helper.museum.logic.MuseumMenuReader.getInstance().tick(minecraft)),
+                TickTask.of("tick.OwnAuctions", CONTAINER,
+                        () -> sbs.modid.client.economy.auctions.logic.OwnAuctions.getInstance().tick()),
                 TickTask.of("tick.EquipmentStore", CONTAINER,
                         () -> sbs.modid.client.helper.inventory.logic.EquipmentStore.getInstance().tick(minecraft)),
                 // Also reads the Bingo marker off the tab, with no menu open.

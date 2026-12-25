@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.particles;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -217,7 +218,7 @@ public final class ParticleSelectionScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == 256) {   // Escape closes even while the search box has focus
+        if (Keys.code(event) == 256) {   // Escape closes even while the search box has focus
             onClose();
             return true;
         }

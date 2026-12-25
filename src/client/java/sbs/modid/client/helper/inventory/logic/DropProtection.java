@@ -24,7 +24,7 @@ import java.util.Locale;
  * through after pressing drop three times in quick succession (so a genuine "yes, throw my
  * Terminator away" still works without opening any settings).
  *
- * <p>Enforced at the same two choke points as the slot locks – {@code LocalPlayer.drop} for the
+ * <p>Enforced at the same two choke points as the slot locks – {@code MultiPlayerGameMode.dropItem} for the
  * in-world Q and {@code MultiPlayerGameMode.handleContainerInput} for container drops (Q over a
  * slot, Ctrl+Q, clicking outside the window with the item on the cursor) – so no refused drop ever
  * becomes a packet. Selling to NPCs / trading is a container PICKUP into another menu, not a drop,

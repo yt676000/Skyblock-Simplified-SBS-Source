@@ -8,6 +8,8 @@
 
 package sbs.modid.client.economy.pricehistory.ui;
 
+import sbs.modid.client.core.keybind.TypingScreen;
+import sbs.modid.client.core.keybind.Keys;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -38,7 +40,7 @@ import java.util.List;
  * windows managed by {@link sbs.modid.client.economy.pricehistory.ui.PriceBrowserManager}).
  * The keybind toggles the screen open/closed.
  */
-public final class PriceHistoryScreen extends Screen {
+public final class PriceHistoryScreen extends Screen implements TypingScreen {
 
     private static final int MIN_W = 260;
     private static final int MAX_W = 800;
@@ -135,7 +137,7 @@ public final class PriceHistoryScreen extends Screen {
             return true;
         }
         if (PriceBrowser.isEngineFailed()) {
-            return event.button() == 0 && view.mouseClicked(event.x(), event.y());
+            return Keys.button(event) == 0 && view.mouseClicked(event.x(), event.y());
         }
         return browser.mouseClicked(event);
     }
@@ -176,12 +178,17 @@ public final class PriceHistoryScreen extends Screen {
             return true; // fallback search field had focus and consumed the key
         }
         int openKey = ConfigManager.getInstance().get().priceHistory.openKey;
-        if (openKey != 0 && event.key() == openKey
+        if (openKey != 0 && Keys.code(event) == openKey
                 && System.currentTimeMillis() - openedAt > 250) {
             onClose(); // the opening keybind also closes the view (toggle)
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean typing() {
+        return browser.isFocused() || view.isSearchFocused();
     }
 
     @Override
@@ -205,8 +212,8 @@ public final class PriceHistoryScreen extends Screen {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
     }
 
     private static int clamp(int value, int min, int max) {

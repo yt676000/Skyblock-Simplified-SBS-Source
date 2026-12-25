@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.component;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,9 +27,9 @@ import sbs.modid.client.ui.theme.SBSTheme;
 
 import java.util.List;
 
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER;
+import static sbs.modid.client.core.keybind.Glfw.GLFW_KEY_ENTER;
+import static sbs.modid.client.core.keybind.Glfw.GLFW_KEY_ESCAPE;
+import static sbs.modid.client.core.keybind.Glfw.GLFW_KEY_KP_ENTER;
 
 /**
  * The config-profile picker in the bottom-left corner of the main screen: which named copy of the
@@ -439,7 +440,7 @@ public final class ProfileSelector extends AbstractWidget {
         if (!isEditing()) {
             return false;
         }
-        int key = event.key();
+        int key = Keys.code(event);
         if (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER) {
             commitEdit();
             return true;

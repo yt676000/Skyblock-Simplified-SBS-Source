@@ -12,9 +12,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.IntConsumer;
 
 /**
  * Every bind in the game, grouped by the key or mouse button it sits on – the model behind the
@@ -67,8 +69,25 @@ public final class KeyBindOverview {
      * @param group     the finer origin the player recognises – a module name, a controls category
      * @param name      what the bind does
      * @param open      opens the place where it is set, or {@code null} when there is none
+     * @param rebind    changes the key in place, or {@code null} when the bind is read-only here
      */
-    public record Bind(int code, int modifiers, Source source, String group, String name, Runnable open) {
+    public record Bind(int code, int modifiers, Source source, String group, String name, Runnable open,
+                       Rebind rebind) {
+
+        /** A bind that can be shown but not changed from the overview. */
+        public Bind(int code, int modifiers, Source source, String group, String name, Runnable open) {
+            this(code, modifiers, source, group, name, open, null);
+        }
+
+        /** Whether a key is set at all. */
+        public boolean isBound() {
+            return code != 0 && code != CommandKeybind.UNBOUND;
+        }
+
+        /** Whether this bind can be moved onto {@code newCode}. */
+        public boolean canMoveTo(int newCode) {
+            return rebind != null && newCode > 0 && (rebind.wheel() || !Keys.isWheel(newCode));
+        }
 
         /** {@code "Shift + "}-style prefix for the modifiers, empty for none. */
         public String modifierPrefix() {
@@ -86,6 +105,42 @@ public final class KeyBindOverview {
         }
     }
 
+    /**
+     * Changes a bind's key through the system that owns it.
+     *
+     * @param wheel  whether a wheel direction is a valid key for it
+     * @param assign stores a {@link Keys} code and saves; {@code 0} clears the key. Modifiers stay.
+     */
+    public record Rebind(boolean wheel, IntConsumer assign) {
+    }
+
+    /**
+     * What can be put on {@code code}: every changeable bind that accepts the key and is not already
+     * on it. {@code query} is matched word by word against the name, group and source, ignoring case.
+     * Unbound entries come first - they are what a free key is usually wanted for.
+     */
+    public static List<Bind> assignable(List<Bind> binds, int code, String query) {
+        String[] words = query.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        List<Bind> unbound = new ArrayList<>();
+        List<Bind> bound = new ArrayList<>();
+        for (Bind bind : binds) {
+            if (bind.code() == code || !bind.canMoveTo(code)) {
+                continue;
+            }
+            String text = (bind.name() + " " + bind.group() + " " + bind.source().label())
+                    .toLowerCase(Locale.ROOT);
+            boolean matches = true;
+            for (String word : words) {
+                matches &= text.contains(word);
+            }
+            if (matches) {
+                (bind.isBound() ? bound : unbound).add(bind);
+            }
+        }
+        unbound.addAll(bound);
+        return unbound;
+    }
+
     private final Map<Integer, List<Bind>> byCode;
 
     private KeyBindOverview(Map<Integer, List<Bind>> byCode) {
@@ -96,7 +151,7 @@ public final class KeyBindOverview {
     public static KeyBindOverview of(List<Bind> binds) {
         Map<Integer, List<Bind>> grouped = new TreeMap<>();
         for (Bind bind : binds) {
-            if (bind == null || bind.code() == 0 || bind.code() == CommandKeybind.UNBOUND) {
+            if (bind == null || !bind.isBound()) {
                 continue;
             }
             grouped.computeIfAbsent(bind.code(), k -> new ArrayList<>()).add(bind);

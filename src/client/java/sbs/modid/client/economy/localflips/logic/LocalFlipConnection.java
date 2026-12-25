@@ -282,12 +282,24 @@ public final class LocalFlipConnection {
     //   "auction gone" ids and keep-alive comments. Parsed with Gson; the auction id is validated as
     //   32 hex characters and the command to open it is built locally, never taken from the data
     // SAFETY DECLARATION: Only reaches an address on the player's own machine, LAN or Radmin VPN
-    //   network, only while developer mode and the feature are both on. Opening an
-    //   [AH Flip Alerts, "Server" source] ENDPOINT https://skyblocksimplified.info/flips/stream,
-    //   /flips/liste, /flips/health: sends the SBS licence token as X-SBS-Token (header only, never
-    //   in the URL), refused unless the licence + ConsentScope.LICENCE_VALIDATION gate of
-    //   SbsApi.permits allows it. Receives the same flip JSON as above.
-    //   auction is a click by the player; nothing is bought, bid or clicked automatically
+    //   network, and only while the feature is on. AH Flip Alerts uses the same request, without any
+    //   token, when the player picked its "Local" source (http://127.0.0.1:3020). Opening an auction
+    //   is a click by the player; nothing is bought, bid or clicked automatically
+    // ============================================================================
+    // [MODERATOR AUDIT / NETWORK DISCLOSURE]
+    // KEYWORDS: NETWORK_OUTBOUND, NETWORK_INBOUND, HTTP_REQUEST, API_CLIENT, EXTERNAL_IO
+    // ENDPOINT: https://skyblocksimplified.info/flips/stream
+    // METHOD: GET (Server-Sent Events, one long-lived connection)
+    // PURPOSE: AH Flip Alerts and the Flip Finder with the "Server" source - live auction flip
+    //   finds from the SBS flip server
+    // DATA SENT: The request line and standard headers; the SBS licence token as X-SBS-Token (header
+    //   only, never in the URL)
+    // DATA RECEIVED: Text event stream - flip finds as JSON (item names, prices, auction ids),
+    //   "auction gone" ids and keep-alive comments. Parsed with Gson; the auction id is validated as
+    //   32 hex characters and the command to open it is built locally, never taken from the data
+    // SAFETY DECLARATION: The licence token identifies the purchase, not the player. No Minecraft
+    //   account data, no session id. The connection is only opened when SbsApi.permits allows it: a
+    //   licence and ConsentScope.LICENCE_VALIDATION, checked each time the stream connects
     // ============================================================================
     private void readStream() throws IOException {
         int idleMs = idleTimeoutMs;
@@ -416,6 +428,19 @@ public final class LocalFlipConnection {
     // DATA RECEIVED: Read-only JSON - flips with item names, prices and auction ids. Parsed with Gson
     // SAFETY DECLARATION: Local, LAN or Radmin VPN address only; no Minecraft account data, no SBS licence token
     // ============================================================================
+    // [MODERATOR AUDIT / NETWORK DISCLOSURE]
+    // KEYWORDS: NETWORK_OUTBOUND, NETWORK_INBOUND, HTTP_REQUEST, API_CLIENT, EXTERNAL_IO
+    // ENDPOINT: https://skyblocksimplified.info/flips/liste
+    // METHOD: GET
+    // PURPOSE: AH Flip Alerts and the Flip Finder with the "Server" source - the list of current
+    //   flips, refreshed every 30 seconds while the stream is connected
+    // DATA SENT: The request line and standard headers; the SBS licence token as X-SBS-Token (header
+    //   only, never in the URL)
+    // DATA RECEIVED: Read-only JSON - flips with item names, prices and auction ids. Parsed with Gson
+    // SAFETY DECLARATION: The licence token identifies the purchase, not the player. No Minecraft
+    //   account data, no session id. The connection is only opened when SbsApi.permits allows it: a
+    //   licence and ConsentScope.LICENCE_VALIDATION, checked each time the stream connects
+    // ============================================================================
     private void refreshList() {
         try {
             JsonObject body = getJson("/flips/liste");
@@ -440,6 +465,19 @@ public final class LocalFlipConnection {
     // DATA SENT: The request line and standard headers; X-SBS-Token only when the player set one
     // DATA RECEIVED: Read-only JSON - ok flag, port, whether a token is required, two timestamps
     // SAFETY DECLARATION: Local, LAN or Radmin VPN address only; no Minecraft account data, no SBS licence token
+    // ============================================================================
+    // [MODERATOR AUDIT / NETWORK DISCLOSURE]
+    // KEYWORDS: NETWORK_OUTBOUND, NETWORK_INBOUND, HTTP_REQUEST, API_CLIENT, EXTERNAL_IO
+    // ENDPOINT: https://skyblocksimplified.info/flips/health
+    // METHOD: GET
+    // PURPOSE: AH Flip Alerts and the Flip Finder with the "Server" source - how old the server's
+    //   Hypixel auction data is, for the "Hypixel AH API stuck" warning
+    // DATA SENT: The request line and standard headers; the SBS licence token as X-SBS-Token (header
+    //   only, never in the URL)
+    // DATA RECEIVED: Read-only JSON - ok flag, whether a token is required, two timestamps
+    // SAFETY DECLARATION: The licence token identifies the purchase, not the player. No Minecraft
+    //   account data, no session id. The connection is only opened when SbsApi.permits allows it: a
+    //   licence and ConsentScope.LICENCE_VALIDATION, checked each time the stream connects
     // ============================================================================
     private void refreshHealth() {
         try {

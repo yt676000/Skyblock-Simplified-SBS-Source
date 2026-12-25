@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
@@ -46,7 +47,7 @@ public abstract class ChatSelectionMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$chatSelection(MouseButtonEvent event, boolean doubled,
                                                   CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() != RIGHT_BUTTON
+        if (Keys.button(event) != RIGHT_BUTTON
                 || !ConfigManager.getInstance().get().chatOptions.chatSelection) {
             return;
         }

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.skills.garden.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -280,7 +281,7 @@ public final class VisitorBazaarButtons {
 
     /** From {@code InventoryButtonsInputMixin}: {@code true} when a button took the click. */
     public boolean handleClick(AbstractContainerScreen<?> screen, MouseButtonEvent event) {
-        if (event.button() != 0 || !active(screen)) {
+        if (Keys.button(event) != 0 || !active(screen)) {
             return false;
         }
         for (Placed placed : layout(screen, Minecraft.getInstance().font)) {

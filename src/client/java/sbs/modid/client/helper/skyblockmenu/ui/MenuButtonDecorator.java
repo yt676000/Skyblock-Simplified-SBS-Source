@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.skyblockmenu.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -162,7 +163,7 @@ public final class MenuButtonDecorator implements SlotDecorator {
             if (slot == null || x < slot.x - 1 || x >= slot.x + 17 || y < slot.y - 1 || y >= slot.y + 17) {
                 continue;
             }
-            if (event.button() == 0 && Minecraft.getInstance().player != null
+            if (Keys.button(event) == 0 && Minecraft.getInstance().player != null
                     && COOLDOWN.tryFire(System.currentTimeMillis())) {
                 SBSCommands.run("/" + button.command());
                 clickedOn = screen;

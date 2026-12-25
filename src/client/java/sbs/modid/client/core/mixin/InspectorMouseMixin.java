@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Mixin;
@@ -67,7 +68,7 @@ public abstract class InspectorMouseMixin {
             return;
         }
         if (action == SBS_PRESS) {
-            inspector.onClick(button.button());
+            inspector.onClick(Keys.button(button));
         }
         ci.cancel();
     }

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.skills.hunting;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -66,7 +67,7 @@ public final class ShardFusion {
     /** Called for key presses while a container screen is open; true when the key was ours. */
     public static boolean handleKey(AbstractContainerScreen<?> screen, KeyEvent event) {
         SBSConfig.HuntingSettings cfg = cfg();
-        int key = event.key();
+        int key = Keys.code(event);
         if (key == 0 || (key != cfg.acceptFusionKey && key != cfg.repeatFusionKey)) {
             return false;
         }

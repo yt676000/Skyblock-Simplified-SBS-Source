@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.sacks;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -408,7 +409,7 @@ public final class SackOverlay {
         }
         int mx = (int) event.x();
         int my = (int) event.y();
-        if (event.button() == 0 && bar.handleClick(mx, my, scroll, value -> scroll = value)) {
+        if (Keys.button(event) == 0 && bar.handleClick(mx, my, scroll, value -> scroll = value)) {
             return true;
         }
         var cfg = ConfigManager.getInstance().get().skyblockMenu;

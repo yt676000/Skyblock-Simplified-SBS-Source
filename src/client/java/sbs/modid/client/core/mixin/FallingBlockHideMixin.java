@@ -25,10 +25,11 @@ import sbs.modid.client.core.config.ConfigManager;
 @Mixin(FallingBlockRenderer.class)
 public class FallingBlockHideMixin {
 
-    @Inject(method = "shouldRender(Lnet/minecraft/world/entity/item/FallingBlockEntity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z",
+    @Inject(method = "shouldRender(Lnet/minecraft/world/entity/item/FallingBlockEntity;Lnet/minecraft/client/renderer/culling/Frustum;DDDF)Z",
             at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$hideFallingBlocks(FallingBlockEntity entity, Frustum frustum,
                                                       double cameraX, double cameraY, double cameraZ,
+                                                      float partialTick,
                                                       CallbackInfoReturnable<Boolean> cir) {
         if (ConfigManager.getInstance().get().visuals.hideFallingBlocks) {
             cir.setReturnValue(false);

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.settings.layout;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -355,9 +356,9 @@ public final class SidebarLayoutScreen extends Screen {
         if (otherPicker != null && otherPicker.isOpen()) {
             return otherPicker.mouseClicked(event, doubled);
         }
-        if (categories.mouseClicked(event.x(), event.y(), event.button())
-                || pages.mouseClicked(event.x(), event.y(), event.button())
-                || otherPages.mouseClicked(event.x(), event.y(), event.button())) {
+        if (categories.mouseClicked(event.x(), event.y(), Keys.button(event))
+                || pages.mouseClicked(event.x(), event.y(), Keys.button(event))
+                || otherPages.mouseClicked(event.x(), event.y(), Keys.button(event))) {
             categories.setFocused(categories.contains(event.x(), event.y()));
             pages.setFocused(pages.contains(event.x(), event.y()));
             otherPages.setFocused(otherPages.contains(event.x(), event.y()));
@@ -397,16 +398,16 @@ public final class SidebarLayoutScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (otherPicker != null && otherPicker.isOpen() && event.key() == 256) {
+        if (otherPicker != null && otherPicker.isOpen() && Keys.code(event) == 256) {
             otherPicker.close();
             return true;
         }
         if (getFocused() instanceof SciFiTextField field && field.isFocused()) {
             return super.keyPressed(event);
         }
-        if (categories.keyPressed(event.key(), event.modifiers())
-                || pages.keyPressed(event.key(), event.modifiers())
-                || otherPages.keyPressed(event.key(), event.modifiers())) {
+        if (categories.keyPressed(Keys.code(event), Keys.modifiers(event))
+                || pages.keyPressed(Keys.code(event), Keys.modifiers(event))
+                || otherPages.keyPressed(Keys.code(event), Keys.modifiers(event))) {
             return true;
         }
         return super.keyPressed(event);

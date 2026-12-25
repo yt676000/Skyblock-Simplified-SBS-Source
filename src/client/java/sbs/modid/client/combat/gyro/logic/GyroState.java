@@ -321,18 +321,18 @@ public final class GyroState {
         if (System.currentTimeMillis() - castAt > PROBE_WINDOW_MS || probeSamples >= PROBE_MAX_SAMPLES) {
             return;
         }
-        double dx = packet.getX() - castCentre[0];
-        double dy = packet.getY() - castCentre[1];
-        double dz = packet.getZ() - castCentre[2];
+        double dx = packet.x() - castCentre[0];
+        double dy = packet.y() - castCentre[1];
+        double dz = packet.z() - castCentre[2];
         if (dx * dx + dy * dy + dz * dz > PROBE_REACH * PROBE_REACH) {
             return;
         }
         probeSamples++;
-        sumX += packet.getX();
-        sumY += packet.getY();
-        sumZ += packet.getZ();
+        sumX += packet.x();
+        sumY += packet.y();
+        sumZ += packet.z();
         if (probeTypes.size() < 8) {
-            String type = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(packet.getParticle().getType()));
+            String type = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(packet.particle().getType()));
             if (!probeTypes.contains(type)) {
                 probeTypes.add(type);
             }

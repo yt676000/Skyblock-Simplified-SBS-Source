@@ -26,7 +26,7 @@ import sbs.modid.client.helper.texture.logic.SkyblockItemModels;
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class TooltipStyleStripMixin {
 
-    @ModifyVariable(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;)V",
+    @ModifyVariable(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Z)V",
             at = @At("HEAD"), argsOnly = true)
     private Identifier skyblockSimplified$vanillaTooltipStyle(Identifier style) {
         if (style != null && SkyblockItemModels.HYPIXEL_NAMESPACE.equals(style.getNamespace())

@@ -125,7 +125,7 @@ public final class UrlGuard {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS][Net] Refused to open a link that is not on the allowlist");
             return false;
         }
-        ConfirmLinkScreen.confirmLinkNow(parent, checked.get().toString());
+        ConfirmLinkScreen.confirmLinkNow(parent, checked.get());
         return true;
     }
 }

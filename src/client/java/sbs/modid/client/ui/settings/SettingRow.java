@@ -76,6 +76,8 @@ public final class SettingRow {
 
     /** The bind code a key-capture row edits, so the keyboard overview can list it; else null. */
     private IntSupplier boundKey;
+    private IntConsumer keyAssign;
+    private boolean keyHoldOnly;
 
     private SettingRow(String label, WidgetFactory factory) {
         this(label, factory, false);
@@ -519,6 +521,7 @@ public final class SettingRow {
         SettingRow row = new SettingRow(label, (x, y, w, h) ->
                 new sbs.modid.client.ui.component.SciFiKeyCaptureButton(x, y, w, h, label, key, onAssign));
         row.boundKey = key;
+        row.keyAssign = onAssign;
         return row;
     }
 
@@ -528,6 +531,20 @@ public final class SettingRow {
      */
     public IntSupplier boundKey() {
         return boundKey;
+    }
+
+    /**
+     * Stores a bind code through this row's own setter ({@code 0} = unbound), so a key changed on the
+     * keyboard overview is saved exactly like one changed on the settings page. {@code null} for a row
+     * that is not a key-capture row.
+     */
+    public IntConsumer keyAssign() {
+        return keyAssign;
+    }
+
+    /** Whether this key row is polled as "held", which rules the wheel out (see {@link #holdKeybind}). */
+    public boolean keyHoldOnly() {
+        return keyHoldOnly;
     }
 
     /**
@@ -542,6 +559,8 @@ public final class SettingRow {
                 new sbs.modid.client.ui.component.SciFiKeyCaptureButton(x, y, w, h, label, key, onAssign,
                         true));
         row.boundKey = key;
+        row.keyAssign = onAssign;
+        row.keyHoldOnly = true;
         return row;
     }
 

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.lowball.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -488,7 +489,7 @@ public final class LowballWindow {
         if (!inPanel(mx, my)) {
             return false;
         }
-        if (event.button() != 0) {
+        if (Keys.button(event) != 0) {
             return true;
         }
         if (inCloseBox(mx, my)) {
@@ -594,8 +595,8 @@ public final class LowballWindow {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
     }
 
     private static int clamp(int value, int min, int max) {

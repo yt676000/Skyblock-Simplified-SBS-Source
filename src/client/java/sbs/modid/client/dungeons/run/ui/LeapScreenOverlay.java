@@ -401,7 +401,7 @@ public final class LeapScreenOverlay {
             return false;
         }
         Model m = model;
-        if (event.button() != 0) {
+        if (Keys.button(event) != 0) {
             return true;
         }
         if (m.toggle().contains(event.x(), event.y())) {

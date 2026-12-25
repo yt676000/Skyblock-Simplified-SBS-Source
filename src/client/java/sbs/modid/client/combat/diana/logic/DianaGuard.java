@@ -406,11 +406,11 @@ public final class DianaGuard {
             return DianaSnapshot.pos(pos);
         }
         if (input instanceof ClientboundLevelParticlesPacket packet) {
-            String type = packet.getParticle() == null ? "null"
-                    : String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(packet.getParticle().getType()));
+            String type = packet.particle() == null ? "null"
+                    : String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(packet.particle().getType()));
             return String.format(Locale.ROOT, "%s count=%d speed=%.4f offset=%.4f,%.4f,%.4f at %.3f,%.3f,%.3f",
-                    type, packet.getCount(), packet.getMaxSpeed(), packet.getXDist(), packet.getYDist(),
-                    packet.getZDist(), packet.getX(), packet.getY(), packet.getZ());
+                    type, packet.count(), packet.xMaxSpeed(), packet.xDist(), packet.yDist(),
+                    packet.zDist(), packet.x(), packet.y(), packet.z());
         }
         if (input instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket packet) {
             return String.format(Locale.ROOT, "sound %s pitch=%.4f at %.3f,%.3f,%.3f",

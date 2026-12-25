@@ -20,8 +20,10 @@ import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.location.SkyBlockLocation;
 import sbs.modid.client.helper.build.model.CameraRay;
+import sbs.modid.client.helper.build.model.CameraShot;
 import sbs.modid.client.helper.build.model.FreecamRules;
 import sbs.modid.client.helper.build.model.FreecamRules.Mode;
+import sbs.modid.client.helper.terrain.FarTerrainManager;
 
 import java.util.Locale;
 
@@ -40,12 +42,15 @@ import java.util.Locale;
  * <p>What the server sees does not change: the player entity stays where it is with its own
  * rotation. Movement keys and the mouse go to the camera (the input mixins); no attack, use, place,
  * break or pick starts while freecam is on ({@code FreecamClickMixin}); and {@link FreecamPacketGuard}
- * drops anything outgoing that a player standing still would not send. Nothing requests or keeps
- * chunks, and render distance is never touched.
+ * drops anything outgoing that a player standing still would not send. Freecam requests no chunks and
+ * never touches the render distance. What Far Terrain remembers is drawn as usual, from this client's
+ * own files.
  *
  * <p>On a server both modes are gated ({@link FreecamRules#refusal}), each with its own settings: a
  * toggle, default off; only the player's own Private Island and Gardens (their own or a visited
- * one); never dungeons, Kuudra or the Rift; a range from the player; other entities not drawn. It
+ * one); never dungeons, Kuudra or the Rift; a range from the player; other entities not drawn. In
+ * developer mode cinematic freecam also runs on the other islands and reaches to the edge of the
+ * loaded far terrain ({@link #filming}). It
  * snaps back on the key, the pause menu, damage, a teleport, a world change or leaving those places.
  */
 public final class Freecam {
@@ -75,6 +80,8 @@ public final class Freecam {
     private static FreecamRules.Reading last;
     /** Vanilla's smooth-camera option as it was before cinematic mouse smoothing switched it on. */
     private static Boolean smoothCameraBefore;
+    /** Mouse smoothing is paused after a jump until vanilla has dropped its leftover movement. */
+    private static boolean resumeSmoothing;
 
     // This tick's movement keys, handed over by the input mixin instead of reaching the player.
     private static boolean forward;
@@ -135,10 +142,20 @@ public final class Freecam {
                           boolean hideEntities, boolean noclip) {
     }
 
+    /** Cinematic freecam in developer mode: the wider limits for recording videos of the mod. */
+    private static boolean filming(Mode which) {
+        // DEV-ONLY: the maintainer's filming mode; the player feature works without it.
+        return which == Mode.CINEMATIC && sbs.modid.client.core.dev.DevMode.ACTIVE;
+    }
+
     private static Limits limits(Mode which) {
         if (which == Mode.CINEMATIC) {
             SBSConfig.CinematicCameraSettings c = cineCfg();
-            return new Limits(c.enabled, c.multiplayer, c.range, c.rangeSingleplayer, c.hideEntities,
+            // Far Terrain's configured window even while it is off, so switching it off and on for a
+            // before/after take does not pull the camera back.
+            int range = filming(which)
+                    ? FreecamRules.farTerrainRange(c.range, FarTerrainManager.liveRadius()) : c.range;
+            return new Limits(c.enabled, c.multiplayer, range, c.rangeSingleplayer, c.hideEntities,
                     c.noclip);
         }
         SBSConfig.BuildToolsSettings c = buildCfg();
@@ -235,6 +252,61 @@ public final class Freecam {
             Minecraft.getInstance().options.smoothCamera = smoothCameraBefore;
             smoothCameraBefore = null;
         }
+        resumeSmoothing = false;
+    }
+
+    /** Where the camera is right now. Only meaningful while freecam is on. */
+    static CameraShot shot(String island) {
+        return new CameraShot(x, y, z, yaw, pitch, island);
+    }
+
+    /** The angle being looked along: the camera's, or the player's while freecam is off. */
+    static float viewYaw() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return mode != null || player == null ? yaw : player.getYRot();
+    }
+
+    static float viewPitch() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return mode != null || player == null ? pitch : player.getXRot();
+    }
+
+    /**
+     * Puts the camera exactly at {@code shot}, at rest, starting cinematic freecam when none runs. The
+     * player does not move. A place past the range is refused rather than clamped: a camera a few
+     * blocks off would spoil a matching take unnoticed.
+     */
+    static void place(CameraShot shot) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        Mode target = mode == null ? Mode.CINEMATIC : mode;
+        Limits limits = limits(target);
+        double range = FreecamRules.effectiveRange(BuildGate.singleplayer(), limits.range(), limits.rangeSingleplayer());
+        double distance = player.getEyePosition().distanceTo(new Vec3(shot.x, shot.y, shot.z));
+        // The small allowance is for a shot saved on the edge itself.
+        if (range > 0 && distance > range + 0.01) {
+            BuildChat.warn(String.format(Locale.ROOT, "That is %.0f blocks from you, the camera reaches %.0f - "
+                    + "stand closer", distance, range));
+            return;
+        }
+        if (mode == null && !start(Mode.CINEMATIC)) {
+            return;
+        }
+        x = prevX = shot.x;
+        y = prevY = shot.y;
+        z = prevZ = shot.z;
+        vx = vy = vz = 0;
+        yaw = shot.yaw;
+        pitch = shot.pitch;
+        var options = Minecraft.getInstance().options;
+        if (options.smoothCamera) {
+            // With smoothing off for one mouse update, vanilla resets it (MouseHandler.turnPlayer);
+            // otherwise the rest of an earlier mouse movement would turn the camera off the shot.
+            options.smoothCamera = false;
+            resumeSmoothing = true;
+        }
     }
 
     private static FreecamRules.Place place() {
@@ -250,7 +322,9 @@ public final class Freecam {
 
     private static FreecamRules.Settings settings(Mode which) {
         Limits limits = limits(which);
-        return new FreecamRules.Settings(limits.multiplayer());
+        // Another player's Private Island stays closed in every mode.
+        return new FreecamRules.Settings(limits.multiplayer(),
+                filming(which) && !SkyBlockLocation.onIsland("Private Island"));
     }
 
     private static FreecamRules.Reading reading(Minecraft minecraft, LocalPlayer player) {
@@ -315,7 +389,7 @@ public final class Freecam {
                 case DAMAGE -> "you took damage";
                 case TELEPORT -> "you were moved";
                 case WORLD_CHANGE -> "the world changed";
-                case LEFT_AREA -> "only on your Private Island and on Gardens";
+                case LEFT_AREA -> "not available here";
                 case NONE -> "";
             });
             return;
@@ -324,6 +398,10 @@ public final class Freecam {
         prevY = y;
         prevZ = z;
         double speed = BASE_SPEED * speedFactor() * (fast ? 2.5 : 1);
+        if (which == Mode.CINEMATIC) {
+            speed = BASE_SPEED * speedFactor() * cineCfg().flySpeed / 100.0
+                    * (fast ? cineCfg().sprintSpeed / 100.0 : 1);
+        }
         double forwardAmount = (forward ? 1 : 0) - (back ? 1 : 0);
         double strafe = (left ? 1 : 0) - (right ? 1 : 0);
         double vertical = (up ? 1 : 0) - (down ? 1 : 0);
@@ -375,10 +453,15 @@ public final class Freecam {
         MagicStickInput.click(primary, target == null ? null : target.pos(), down);
     }
 
-    /** Mouse movement, handed over instead of turning the player. Same scale as vanilla's turn. */
+    /** Mouse movement, handed over instead of turning the player: vanilla's scale, times Look Speed. */
     public static void turn(double dx, double dy) {
-        yaw += (float) (dx * 0.15);
-        pitch = Math.max(-90f, Math.min(90f, pitch + (float) (dy * 0.15)));
+        if (resumeSmoothing) {
+            resumeSmoothing = false;
+            Minecraft.getInstance().options.smoothCamera = true;
+        }
+        double scale = 0.15 * (cinematic() ? cineCfg().lookSpeed / 100.0 : 1);
+        yaw += (float) (dx * scale);
+        pitch = Math.max(-90f, Math.min(90f, pitch + (float) (dy * scale)));
     }
 
     /** The camera position for this frame. */

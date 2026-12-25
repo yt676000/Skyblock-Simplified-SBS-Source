@@ -241,7 +241,7 @@ public final class TreasureChestTracker {
         long now = System.currentTimeMillis();
         for (Chest chest : chests) {
             LockpickSpot.Spot spot = LockpickSpot.locate(chest.x, chest.y, chest.z,
-                    packet.getX(), packet.getY(), packet.getZ());
+                    packet.x(), packet.y(), packet.z());
             if (spot == null) {
                 continue;
             }
@@ -260,7 +260,7 @@ public final class TreasureChestTracker {
             return false;
         }
         for (Chest chest : chests) {
-            if (LockpickSpot.inside(chest.x, chest.y, chest.z, packet.getX(), packet.getY(), packet.getZ())) {
+            if (LockpickSpot.inside(chest.x, chest.y, chest.z, packet.x(), packet.y(), packet.z())) {
                 return true;
             }
         }
@@ -365,10 +365,10 @@ public final class TreasureChestTracker {
      * probe. Which shape is the lock is unknown, and this is what says so.
      */
     private void logShape(ClientboundLevelParticlesPacket packet, LockpickSpot.Spot spot, Chest chest) {
-        String type = typeId(packet.getParticle());
+        String type = typeId(packet.particle());
         String shape = String.format(Locale.ROOT, "%s n=%d off=(%.2f,%.2f,%.2f) spd=%.3f",
-                type, packet.getCount(), packet.getXDist(), packet.getYDist(), packet.getZDist(),
-                packet.getMaxSpeed());
+                type, packet.count(), packet.xDist(), packet.yDist(), packet.zDist(),
+                packet.xMaxSpeed());
         if (shapesLogged.size() >= MAX_SHAPES_LOGGED || !shapesLogged.add(shape)) {
             return;
         }

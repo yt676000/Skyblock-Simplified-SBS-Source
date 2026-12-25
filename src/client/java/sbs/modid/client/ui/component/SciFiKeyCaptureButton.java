@@ -78,7 +78,7 @@ public class SciFiKeyCaptureButton extends AbstractButton implements KeyCaptureW
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (this.listening) {
-            int key = event.key();
+            int key = Keys.code(event);
             // Escape = unbind; every other key, Backspace included, binds as itself.
             bind(key == KEY_ESCAPE ? 0 : key);
             return true;
@@ -92,11 +92,11 @@ public class SciFiKeyCaptureButton extends AbstractButton implements KeyCaptureW
                 && event.y() >= getY() && event.y() < getY() + getHeight();
         if (this.listening && over) {
             // Bind a mouse button - any of the eight, not only the three the hand rests on.
-            bind(Keys.ofMouseButton(event.button()));
+            bind(Keys.ofMouseButton(Keys.button(event)));
             return true;
         }
         // Right-click a bound field to unbind it (a discoverable "clear", no listening needed).
-        if (!this.listening && over && event.button() == 1) {
+        if (!this.listening && over && Keys.button(event) == 1) {
             this.setter.accept(0);
             this.refusedWheel = false;
             return true;

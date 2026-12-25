@@ -8,6 +8,8 @@
 
 package sbs.modid.client.combat.carry.ui;
 
+import sbs.modid.client.core.keybind.TypingScreen;
+import sbs.modid.client.core.keybind.Keys;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
@@ -39,7 +41,7 @@ import java.util.Map;
  * it. User messages carry a self-reported name and are marked unverified; the server-provided
  * disclaimer is pinned above every chat.
  */
-public final class CarryScreen extends Screen {
+public final class CarryScreen extends Screen implements TypingScreen {
 
     private static final int KEY_ESCAPE = 256;
     private static final int KEY_ENTER = 257;
@@ -394,7 +396,7 @@ public final class CarryScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
+        int key = Keys.code(event);
         for (Field field : activeFields()) {
             if (!field.focused) {
                 continue;
@@ -425,6 +427,16 @@ public final class CarryScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean typing() {
+        for (Field field : activeFields()) {
+            if (field.focused) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

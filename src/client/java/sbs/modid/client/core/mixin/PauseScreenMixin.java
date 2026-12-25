@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -86,15 +87,14 @@ public abstract class PauseScreenMixin extends Screen {
     }
 
     /** Persists the per-button layout however the editor is left – Escape included. */
-    @Override
-    public void removed() {
+    @Inject(method = "removed", at = @At("HEAD"))
+    private void skyblockSimplified$saveLayout(CallbackInfo ci) {
         if (skyblockSimplified$editor != null) {
             PauseMenuStyles.save();
         }
-        super.removed();
     }
 
-    // The three mouse methods below are ADDED OVERRIDES, not @Inject: neither PauseScreen nor Screen
+    // The mouse methods below are ADDED OVERRIDES, not @Inject: neither PauseScreen nor Screen
     // declares them in this version - they exist only as ContainerEventHandler defaults, and an
     // @Inject naming a method the target class does not have fails at mixin-apply time.
 
@@ -104,7 +104,7 @@ public abstract class PauseScreenMixin extends Screen {
         // instead of pressing it. It only claims clicks that land ON a menu button, which is what
         // leaves the editor's own Reset / Align / Save & Exit reachable through normal dispatch.
         if (skyblockSimplified$editor != null
-                && skyblockSimplified$editor.mouseClicked(event.x(), event.y(), event.button())) {
+                && skyblockSimplified$editor.mouseClicked(event.x(), event.y(), Keys.button(event))) {
             return true;
         }
         return super.mouseClicked(event, doubled);

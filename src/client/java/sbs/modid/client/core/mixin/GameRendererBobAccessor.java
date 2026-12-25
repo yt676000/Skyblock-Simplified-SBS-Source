@@ -12,13 +12,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
  * The camera shake vanilla folds into the level's projection matrix in
- * {@code GameRenderer.renderLevel} (verified on the 26.2 jar): damage tilt ({@code bobHurt}), view
- * bobbing ({@code bobView}) and the nausea / portal warp driven by the two spinning-effect fields.
+ * {@code GameRenderer.renderLevel} (verified on the 26.3 jar): damage tilt ({@code bobHurt}), view
+ * bobbing ({@code bobView}) and the nausea / portal warp driven by {@code PlayerRenderState}.
  * {@code Camera.getViewRotationProjectionMatrix} has none of it, so {@code FrameCamera} rebuilds the
  * level's matrix through these - calling vanilla's own methods keeps it identical, including the
  * damage-tilt strength option.
@@ -31,10 +30,4 @@ public interface GameRendererBobAccessor {
 
     @Invoker("bobView")
     void skyblockSimplified$bobView(CameraRenderState cameraState, PoseStack poseStack);
-
-    @Accessor("spinningEffectTime")
-    float skyblockSimplified$spinningEffectTime();
-
-    @Accessor("spinningEffectSpeed")
-    float skyblockSimplified$spinningEffectSpeed();
 }

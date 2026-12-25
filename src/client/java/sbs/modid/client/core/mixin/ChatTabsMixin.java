@@ -44,6 +44,8 @@ public abstract class ChatTabsMixin {
     private void skyblockSimplified$countUnread(GuiMessage message, CallbackInfo ci) {
         if (message != null) {
             ChatTabs.getInstance().onMessageStored(message.content());
+            // The AH Flip Screen keeps its own capped copy: this history is cleared on a server switch.
+            sbs.modid.client.economy.auctions.logic.FlipDeskChat.getInstance().onMessage(message.content());
         }
     }
 

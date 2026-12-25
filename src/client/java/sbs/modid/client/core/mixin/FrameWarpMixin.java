@@ -8,7 +8,6 @@
 
 package sbs.modid.client.core.mixin;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Final;
@@ -31,8 +30,8 @@ public abstract class FrameWarpMixin {
 
     @Inject(method = "renderLevel",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand"))
-    private void skyblockSimplified$frameWarp(DeltaTracker deltaTracker, CallbackInfo ci) {
+                    target = "Lnet/minecraft/client/renderer/GameRenderer;render3dHud"))
+    private void skyblockSimplified$frameWarp(CallbackInfo ci) {
         GameRenderer self = (GameRenderer) (Object) this;
         FrameWarp.apply(this.minecraft, self.mainRenderTarget(),
                 self.gameRenderState().levelRenderState.cameraRenderState);

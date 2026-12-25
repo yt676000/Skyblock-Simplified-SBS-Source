@@ -339,7 +339,7 @@ public final class LayoutRecorder {
     public void openFolder() {
         try {
             java.nio.file.Files.createDirectories(LayoutStore.dir());
-            net.minecraft.util.Util.getPlatform().openPath(LayoutStore.dir());
+            com.mojang.blaze3d.Blaze3D.openPath(LayoutStore.dir());
         } catch (Exception e) {
             sbs.modid.SkyblockSimplifiedSBS.LOGGER.warn("[SBS][Layouts] could not open {}: {}",
                     LayoutStore.dir(), e.toString());

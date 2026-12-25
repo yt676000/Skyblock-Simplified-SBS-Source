@@ -214,6 +214,9 @@ public final class CommandRegistry {
                 "/sbs help map");
         root(l, "skyblocksimplified", "", "", "The long name of /sbs.", GENERAL);
         sbs(l, "keybind", List.of("keybinds"), "", "", "Opens the keybind editor: keys that run commands.", GENERAL);
+        sbs(l, "keyboard", List.of(), "", "",
+                "Opens the Keyboard Overview: see which keys are free or taken, Minecraft's included, and change them.",
+                GENERAL);
         sbs(l, "map", List.of(), "[place]", "<text>",
                 "Opens the island maps; with a place name, travels straight there.", QOL, "/sbs map bazaar");
         sbs(l, "chmap", List.of(), "[mark <label>|unmark [label]|share [structure|all] [pc|ac|gc|cc]]", "mark|unmark|share",
@@ -234,6 +237,8 @@ public final class CommandRegistry {
         sbs(l, "mayor", List.of(), "[item]", "<text>",
                 "Shows the mayor, their perks and the election; with an item, its price history by mayor.",
                 ECONOMY, "/sbs mayor hyperion");
+        sbs(l, "flipscreen", List.of(), "", "",
+                "Opens the AH Flip Screen: flips, chat, profit and what you bought on one page.", ECONOMY);
         sbs(l, "cph", List.of(), "reset", "reset", "Restarts the Coins per Hour session.", ECONOMY);
         sbs(l, "dice", List.of(), "reset [all]", "reset",
                 "Restarts the Dice Profit session; \"all\" also clears the profile's all-time totals.", ECONOMY);
@@ -346,10 +351,11 @@ public final class CommandRegistry {
                 "Starts the Rejoin Timer by hand, for a kick the mod did not notice.", QOL);
         sbs(l, "waypoint", List.of("waypoints"), "clear|list", "clear|list",
                 "Lists or clears the waypoints picked up from chat coordinates.", QOL);
-        l.add(new Command("sbs", "freecam", List.of(), "", "",
-                "Toggles cinematic freecam - a smooth camera for videos that never acts or selects.", QOL,
+        l.add(new Command("sbs", "freecam", List.of(), "[save|tp|list|delete] [name]", "<text>",
+                "Toggles cinematic freecam - a smooth camera for videos that never acts or selects. save "
+                        + "keeps the camera's position and angle, tp moves the camera back to it.", QOL,
                 "Cinematic Camera", () -> sbs.modid.client.core.config.ConfigManager.getInstance()
-                        .get().cinematicCamera.enabled, Visibility.PUBLIC, "/sbs freecam"));
+                        .get().cinematicCamera.enabled, Visibility.PUBLIC, "/sbs freecam tp intro"));
 
         // --- Build Tools: typed //<verb>, so each verb is a root named "/<verb>". Their suggestion
         // nodes are built by BuildCommandTree (tab = null here); the verb table is BuildCommand.

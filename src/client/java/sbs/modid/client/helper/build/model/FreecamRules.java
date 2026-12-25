@@ -27,8 +27,11 @@ public final class FreecamRules {
                         boolean kuudra, boolean rift) {
     }
 
-    /** The multiplayer settings the gate reads. */
-    public record Settings(boolean multiplayerEnabled) {
+    /**
+     * The multiplayer settings the gate reads. {@code anyIsland} is cinematic freecam in developer
+     * mode, for filming: every island but dungeons, Kuudra, the Rift and other players' islands.
+     */
+    public record Settings(boolean multiplayerEnabled, boolean anyIsland) {
     }
 
     /** The scoreboard zone on the player's own island. CONFIRMED - 11,191 readings in the play logs. */
@@ -55,7 +58,7 @@ public final class FreecamRules {
      * Why freecam may not run at {@code place}, or {@code null} when it may. Dungeons, Kuudra and the
      * Rift refuse whatever the settings; singleplayer has no other limit; on a server the multiplayer
      * toggle must be on and the player must be on their own Private Island or on a Garden (theirs or
-     * a visited one). No setting widens this.
+     * a visited one). No player setting widens this; only {@link Settings#anyIsland} does.
      */
     public static String refusal(Place place, Settings settings) {
         if (place.dungeon() || place.kuudra() || place.rift()) {
@@ -67,7 +70,7 @@ public final class FreecamRules {
         if (!settings.multiplayerEnabled()) {
             return MP_OFF;
         }
-        if (!place.ownPrivateIsland() && !place.garden()) {
+        if (!settings.anyIsland() && !place.ownPrivateIsland() && !place.garden()) {
             return AREA;
         }
         return null;
@@ -134,6 +137,14 @@ public final class FreecamRules {
     /** The range that applies: the setting on a server; in singleplayer only if the player set one. */
     public static double effectiveRange(boolean singleplayer, int multiplayerRange, int singleplayerRange) {
         return singleplayer ? Math.max(0, singleplayerRange) : Math.max(1, multiplayerRange);
+    }
+
+    /**
+     * The range while filming over far terrain: as far as remembered chunks are kept loaded around
+     * the player, never less than the range setting. Past that edge there is nothing to look at.
+     */
+    public static int farTerrainRange(int range, int loadedChunks) {
+        return Math.max(range, loadedChunks * 16);
     }
 
     /**

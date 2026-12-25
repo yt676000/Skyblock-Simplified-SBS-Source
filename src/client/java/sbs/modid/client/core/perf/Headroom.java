@@ -92,8 +92,8 @@ public final class Headroom {
         double fps;
         if (limit > 0 && limit < Options.UNLIMITED_FRAMERATE_CUTOFF) {
             fps = limit;
-        } else if (options.enableVsync().get() && mc.getWindow().getRefreshRate() > 0) {
-            fps = mc.getWindow().getRefreshRate();
+        } else if (options.enableVsync().get() && mc.getWindow().getActiveVideoMode().getRefreshRate() > 0) {
+            fps = mc.getWindow().getActiveVideoMode().getRefreshRate();
         } else {
             fps = DEFAULT_TARGET_FPS;
         }

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
@@ -32,7 +33,7 @@ public abstract class LotusWikiClickMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$lotusWikiClick(MouseButtonEvent event, boolean doubled,
                                                    CallbackInfoReturnable<Boolean> cir) {
-        if (event.button() != 0 || !event.hasShiftDown() || this.hoveredSlot == null
+        if (Keys.button(event) != 0 || !event.hasShiftDown() || this.hoveredSlot == null
                 || !this.hoveredSlot.hasItem()) {
             return;
         }

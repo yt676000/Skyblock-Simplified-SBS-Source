@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.build.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -460,7 +461,7 @@ public final class QuickPasteScreen extends Screen {
         if (scrollbar.handleClick(event.x(), event.y(), scrollRow, this::setScroll)) {
             return true;
         }
-        if (event.button() == 1) {
+        if (Keys.button(event) == 1) {
             for (AbstractButton widget : cardWidgets) {
                 if (widget instanceof BuildCard card && card.isMouseOver(event.x(), event.y())) {
                     openPopup(card.entry(), event.x(), event.y());
@@ -501,7 +502,7 @@ public final class QuickPasteScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == 256) {   // Escape: the popup, then the edit bar, then the screen
+        if (Keys.code(event) == 256) {   // Escape: the popup, then the edit bar, then the screen
             if (popupEntry != null) {
                 popupEntry = null;
                 return true;
@@ -511,7 +512,7 @@ public final class QuickPasteScreen extends Screen {
                 return true;
             }
         }
-        if ((event.key() == 257 || event.key() == 335) && editField != null && getFocused() == editField) {
+        if ((Keys.code(event) == 257 || Keys.code(event) == 335) && editField != null && getFocused() == editField) {
             confirmEdit(editField.getValue());
             return true;
         }

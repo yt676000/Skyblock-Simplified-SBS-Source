@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.hud.edit.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
@@ -297,7 +298,7 @@ public final class HudEditorScreen extends Screen implements sbs.modid.client.ui
         // inside it must never reach the element behind it.
         if (opacityElement != null) {
             if (inPopup(event.x(), event.y())) {
-                Dial hit = event.button() == LEFT_BUTTON ? dialAt(event.x(), event.y()) : null;
+                Dial hit = Keys.button(event) == LEFT_BUTTON ? dialAt(event.x(), event.y()) : null;
                 if (hit != null) {
                     draggingDial = hit;
                     setOpacityFromMouse(hit, event.x());
@@ -306,7 +307,7 @@ public final class HudEditorScreen extends Screen implements sbs.modid.client.ui
             }
             opacityElement = null; // clicking anywhere else dismisses it, and still does its own job
         }
-        if (event.button() == RIGHT_BUTTON) {
+        if (Keys.button(event) == RIGHT_BUTTON) {
             HudElement hit = elementAt(event.x(), event.y());
             if (hit != null) {
                 openOpacityPopup(hit, event.x(), event.y());
@@ -314,7 +315,7 @@ public final class HudEditorScreen extends Screen implements sbs.modid.client.ui
             }
             return false;
         }
-        if (event.button() == MIDDLE_BUTTON) {
+        if (Keys.button(event) == MIDDLE_BUTTON) {
             HudElement hit = elementAt(event.x(), event.y());
             if (hit != null) {
                 openSettingsFor(hit);

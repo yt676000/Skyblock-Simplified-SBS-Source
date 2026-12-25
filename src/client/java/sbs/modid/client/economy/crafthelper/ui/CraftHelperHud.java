@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.crafthelper.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -175,7 +176,7 @@ public final class CraftHelperHud {
         double lx = localX(event.x());
         double ly = localY(event.y());
         if (panel.popupOpen()) {
-            return panel.click(lx, ly, event.button());
+            return panel.click(lx, ly, Keys.button(event));
         }
         if (lx < boxX || lx >= boxX + boxW || ly < boxY || ly >= boxY + boxH) {
             return false;
@@ -184,12 +185,12 @@ public final class CraftHelperHud {
         if (pins.size() > 1 && ly >= stripTop) {
             int index = (int) ((lx - boxX - PAD) / ICON);
             int perRow = Math.max(1, (boxW - PAD * 2) / ICON);
-            if (event.button() == 0 && index >= 0 && index < Math.min(pins.size(), perRow) && lx >= boxX + PAD) {
+            if (Keys.button(event) == 0 && index >= 0 && index < Math.min(pins.size(), perRow) && lx >= boxX + PAD) {
                 CraftPins.getInstance().show(pins.get(index));
             }
             return true;
         }
-        panel.click(lx, ly, event.button());
+        panel.click(lx, ly, Keys.button(event));
         return true;
     }
 

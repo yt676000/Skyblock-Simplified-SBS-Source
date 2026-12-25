@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.recipe.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -462,15 +463,15 @@ public final class RecipeViewerScreen extends Screen {
         double my = event.y();
         // An open Craft Helper recipe list takes the click first, wherever it lands.
         if (selected != null && treeView && treePanel.popupOpen()) {
-            return treePanel.click(mx, my, event.button());
+            return treePanel.click(mx, my, Keys.button(event));
         }
         // Middle Click on any item icon or row: /bz for a Bazaar product, /ahsearch otherwise.
-        if (event.button() == 2 && priceKeyHovered != null) {
+        if (Keys.button(event) == 2 && priceKeyHovered != null) {
             MarketSearch.run(priceKeyHovered);
             return true;
         }
         // Click on an amount (count or price): onto the clipboard, as plain digits.
-        if (event.button() == 0 && selected != null) {
+        if (Keys.button(event) == 0 && selected != null) {
             for (CopyTarget t : copyTargets) {
                 if (mx >= t.x0() && mx < t.x1() && my >= t.y0() && my < t.y1()) {
                     Minecraft.getInstance().keyboardHandler.setClipboard(t.text());
@@ -496,7 +497,7 @@ public final class RecipeViewerScreen extends Screen {
         }
 
         String pet = selectedPet();
-        if (pet != null && event.button() == 0) {
+        if (pet != null && Keys.button(event) == 0) {
             java.util.List<Integer> rarities = sbs.modid.client.economy.recipe.logic.PetData.raritiesOf(pet);
             int chip = sbs.modid.client.ui.render.ChipSwitch.hit(this.font, innerX, petChipsY(), mx, my,
                     rarityLabels(rarities));
@@ -529,7 +530,7 @@ public final class RecipeViewerScreen extends Screen {
         }
 
         // Detail mode: Craft Helper star, Recipe / Tree switch, and the tree itself.
-        if (craftHelperOn() && event.button() == 0 && my >= detailTop - 2 && my < detailTop + 11) {
+        if (craftHelperOn() && Keys.button(event) == 0 && my >= detailTop - 2 && my < detailTop + 11) {
             if (mx >= starX() - 2 && mx < starX() + 9) {
                 CraftPins.getInstance().togglePin(selected.lookupId());
                 return true;
@@ -543,7 +544,7 @@ public final class RecipeViewerScreen extends Screen {
             }
         }
         if (craftHelperOn() && treeView && my < treeBottom()
-                && treePanel.click(mx, my, event.button())) {
+                && treePanel.click(mx, my, Keys.button(event))) {
             return true;
         }
 
@@ -640,11 +641,11 @@ public final class RecipeViewerScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         hotkeyChar.disarm(); // a new key press: the next character is the player's own
-        if (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && selected != null && treeView && treePanel.escape()) {
+        if (Keys.code(event) == sbs.modid.client.core.keybind.Glfw.GLFW_KEY_ESCAPE && selected != null && treeView && treePanel.escape()) {
             return true;
         }
         int openKey = ConfigManager.getInstance().get().priceHistory.openKey;
-        if (openKey != 0 && event.key() == openKey
+        if (openKey != 0 && Keys.code(event) == openKey
                 && (searchBox == null || !searchBox.isFocused())
                 && priceKeyHovered != null) {
             Minecraft.getInstance().setScreenAndShow(new PriceHistoryScreen(

@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.Vec3;
@@ -75,7 +76,7 @@ public final class FrameCamera {
             // No level frame was extracted, so there is no render state to match - plain camera.
             camera.getViewRotationProjectionMatrix(VIEW_PROJECTION);
         } else {
-            levelViewProjection(renderer, player, minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            levelViewProjection(renderer);
         }
         position = camera.position();
         guiWidth = g.guiWidth();
@@ -83,7 +84,7 @@ public final class FrameCamera {
     }
 
     /** {@code GameRenderer.renderLevel}'s projection, times the view rotation, into {@link #VIEW_PROJECTION}. */
-    private static void levelViewProjection(GameRenderer renderer, LocalPlayer player, float partialTick) {
+    private static void levelViewProjection(GameRenderer renderer) {
         GameRenderState state = renderer.gameRenderState();
         CameraRenderState cameraState = state.levelRenderState.cameraRenderState;
         OptionsRenderState options = state.optionsRenderState;
@@ -97,14 +98,12 @@ public final class FrameCamera {
         Matrix4f m = VIEW_PROJECTION.set(cameraState.projectionMatrix).mul(BOB.last().pose());
 
         float effectScale = options.screenEffectScale;
-        float portal = Mth.lerp(partialTick, player.oPortalEffectIntensity, player.portalEffectIntensity);
-        float nausea = player.getEffectBlendFactor(MobEffects.NAUSEA, partialTick);
-        float spin = Math.max(portal, nausea) * (effectScale * effectScale);
+        PlayerRenderState warp = state.levelRenderState.playerRenderState;
+        float spin = Math.max(warp.portalEffectIntensity, warp.nauseaEffectIntensity) * (effectScale * effectScale);
         if (spin > 0.0F) {
             float skew = 5.0F / (spin * spin + 5.0F) - spin * 0.04F;
             skew *= skew;
-            float angle = (bob.skyblockSimplified$spinningEffectTime()
-                    + partialTick * bob.skyblockSimplified$spinningEffectSpeed()) * DEG_TO_RAD;
+            float angle = warp.spinningEffectAngle * DEG_TO_RAD;
             m.rotate(angle, 0.0F, SPIN_AXIS, SPIN_AXIS);
             m.scale(1.0F / skew, 1.0F, 1.0F);
             m.rotate(-angle, 0.0F, SPIN_AXIS, SPIN_AXIS);

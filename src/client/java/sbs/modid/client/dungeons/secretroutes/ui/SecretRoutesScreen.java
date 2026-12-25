@@ -8,6 +8,8 @@
 
 package sbs.modid.client.dungeons.secretroutes.ui;
 
+import sbs.modid.client.core.keybind.TypingScreen;
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -37,7 +39,7 @@ import java.util.List;
  * <p>Immediate-mode buttons/fields exactly like {@link MiningRoutesScreen}: rects + actions are
  * rebuilt each frame and hit-tested on click.
  */
-public final class SecretRoutesScreen extends Screen {
+public final class SecretRoutesScreen extends Screen implements TypingScreen {
 
     private static final int KEY_ESCAPE = 256;
     private static final int KEY_ENTER = 257;
@@ -154,7 +156,7 @@ public final class SecretRoutesScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
+        int key = Keys.code(event);
         for (Field f : fields()) {
             if (!f.focused) {
                 continue;
@@ -180,6 +182,16 @@ public final class SecretRoutesScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean typing() {
+        for (Field field : fields()) {
+            if (field.focused) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

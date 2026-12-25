@@ -152,6 +152,14 @@ public final class FarTerrainEnclosure {
             return;
         }
         tickCounter++;
+        if (sbs.modid.client.helper.build.logic.Freecam.active()) {
+            // The rays start at the player, but the view is the camera's: it may be far outside the
+            // cave the player stands in, so the whole view is drawn while freecam flies.
+            enclosedTicks = 0;
+            engaged = false;
+            nextSample = 0;
+            return;
+        }
         if (tickCounter < nextSample) {
             return;
         }

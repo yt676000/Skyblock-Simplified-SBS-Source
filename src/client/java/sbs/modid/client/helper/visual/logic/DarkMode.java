@@ -73,7 +73,7 @@ public final class DarkMode {
     /**
      * The tick count the world clock should report, or {@code -1} to leave it alone.
      *
-     * <p>Read by {@code DarkModeClockMixin} on {@code ClientClockManager.getTotalTicks}, which is the
+     * <p>Read by {@code DarkModeClockMixin} on {@code ClientClockInstance.totalTicks}, which is the
      * one place the client answers "what time is it". Everything time-driven hangs off it through
      * {@code AttributeTrackSampler}: the sun and moon angles, the star brightness, the sky and fog
      * colours, the sky light factor and the ambient light colour. Overriding it there is therefore a

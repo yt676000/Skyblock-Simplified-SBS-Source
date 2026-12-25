@@ -34,11 +34,11 @@
     "PreviewNametagMixin",
     "SelfNametagMixin",
     "TranslucentRenderTypesMixin",
-    "TranslucentTrimsSheetMixin",
     "ViewBobbingMixin",
     "SingleQuadParticleAccessor",
     "StarredMobOutlineMixin",
     "StreamerNametagMixin",
+    "SwingStateAccessor",
     "SwingSpeedMixin",
     "ThirdPersonCrosshairMixin",
     "ThirdPersonItemMixin"

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.skills.fishing.ui;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -222,7 +223,7 @@ public final class SeaCreatureAnnounceScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         // Escape closes back to the settings page even while the search box is focused.
-        if (event.key() == 256) {
+        if (Keys.code(event) == 256) {
             onClose();
             return true;
         }

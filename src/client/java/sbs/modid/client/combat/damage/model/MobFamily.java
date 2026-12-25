@@ -16,7 +16,7 @@ import net.minecraft.world.entity.animal.squid.Squid;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Endermite;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.monster.Guardian;
@@ -48,7 +48,7 @@ public enum MobFamily {
         }
         // Hypixel counts Endermites as Ender mobs ("Ender Slayer now works on all Ender mobs"),
         // so the Ender checks run before the vanilla-arthropod ones.
-        if (entity instanceof EnderMan || entity instanceof Endermite
+        if (entity instanceof Enderman || entity instanceof Endermite
                 || entity instanceof EnderDragon || entity instanceof Shulker) {
             return ENDER;
         }

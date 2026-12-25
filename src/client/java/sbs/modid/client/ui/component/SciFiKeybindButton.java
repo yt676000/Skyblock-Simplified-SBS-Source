@@ -71,7 +71,7 @@ public class SciFiKeybindButton extends AbstractButton implements KeyCaptureWidg
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (this.listening) {
-            int key = event.key();
+            int key = Keys.code(event);
             // Escape = unbind; every other key, Backspace included, binds as itself.
             assign(key == KEY_ESCAPE ? CommandKeybind.UNBOUND : key);
             return true; // consume (also stops Escape from closing the screen)
@@ -83,13 +83,13 @@ public class SciFiKeybindButton extends AbstractButton implements KeyCaptureWidg
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         boolean over = event.x() >= getX() && event.x() < getX() + getWidth()
                 && event.y() >= getY() && event.y() < getY() + getHeight();
-        if (this.listening && over && event.button() == 0) {
+        if (this.listening && over && Keys.button(event) == 0) {
             stopListening();   // left-click the button again = cancel, binding unchanged
             return true;
         }
         if (this.listening && over) {
             // Bind a mouse button - any of the eight, not only the three the hand rests on.
-            assign(Keys.ofMouseButton(event.button()));
+            assign(Keys.ofMouseButton(Keys.button(event)));
             return true;
         }
         return super.mouseClicked(event, doubled);

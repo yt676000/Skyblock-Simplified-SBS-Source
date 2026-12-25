@@ -370,7 +370,7 @@ public final class GhostModels {
         }
         poseStack.mulPose(transformation);
         context.submitNodeCollector().submitModel(model, new SkullModelBase.State(), poseStack, renderType,
-                light, OverlayTexture.NO_OVERLAY, ARGB.white(alpha), null, 0, null);
+                light, OverlayTexture.NO_OVERLAY, ARGB.white(alpha));
         poseStack.popPose();
         // Render types are memoised per texture, so this logs once per distinct skin.
         if (LOGGED_PROBES.add(renderType)) {

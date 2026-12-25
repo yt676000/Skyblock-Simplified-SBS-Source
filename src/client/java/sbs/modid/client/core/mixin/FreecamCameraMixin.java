@@ -9,6 +9,7 @@
 package sbs.modid.client.core.mixin;
 
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,7 +25,7 @@ import sbs.modid.client.helper.build.logic.Freecam;
  * drawn where they stand. Nothing about the player entity changes.
  *
  * <p>The second hook does for freecam what vanilla does for a spectator inside a block
- * ({@code Camera.extractRenderState}, checked in the 26.2 bytecode): occlusion culling is switched off
+ * ({@code Camera.extractRenderState}, checked in the 26.3 bytecode): occlusion culling is switched off
  * while the camera sits in a solid block, or the chunk graph would cull everything around it. The
  * in-block screen overlay needs nothing: vanilla takes it from the player's eyes, not the camera.
  * The zoom ({@code calculateFov}) is untouched and keeps working.
@@ -51,7 +52,7 @@ public abstract class FreecamCameraMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void skyblockSimplified$freecamCulling(CameraRenderState state, float partialTick, CallbackInfo ci) {
+    private void skyblockSimplified$freecamCulling(CameraRenderState state, DeltaTracker deltaTracker, CallbackInfo ci) {
         if (Freecam.cameraInSolid()) {
             state.smartCull = false;
         }

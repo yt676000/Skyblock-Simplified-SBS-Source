@@ -10,8 +10,12 @@ package sbs.modid.client.core.keybind;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLMouse;
 
 /**
  * Shared key / mouse handling for the SBS keybind config ints — the one place that decides what a
@@ -25,7 +29,7 @@ import org.lwjgl.glfw.GLFW;
  * <table>
  *   <caption>The code space</caption>
  *   <tr><td>{@code 0}</td><td>unbound</td></tr>
- *   <tr><td>{@code 1}..{@code 348}</td><td>GLFW key codes, exactly what {@code KeyEvent.key()} returns</td></tr>
+ *   <tr><td>{@code 1}..{@code 348}</td><td>GLFW key codes, what {@link #code} returns for a key event</td></tr>
  *   <tr><td>{@link #MOUSE_BASE}{@code + 0..7}</td><td>all eight GLFW mouse buttons</td></tr>
  *   <tr><td>{@link #WHEEL_UP} / {@link #WHEEL_DOWN}</td><td>the wheel, one code per direction</td></tr>
  * </table>
@@ -43,7 +47,7 @@ public final class Keys {
     public static final int MOUSE_BASE = 10_000;
 
     /** Highest GLFW mouse button ({@code GLFW_MOUSE_BUTTON_LAST}): eight buttons, indices 0..7. */
-    public static final int MOUSE_BUTTON_LAST = GLFW.GLFW_MOUSE_BUTTON_LAST;
+    public static final int MOUSE_BUTTON_LAST = Glfw.GLFW_MOUSE_BUTTON_LAST;
 
     /**
      * The middle mouse button, as a bind code.
@@ -52,7 +56,7 @@ public final class Keys {
      * config field defaulting to a bare {@code 10002} says nothing about what it is. Every other
      * button stays anonymous - {@link #ofMouseButton} builds those.
      */
-    public static final int MOUSE_MIDDLE = MOUSE_BASE + GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
+    public static final int MOUSE_MIDDLE = MOUSE_BASE + Glfw.GLFW_MOUSE_BUTTON_MIDDLE;
 
     /** Wheel scrolled away from the player. Clear of {@link #MOUSE_BASE} + every button index. */
     public static final int WHEEL_UP = 10_100;
@@ -61,6 +65,26 @@ public final class Keys {
     public static final int WHEEL_DOWN = 10_101;
 
     private Keys() {
+    }
+
+    /** The key behind an event as a bind code. The game's own number is an SDL one - see {@link Glfw}. */
+    public static int code(KeyEvent event) {
+        return Glfw.fromSdl(event.key());
+    }
+
+    /** The mouse button behind an event: 0 left, 1 right, 2 middle, then the side buttons. */
+    public static int button(MouseButtonEvent event) {
+        return Glfw.buttonFromSdl(event.button());
+    }
+
+    /** {@link #button(MouseButtonEvent)} for the raw info the mouse handler passes around. */
+    public static int button(MouseButtonInfo info) {
+        return Glfw.buttonFromSdl(info.button());
+    }
+
+    /** The modifiers of an event in the bits {@link CommandKeybind} stores. */
+    public static int modifiers(InputWithModifiers event) {
+        return Glfw.modifiersFromSdl(event.modifiers());
     }
 
     /** Whether {@code code} is one of the eight mouse buttons. */
@@ -100,7 +124,7 @@ public final class Keys {
     /**
      * Whether the bound key / mouse button is currently held.
      *
-     * <p>Mouse buttons are read straight from GLFW rather than from {@code MouseHandler}'s
+     * <p>Mouse buttons are read straight from SDL rather than from {@code MouseHandler}'s
      * left/right/middle flags: those are only updated while no screen is open, so a hold-and-click
      * feature inside a container (Slot Lock) would never see the button go down.
      */
@@ -108,12 +132,12 @@ public final class Keys {
         if (code == 0 || isWheel(code)) {
             return false;   // the wheel is a press, never a hold
         }
-        Minecraft mc = Minecraft.getInstance();
         int button = mouseButton(code);
         if (button >= 0) {
-            return GLFW.glfwGetMouseButton(mc.getWindow().handle(), button) == GLFW.GLFW_PRESS;
+            return Minecraft.getInstance().isWindowActive()
+                    && (SDLMouse.SDL_GetMouseState(null, null) & 1 << Glfw.buttonToSdl(button) - 1) != 0;
         }
-        return InputConstants.isKeyDown(mc.getWindow(), code);
+        return isKeyDown(code);
     }
 
     /** The display label for a bound code ("None" / "Mouse Left" / "Wheel Up" / a key name). */
@@ -139,35 +163,35 @@ public final class Keys {
             });
         }
         try {
-            return InputConstants.Type.KEYSYM.getOrCreate(code).getDisplayName();
+            return InputConstants.Type.KEYBOARD.getOrCreate(Glfw.toSdl(code)).getDisplayName();
         } catch (Throwable t) {
             return Component.literal("Key " + code);
         }
     }
 
     /**
-     * The modifier bits ({@code SHIFT|CTRL|ALT}) currently held, in GLFW's own layout.
+     * The modifier bits ({@code SHIFT|CTRL|ALT}) currently held, in the stored layout.
      *
-     * <p>GLFW hands modifiers to the key and mouse-button callbacks but not to the scroll one, so a
-     * wheel bind has to ask the keyboard itself. Same bit values as {@code KeyEvent.modifiers()},
+     * <p>SDL hands modifiers to the key and mouse-button callbacks but not to the scroll one, so a
+     * wheel bind has to ask the keyboard itself. Same bit values as {@link #modifiers},
      * which is what {@link CommandKeybind#modifiers()} compares against.
      */
     public static int heldModifiers() {
-        long window = Minecraft.getInstance().getWindow().handle();
         int modifiers = 0;
-        if (isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT) || isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT)) {
+        if (isKeyDown(Glfw.GLFW_KEY_LEFT_SHIFT) || isKeyDown(Glfw.GLFW_KEY_RIGHT_SHIFT)) {
             modifiers |= CommandKeybind.MOD_SHIFT;
         }
-        if (isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL) || isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL)) {
+        if (isKeyDown(Glfw.GLFW_KEY_LEFT_CONTROL) || isKeyDown(Glfw.GLFW_KEY_RIGHT_CONTROL)) {
             modifiers |= CommandKeybind.MOD_CTRL;
         }
-        if (isKeyDown(window, GLFW.GLFW_KEY_LEFT_ALT) || isKeyDown(window, GLFW.GLFW_KEY_RIGHT_ALT)) {
+        if (isKeyDown(Glfw.GLFW_KEY_LEFT_ALT) || isKeyDown(Glfw.GLFW_KEY_RIGHT_ALT)) {
             modifiers |= CommandKeybind.MOD_ALT;
         }
         return modifiers;
     }
 
-    private static boolean isKeyDown(long window, int key) {
-        return GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+    private static boolean isKeyDown(int key) {
+        int scancode = Glfw.toSdl(key);
+        return scancode != 0 && InputConstants.isKeyDown(scancode);
     }
 }

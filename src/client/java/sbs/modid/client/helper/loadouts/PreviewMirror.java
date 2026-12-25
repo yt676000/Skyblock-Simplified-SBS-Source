@@ -12,10 +12,12 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import sbs.modid.client.core.mixin.LivingEntityUseAccessor;
+import sbs.modid.client.core.mixin.SwingStateAccessor;
 
 /**
  * "Mirror My Player": copies what the real player is doing onto the Loadouts preview model before it
@@ -63,10 +65,7 @@ final class PreviewMirror {
         use.sbs$setLivingEntityFlag(1, using);
         use.sbs$setLivingEntityFlag(2, using && live.getUsedItemHand() == InteractionHand.OFF_HAND);
 
-        preview.swinging = live.swinging;
-        preview.swingTime = live.swingTime;
-        preview.swingingArm = live.swingingArm;
-        preview.attackAnim = live.getAttackAnim(partialTick);
+        swing(use, live.getCurrentSwing(), live.getSwingAnimation(partialTick));
     }
 
     /** Back to the static model: exactly the state a fresh, never-mirrored preview has. */
@@ -83,10 +82,16 @@ final class PreviewMirror {
         use.sbs$setUseItemRemaining(0);
         use.sbs$setLivingEntityFlag(1, false);
         use.sbs$setLivingEntityFlag(2, false);
-        preview.swinging = false;
-        preview.swingTime = 0;
-        preview.swingingArm = null;   // what a fresh preview has - the off state is pixel for pixel
-        preview.attackAnim = 0.0F;
+        swing(use, null, 0.0F);   // what a fresh preview has - the off state is pixel for pixel
+    }
+
+    /** Old and new value alike, so the interpolation returns exactly {@code animation}. */
+    private static void swing(LivingEntityUseAccessor preview, LivingEntity.SwingDescription current,
+                              float animation) {
+        SwingStateAccessor state = (SwingStateAccessor) preview.sbs$getSwingState();
+        state.sbs$setCurrentSwing(current);
+        state.sbs$setAnimation(animation);
+        state.sbs$setOldAnimation(animation);
     }
 
     /** Sets a hand only when the reference changed, so an unchanged frame does no work. */

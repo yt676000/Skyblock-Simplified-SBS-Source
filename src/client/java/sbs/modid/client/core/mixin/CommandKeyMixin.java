@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,6 +38,6 @@ public class CommandKeyMixin {
         if (action != GLFW_PRESS) {
             return;
         }
-        KeybindDispatch.press(event.key(), event.modifiers());
+        KeybindDispatch.press(Keys.code(event), Keys.modifiers(event));
     }
 }

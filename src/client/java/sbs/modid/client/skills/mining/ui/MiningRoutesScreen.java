@@ -8,6 +8,8 @@
 
 package sbs.modid.client.skills.mining.ui;
 
+import sbs.modid.client.core.keybind.TypingScreen;
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -30,7 +32,7 @@ import java.util.List;
  * Manages Mining Routes: the route list (select / show / delete), the selected route's name, colour,
  * loop and waypoint actions, and the clipboard import/export that lets routes be shared.
  */
-public final class MiningRoutesScreen extends Screen {
+public final class MiningRoutesScreen extends Screen implements TypingScreen {
 
     private static final int KEY_ESCAPE = 256;
     private static final int KEY_ENTER = 257;
@@ -154,7 +156,7 @@ public final class MiningRoutesScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
+        int key = Keys.code(event);
         for (Field f : fields()) {
             if (!f.focused) {
                 continue;
@@ -180,6 +182,16 @@ public final class MiningRoutesScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean typing() {
+        for (Field field : fields()) {
+            if (field.focused) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

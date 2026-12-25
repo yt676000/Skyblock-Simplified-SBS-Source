@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.loadouts;
 
+import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.core.config.SaveThrottle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -2173,7 +2174,7 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
             }
             g.tooltip(font, parts, mouseX, mouseY,
                     net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
-                    SBSTheme.tooltipStyle());
+                    SBSTheme.tooltipStyle(), true);
         }
     }
 
@@ -2720,7 +2721,7 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
                 }
 
                 // 1 = right button -> edit; anything else -> equip. Both need the open page.
-                int button = event.button() == 1 ? 1 : 0;
+                int button = Keys.button(event) == 1 ? 1 : 0;
                 if (targetPage == currentPage && entry != null) {
                     clickMenuSlot(screen, entry.menuSlot(), button);
                     // A left-click equips the loadout, which swaps the pet too - update the Active

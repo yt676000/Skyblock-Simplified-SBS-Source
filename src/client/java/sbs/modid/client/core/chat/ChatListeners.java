@@ -364,6 +364,12 @@ final class ChatListeners {
         add(l, "AhFlipProfitTracker", ANY_ISLAND,
                 any(sbs.modid.client.economy.ahflipprofit.logic.AhFlipChat.LITERALS), (p, r, m) ->
                 sbs.modid.client.economy.ahflipprofit.logic.AhFlipProfitTracker.getInstance().onChat(p));
+        // AH Flip Screen: how a purchase, an opened flip, a listing or a claim ended.
+        add(l, "AhFlipDesk", ANY_ISLAND,
+                line -> any(sbs.modid.client.economy.auctions.logic.FlipDeskPurchases.LITERALS).test(line)
+                        || any(sbs.modid.client.economy.ahflipprofit.logic.AhFlipChat.LITERALS).test(line)
+                        || line.has(sbs.modid.client.economy.auctions.logic.FlipDeskPurchases.NOT_FOUND), (p, r, m) ->
+                sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().onChat(p));
         // StashChat.NOTICE: "You have N items|materials stashed away!".
         add(l, "StashReminder", ANY_ISLAND, any("stashed away"), (p, r, m) ->
                 sbs.modid.client.helper.stash.logic.StashReminder.getInstance().onChat(p));

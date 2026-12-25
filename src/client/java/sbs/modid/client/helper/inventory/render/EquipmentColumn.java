@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.inventory.render;
 
+import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -198,7 +199,7 @@ public final class EquipmentColumn {
         for (Component line : lines) {
             parts.add(ClientTooltipComponent.create(line.getVisualOrderText()));
         }
-        g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle());
+        g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle(), true);
     }
 
     private static List<Component> tooltipOf(ItemStack stack) {
@@ -233,7 +234,7 @@ public final class EquipmentColumn {
             return false;
         }
         var player = Minecraft.getInstance().player;
-        if (player != null && event.button() == 0) {
+        if (player != null && Keys.button(event) == 0) {
             player.connection.sendCommand("equipment");
         }
         return true;
