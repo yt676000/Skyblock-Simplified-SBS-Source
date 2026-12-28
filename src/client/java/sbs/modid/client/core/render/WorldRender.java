@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -76,7 +76,9 @@ public final class WorldRender {
     private static final float[] CLIP_P = new float[4];
     private static final float[] CLIP_Q = new float[4];
     private static final int[] POINT = new int[2];
-    private static final int[] SEGMENT = new int[4];
+    private static final float[] SEGMENT = new float[4];
+    private static final float[] SEGMENT_WHOLE = new float[4];
+    private static final float[] POINT_EXACT = new float[2];
 
     /** The 12 edges of a box whose 8 corners are indexed by bits x,z,y (bit 0 = x, 1 = z, 2 = y). */
     private static final int[][] BOX_EDGES = {
@@ -108,6 +110,21 @@ public final class WorldRender {
     }
 
     /**
+     * {@link #project} without the rounding. A GUI pixel is two to four screen pixels, so a marker
+     * placed on whole ones hops against the block it marks whenever the view changes smoothly -
+     * most visibly while sprinting widens the field of view.
+     */
+    public static boolean projectExact(Matrix4fc viewProjection, double camX, double camY, double camZ,
+                                       double x, double y, double z, int guiWidth, int guiHeight, float[] out) {
+        Vector4f clip = toClip(viewProjection, camX, camY, camZ, x, y, z, PROJECT);
+        if (clip.w <= NEAR) {
+            return false;
+        }
+        divideClamped(clip, guiWidth, guiHeight, out);
+        return true;
+    }
+
+    /**
      * The world point in clip space, written into {@code out}, where {@code w} is its depth in front
      * of the camera. The camera is subtracted in double before narrowing to float, so a point far
      * from the world origin keeps its precision.
@@ -120,11 +137,17 @@ public final class WorldRender {
 
     /** Perspective divide + viewport transform, with the off-screen POINT clamp applied. */
     private static void divide(Vector4f clip, int guiWidth, int guiHeight, int[] out) {
-        divideF(clip, guiWidth, guiHeight, DIVIDED);
+        divideClamped(clip, guiWidth, guiHeight, DIVIDED);
+        out[0] = Math.round(DIVIDED[0]);
+        out[1] = Math.round(DIVIDED[1]);
+    }
+
+    private static void divideClamped(Vector4f clip, int guiWidth, int guiHeight, float[] out) {
+        divideF(clip, guiWidth, guiHeight, out);
         int limitX = guiWidth * OFFSCREEN_LIMIT;
         int limitY = guiHeight * OFFSCREEN_LIMIT;
-        out[0] = Math.round(Math.max(-limitX, Math.min(limitX, DIVIDED[0])));
-        out[1] = Math.round(Math.max(-limitY, Math.min(limitY, DIVIDED[1])));
+        out[0] = Math.max(-limitX, Math.min(limitX, out[0]));
+        out[1] = Math.max(-limitY, Math.min(limitY, out[1]));
     }
 
     /**
@@ -256,7 +279,13 @@ public final class WorldRender {
             out[3] = POINT[1];
             return SEGMENT_FRONT;
         }
-        return clippedToScreen(a, b, guiWidth, guiHeight, out) ? SEGMENT_NEAR_CLIPPED : SEGMENT_CULLED;
+        if (!clippedToScreen(a, b, guiWidth, guiHeight, SEGMENT_WHOLE)) {
+            return SEGMENT_CULLED;
+        }
+        for (int i = 0; i < 4; i++) {
+            out[i] = Math.round(SEGMENT_WHOLE[i]);
+        }
+        return SEGMENT_NEAR_CLIPPED;
     }
 
     /**
@@ -265,7 +294,7 @@ public final class WorldRender {
      * the line. Writes {@code x0, y0, x1, y1}; {@code false} when nothing is left.
      */
     private static boolean clippedToScreen(Vector4f a, Vector4f b, int guiWidth, int guiHeight,
-                                           int[] out) {
+                                           float[] out) {
         Vector4f ca = a;
         Vector4f cb = b;
         if (a.w <= NEAR) {
@@ -280,10 +309,10 @@ public final class WorldRender {
         if (!clip2d(PA, PB, -EDGE_MARGIN, -EDGE_MARGIN, guiWidth + EDGE_MARGIN, guiHeight + EDGE_MARGIN)) {
             return false;
         }
-        out[0] = Math.round(PA[0]);
-        out[1] = Math.round(PA[1]);
-        out[2] = Math.round(PB[0]);
-        out[3] = Math.round(PB[1]);
+        out[0] = PA[0];
+        out[1] = PA[1];
+        out[2] = PB[0];
+        out[3] = PB[1];
         return true;
     }
 
@@ -375,7 +404,7 @@ public final class WorldRender {
         if (a.w <= NEAR && b.w <= NEAR) {
             return;   // wholly behind the camera - nothing of it is on screen
         }
-        int[] s = SEGMENT;
+        float[] s = SEGMENT;
         if (clippedToScreen(a, b, g.guiWidth(), g.guiHeight(), s)) {
             line(g, s[0], s[1], s[2], s[3], color, thickness);
         }
@@ -383,24 +412,28 @@ public final class WorldRender {
 
     /**
      * A solid line between two screen points: one filled rectangle rotated to the segment's angle
-     * via the pose stack, so an edge costs a single {@code fill} regardless of its length.
+     * via the pose stack, so an edge costs a single {@code fill} regardless of its length. The ends
+     * are fractions of a GUI pixel, so a projected edge stays on its block while the view changes.
      */
-    public static void line(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1,
+    public static void line(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1,
                             int color, int thickness) {
         int t = Math.max(1, thickness);
         int half = t / 2;
         float dx = x1 - x0;
         float dy = y1 - y0;
         float length = (float) Math.sqrt(dx * dx + dy * dy);
-        if (length < 1.0f) {
-            g.fill(x0 - half, y0 - half, x0 + t - half, y0 + t - half, color);
-            return;
-        }
         org.joml.Matrix3x2fStack pose = g.pose();
         pose.pushMatrix();
         pose.translate(x0, y0);
-        pose.rotate((float) Math.atan2(dy, dx));
-        g.fill(0, -half, Math.round(length), t - half, color);
+        if (length < 1.0f) {
+            g.fill(-half, -half, t - half, t - half, color);
+        } else {
+            // fill takes whole pixels; the scale brings the last one to the exact end.
+            int whole = Math.round(length);
+            pose.rotate((float) Math.atan2(dy, dx));
+            pose.scale(length / whole, 1.0f);
+            g.fill(0, -half, whole, t - half, color);
+        }
         pose.popMatrix();
     }
 
@@ -415,16 +448,16 @@ public final class WorldRender {
                                int color) {
         int gw = g.guiWidth();
         int gh = g.guiHeight();
-        int minX = Integer.MAX_VALUE;
-        int minY = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int maxY = Integer.MIN_VALUE;
+        float minX = Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float maxY = -Float.MAX_VALUE;
         if (!boxInView(viewProjection, camPos.x, camPos.y, camPos.z, x0, y0, z0, x1, y1, z1, gw, gh)) {
             return; // the filled rectangle would be clamped away to nothing anyway
         }
-        int[] p = POINT;
+        float[] p = POINT_EXACT;
         for (int corner = 0; corner < 8; corner++) {
-            if (!project(viewProjection, camPos.x, camPos.y, camPos.z,
+            if (!projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
                     (corner & 1) == 0 ? x0 : x1, (corner & 4) == 0 ? y0 : y1, (corner & 2) == 0 ? z0 : z1,
                     gw, gh, p)) {
                 return; // partially behind the camera - don't fill a bogus rectangle
@@ -440,7 +473,14 @@ public final class WorldRender {
         maxX = Math.min(gw, maxX);
         maxY = Math.min(gh, maxY);
         if (maxX > minX && maxY > minY) {
-            g.fill(minX, minY, maxX, maxY, color);
+            int width = (int) Math.ceil(maxX - minX);
+            int height = (int) Math.ceil(maxY - minY);
+            org.joml.Matrix3x2fStack pose = g.pose();
+            pose.pushMatrix();
+            pose.translate(minX, minY);
+            pose.scale((maxX - minX) / width, (maxY - minY) / height);
+            g.fill(0, 0, width, height, color);
+            pose.popMatrix();
         }
     }
 

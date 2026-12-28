@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -121,13 +121,20 @@ public final class SbsFontRegistry {
         vanillaRegistered = true;
         registerVanilla(VANILLA_DEFAULT, "default", "Minecraft (default)", 1);
         registerVanilla("vanilla_uniform", "uniform", "Minecraft Unicode", 2);
-        registerVanilla("vanilla_alt", "alt", "Enchanting Runes", 2);
-        registerVanilla("vanilla_illageralt", "illageralt", "Illager Runes", 2);
+        // Through our own definitions: both vanilla fonts have letters but not every sign (the illager
+        // one has no ":", "[", "/" or "%"), and a missing sign is drawn as an empty box.
+        registerRunes("vanilla_alt", "enchanting_runes", "Enchanting Runes");
+        registerRunes("vanilla_illageralt", "illager_runes", "Illager Runes");
     }
 
     private static void registerVanilla(String id, String path, String displayName, int minGuiScale) {
         FONTS.put(id, new SbsFont(id, Identifier.withDefaultNamespace(path), displayName,
                 FontOrigin.VANILLA, null, minGuiScale));
+    }
+
+    /** A vanilla rune font that falls back to the default font for every sign it does not have. */
+    private static void registerRunes(String id, String path, String displayName) {
+        FONTS.put(id, new SbsFont(id, ownFont(path), displayName, FontOrigin.VANILLA, null, 2));
     }
 
     /** An {@link Identifier} for a font definition inside our own namespace. */

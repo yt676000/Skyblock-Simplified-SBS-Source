@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -30,6 +30,7 @@ import sbs.modid.client.economy.recipe.logic.RecipeLookup;
 import sbs.modid.client.economy.recipe.logic.RecipeRegistry;
 import sbs.modid.client.economy.recipe.logic.SkyBlockItemCatalog;
 import sbs.modid.client.economy.recipe.model.ItemRef;
+import sbs.modid.client.economy.recipe.ui.RecipeOverlay;
 import sbs.modid.client.economy.recipe.ui.RecipeViewerScreen;
 import sbs.modid.client.economy.recipe.logic.SearchHighlightState;
 
@@ -39,6 +40,9 @@ import sbs.modid.client.economy.recipe.logic.SearchHighlightState;
  * reforges and stars never matter; items without a recipe fall back to a search on the cleaned
  * name. Recipes can be inspected from
  * inventories, chests, the Bazaar, the Auction House – anywhere items are shown.
+ *
+ * <p>The usage key (default <b>U</b>) lists everything the hovered item can be made into. It also
+ * works on the items of the recipe panel.
  *
  * <p>The enchanted-form key (unbound by default) opens the recipe of the hovered item's compacted
  * form instead - Wheat → Enchanted Wheat ({@link EnchantedForm}).
@@ -57,7 +61,8 @@ public abstract class RecipeLookupKeyMixin {
         SBSConfig.RecipeViewerSettings settings = ConfigManager.getInstance().get().recipeViewer;
         boolean lookup = settings.lookupKey > 0 && Keys.code(event) == settings.lookupKey;
         boolean enchanted = settings.enchantedFormKey > 0 && Keys.code(event) == settings.enchantedFormKey;
-        if (!lookup && !enchanted) {
+        boolean uses = settings.usageKey > 0 && Keys.code(event) == settings.usageKey;
+        if (!lookup && !enchanted && !uses) {
             return;
         }
         if (!settings.enabled) {
@@ -68,7 +73,17 @@ public abstract class RecipeLookupKeyMixin {
                 || sbs.modid.client.economy.pricehistory.ui.PriceBrowserManager.getInstance().isAnyTypingFocused()) {
             return; // never steal keystrokes from a text field, the search bar or the browser page
         }
+        char hotkeyChar = RecipeLookup.hotkeyChar(Keys.code(event));
         Slot slot = this.hoveredSlot;
+        if (uses && !lookup && (slot == null || slot.getItem().isEmpty())) {
+            // The recipe panel's items are no slots.
+            ItemRef inPanel = RecipeOverlay.getInstance().hoveredItem();
+            if (inPanel != null) {
+                Minecraft.getInstance().setScreenAndShow(RecipeViewerScreen.forUses(inPanel, hotkeyChar));
+                cir.setReturnValue(true);
+            }
+            return;
+        }
         if (slot == null) {
             return;
         }
@@ -76,10 +91,9 @@ public abstract class RecipeLookupKeyMixin {
         if (stack == null || stack.isEmpty()) {
             return;
         }
-        char hotkeyChar = RecipeLookup.hotkeyChar(Keys.code(event));
         RecipeViewerScreen screen = lookup
                 ? lookupScreen(stack, event.hasShiftDown(), hotkeyChar)
-                : enchantedFormScreen(stack, hotkeyChar);
+                : uses ? usesScreen(stack, hotkeyChar) : enchantedFormScreen(stack, hotkeyChar);
         Minecraft.getInstance().setScreenAndShow(screen);
         cir.setReturnValue(true);
     }
@@ -89,7 +103,7 @@ public abstract class RecipeLookupKeyMixin {
         // usages = Shift: like the overlay's right-click
         RecipeRegistry registry = RecipeRegistry.getInstance();
         String id = RecipeLookup.directId(ItemAnalysis.of(stack).id(),
-                lookup -> !(usages ? registry.usagesFor(lookup) : registry.recipesFor(lookup)).isEmpty());
+                lookup -> !(usages ? registry.usagesFor(lookup) : registry.viewRecipesFor(lookup)).isEmpty());
         SkyBlockItemCatalog catalog = SkyBlockItemCatalog.getInstance();
         String name = RecipeLookup.cleanName(stack.getHoverName().getString(),
                 known -> catalog.byName(known) != null);
@@ -97,6 +111,18 @@ public abstract class RecipeLookupKeyMixin {
             return RecipeViewerScreen.forHotkey(name, hotkeyChar);
         }
         return RecipeViewerScreen.forHotkey(refOf(id, name), usages, hotkeyChar);
+    }
+
+    /** What the item can be made into; an item without a SkyBlock id falls back to a name search. */
+    @Unique
+    private static RecipeViewerScreen usesScreen(ItemStack stack, char hotkeyChar) {
+        String id = ItemAnalysis.of(stack).id();
+        String name = RecipeLookup.cleanName(stack.getHoverName().getString(),
+                known -> SkyBlockItemCatalog.getInstance().byName(known) != null);
+        if (id == null || id.isEmpty()) {
+            return RecipeViewerScreen.forHotkey(name, hotkeyChar);
+        }
+        return RecipeViewerScreen.forUses(refOf(id, name), hotkeyChar);
     }
 
     /**

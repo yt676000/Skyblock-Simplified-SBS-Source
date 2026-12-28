@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sbs.modid.client.helper.visual.logic.EndVisuals;
+import sbs.modid.client.helper.visual.logic.BlockShading;
 
 /**
  * The End block effects on the pipeline that actually meshes chunks when Fabric API is installed.
@@ -35,7 +35,8 @@ import sbs.modid.client.helper.visual.logic.EndVisuals;
  * <p>{@link Pseudo} plus {@code require = 0} because the target is another mod's implementation
  * class, not a mapped Minecraft name: without Fabric API's renderer module the class does not exist,
  * and a future rename must degrade to "effect off" (the {@code [SBS][End]} mesh counters make that
- * visible immediately) rather than crash the game. Exactly one of the two hooks is ever live - this
+ * visible immediately) rather than crash the game. When a mod brings its own renderer this one is
+ * switched off too, and {@code ShadedBlockModels} does the work. Exactly one of the two hooks is ever live - this
  * one whenever the Fabric renderer is present, the vanilla one otherwise - so nothing double-shades.
  */
 @Pseudo
@@ -58,20 +59,7 @@ public abstract class EndBlockShadeFabricMixin {
     private void skyblockSimplified$endShading(MutableQuadView quad,
                                                CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ() && this.blockState != null) {
-            // The precedence chain, identical in EndBlockShadeMixin: the location-gated effects get
-            // first refusal and each says whether it claimed the quad, then Dark Mode darkens
-            // whatever is left. That is what makes The End and The Mist overrides - on their island
-            // their own look wins, everywhere else the world-wide setting applies. A future effect
-            // of this kind joins the chain here, above the fallback.
-            boolean claimed = EndVisuals.shade(this.blockState, this.level, this.pos, quad);
-            if (!claimed) {
-                claimed = sbs.modid.client.helper.visual.logic.MistVisuals
-                        .shade(this.blockState, this.level, this.pos, quad);
-            }
-            if (!claimed) {
-                sbs.modid.client.helper.visual.logic.DarkMode
-                        .shade(this.blockState, this.level, this.pos, quad);
-            }
+            BlockShading.shade(this.blockState, this.level, this.pos, quad);
         }
     }
 }

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -8,17 +8,29 @@
 
 package sbs.modid.client.core.command;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestion;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.minecraft.client.Minecraft;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.helper.warp.WarpCatalog;
 
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * Built-in command shortcuts: short forms for the party commands you type all day
@@ -47,7 +59,7 @@ public final class ShortCommands {
      * player actually meant ({@code /hub} leaves SkyBlock, {@code /bank} opens the bank), so they are
      * never shortened even with the option on.
      */
-    private static final Set<String> RESERVED = Set.of("hub", "bank", "museum", "home");
+    private static final Set<String> RESERVED = Set.of("hub", "bank", "museum", "home", "island");
 
     /**
      * Short warp names Hypixel accepts that are no Warp Menu destination of their own, so the
@@ -64,10 +76,28 @@ public final class ShortCommands {
      * checked in game with this build. If it is not, the expanded command goes to the server and
      * Hypixel answers it - the same as typing it by hand, so a wrong guess here costs nothing.
      */
-    private static final Set<String> ALIASES = Set.of("dh", "isle");
+    private static final Set<String> ALIASES = Set.of("dh", "isle",
+            // The other names Hypixel takes after /warp, from the public wiki's Fast Travel page
+            // (2026-12-27). UNVERIFIED in game one by one, with the same harmless failure as above.
+            "atoll", "backwater", "basecamp", "camp", "canyon", "carnival", "ch", "ci", "cn", "crimson",
+            "crypts", "deeper", "dhub", "dmines", "dragons", "dragontail", "dungeons", "dwarves", "farming",
+            "glacite", "golem", "golemforge", "gt", "hollows", "howling_cave", "jerry", "loch", "marsh",
+            "moonglade", "mound", "murk", "murkwater_loch", "nuc", "safari", "safari_zone", "scarleton",
+            "sepulture", "skull", "smold", "smoldering_tomb", "spiders", "springs", "stew", "stonks",
+            "taylor", "the_rift", "top", "torrhus", "torrhus_canyon", "torrhus_springs", "tower", "trap",
+            "trees", "tunnel", "tunnels", "village", "wasteland", "wiz", "wizard_tower", "wolf_cave",
+            "workshop");
 
     /** Every {@code /warp <name>} destination the Warp Menu knows, minus the reserved ones. */
     private static final Set<String> WARPS = collectWarps();
+
+    /** The names {@link #party} answers to. */
+    private static final Set<String> PARTY = Set.of("pw", "pd", "pko", "pt", "pp", "pdm", "pi", "pk", "pa");
+
+    private static volatile Set<String> serverCommands = Set.of();
+
+    /** The short forms {@link #declare} added, so without the names the server has itself. */
+    private static volatile Set<String> added = Set.of();
 
     private static String lastInviter = "";
     private static long lastInviteAt;
@@ -105,10 +135,80 @@ public final class ShortCommands {
                 && !args.equals(args.toUpperCase(Locale.ROOT))) {
             return run("/viewrecipe " + args.trim().toUpperCase(Locale.ROOT).replace('-', '_'));
         }
-        if (cfg.shortWarp && args.isBlank() && WARPS.contains(name)) {
+        if (cfg.shortWarp && args.isBlank() && isShortWarp(name, ShortCommands::serverCommands)) {
             return run("/warp " + name);
         }
         return false;
+    }
+
+    /**
+     * Whether {@code /name} stands for {@code /warp name}. A second name from {@link #ALIASES} gives way
+     * to a command of that name the server itself has ({@code /top} elsewhere); the Warp Menu's own
+     * names have always been taken.
+     */
+    static boolean isShortWarp(String name, Supplier<Set<String>> serverCommands) {
+        return WARPS.contains(name) && !(ALIASES.contains(name) && serverCommands.get().contains(name));
+    }
+
+    /** The root commands the server declares; none before it has sent them. */
+    static Set<String> serverCommands() {
+        return serverCommands;
+    }
+
+    /**
+     * Makes the short forms known to the client's command tree, so the chat box does not paint a working
+     * command red. Tab offers them from the first letter on: over a hundred warp names would bury the
+     * real commands behind a bare slash.
+     * Called on every fresh tree the server sends, before anything else of ours is added to it.
+     */
+    public static <S> void declare(CommandNode<S> root) {
+        Set<String> declared = new HashSet<>();
+        root.getChildren().forEach(node -> declared.add(node.getName()));
+        serverCommands = Set.copyOf(declared);
+        Set<String> ours = new HashSet<>();
+        for (String name : WARPS) {
+            if (!declared.contains(name)) {
+                root.addChild(new ShortForm<>(name, source -> cfg().enabled && cfg().shortWarp));
+                ours.add(name);
+            }
+        }
+        for (String name : PARTY) {
+            if (!declared.contains(name)) {
+                CommandNode<S> node = new ShortForm<>(name, source -> cfg().enabled && cfg().party);
+                node.addChild(RequiredArgumentBuilder.<S, String>argument("player",
+                        StringArgumentType.greedyString()).executes(context -> 0).build());
+                root.addChild(node);
+                ours.add(name);
+            }
+        }
+        added = Set.copyOf(ours);
+    }
+
+    /**
+     * Moves the short forms behind the real commands, both groups keeping their order. The list is
+     * alphabetical, so without this Tab on {@code /pa} would pick {@code /park} over {@code /party}.
+     */
+    public static void realCommandsFirst(List<Suggestion> suggestions) {
+        // Position 1 is right behind the slash: an argument spelled like a short form is none.
+        suggestions.sort(Comparator.comparing(
+                suggestion -> suggestion.getRange().getStart() == 1 && added.contains(suggestion.getText())));
+    }
+
+    /**
+     * A command Tab offers once a letter is typed, and only while its switch is on: Brigadier does not
+     * test the requirement for suggestions. Never run: the chat takes the line first.
+     */
+    private static final class ShortForm<S> extends LiteralCommandNode<S> {
+
+        ShortForm(String name, Predicate<S> requirement) {
+            super(name, context -> 0, requirement, null, null, false);
+        }
+
+        @Override
+        public CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+            return builder.getRemaining().isEmpty() || !canUse(context.getSource())
+                    ? Suggestions.empty() : super.listSuggestions(context, builder);
+        }
     }
 
     /** The party short forms. {@code first}/{@code rest} are the split arguments. */
@@ -171,15 +271,10 @@ public final class ShortCommands {
      * silently drops what does not fit, so it names the count and points at the Warp Menu – which
      * shows every destination anyway, being the same source.
      *
-     * <p>The extras are spelled out because they are the ones the Warp Menu does <b>not</b> show, so
-     * "same list as the Warp Menu" would send someone looking for them there and find nothing. Built
-     * from {@link #ALIASES} rather than typed out, so adding one cannot leave this line stale.
+     * <p>The second names are mentioned because the Warp Menu does <b>not</b> show them.
      */
     public static String warpHint() {
-        String extras = ALIASES.stream().sorted().map(name -> "/" + name)
-                .collect(Collectors.joining(", "));
-        return WARPS.size() + " warps - the Warp Menu's list plus " + extras
-                + ": /garden, /wizard, /nether, /mines, ...";
+        return WARPS.size() + " names - the Warp Menu's and Hypixel's second names: /garden, /golemforge, ...";
     }
 
     private static boolean run(String command) {

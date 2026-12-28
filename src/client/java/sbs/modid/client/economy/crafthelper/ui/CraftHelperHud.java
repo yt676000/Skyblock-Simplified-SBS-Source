@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -11,6 +11,8 @@ package sbs.modid.client.economy.crafthelper.ui;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import sbs.modid.client.core.api.ScreenAccess;
@@ -18,6 +20,8 @@ import sbs.modid.client.economy.crafthelper.logic.CraftHelper;
 import sbs.modid.client.economy.crafthelper.logic.CraftPins;
 import sbs.modid.client.economy.recipe.logic.SkyBlockItemCatalog;
 import sbs.modid.client.economy.recipe.model.ItemRef;
+import sbs.modid.client.economy.recipe.ui.RecipeOverlay;
+import sbs.modid.client.economy.recipe.ui.RecipeViewerScreen;
 import sbs.modid.client.ui.hud.edit.logic.HudLayout;
 import sbs.modid.client.ui.hud.edit.model.HudElement;
 import sbs.modid.client.ui.hud.render.HudCard;
@@ -32,10 +36,10 @@ import java.util.List;
  * missing, so it can be read while playing.
  *
  * <p>Drawn on the bare HUD without a cursor, and again over every container screen, where it is
- * interactive: {@code - / +} for the quantity, the close cross, collapse per row, the recipe list,
+ * interactive: {@code - / +} for the quantity, the close cross, collapse per row, an item's recipe,
  * scrolling and the scrollbar, and a strip of the other starred items to switch to. Clicks reach it
- * from {@code ContainerSearchBarMixin} before the floating windows, matching where it is drawn
- * ({@code ScreenForeground}, after the windows).
+ * from {@code ContainerSearchBarMixin} except where a floating window covers it, matching where it is
+ * drawn ({@code ScreenForeground}, under the windows).
  *
  * <p>Display only. Nothing here clicks a slot, crafts, or opens a menu.
  */
@@ -48,8 +52,9 @@ public final class CraftHelperHud {
     private static final int MAX_W = 320;
     private static final int ICON = 18;
     private static final int STRIP = ICON + 4;
+    private static final int CROSS = 9;
 
-    private final CraftTreePanel panel = new CraftTreePanel(CraftTreePanel.Action.CLOSE);
+    private final CraftTreePanel panel = new CraftTreePanel(CraftTreePanel.Action.CLOSE, CraftHelperHud::openRecipe);
 
     /** The other starred items, rebuilt when the pins change. */
     private int pinsRevision = Integer.MIN_VALUE;
@@ -63,6 +68,8 @@ public final class CraftHelperHud {
     private int boxW;
     private int boxH;
     private boolean drawn;
+    /** Whether the last container pass drew the card; unlike {@link #drawn} it lasts into the next frame. */
+    private boolean overMenu;
 
     private CraftHelperHud() {
     }
@@ -78,9 +85,21 @@ public final class CraftHelperHud {
 
     // ------------------------------------------------------------------ render
 
-    /** HUD pass: only while no screen is open; the container pass draws it otherwise. */
+    /** Beside the menu when the Recipe Viewer has room there, else in its own screen. */
+    private static void openRecipe(ItemRef item) {
+        if (!(ScreenAccess.current() instanceof AbstractContainerScreen<?> screen)
+                || !RecipeOverlay.getInstance().openDocked(screen, item)) {
+            Minecraft.getInstance().setScreenAndShow(new RecipeViewerScreen(item, false));
+        }
+    }
+
+    /** HUD pass: without a screen, and behind the open chat; the container pass draws it over menus. */
     public void renderHud(GuiGraphicsExtractor g) {
-        if (ScreenAccess.current() == null) {
+        Screen screen = ScreenAccess.current();
+        if (!(screen instanceof AbstractContainerScreen<?>)) {
+            overMenu = false;
+        }
+        if (screen == null || screen instanceof ChatScreen && CraftHelper.cfg().showInChat) {
             render(g, Integer.MIN_VALUE, Integer.MIN_VALUE, false);
         } else {
             drawn = false;
@@ -94,6 +113,7 @@ public final class CraftHelperHud {
         int localX = (int) Math.floor(HudLayout.localX(HudElement.CRAFT_HELPER, mouseX, gw, gh));
         int localY = (int) Math.floor(HudLayout.localY(HudElement.CRAFT_HELPER, mouseY, gw, gh));
         render(g, localX, localY, true);
+        overMenu = drawn;
     }
 
     private void render(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean interactive) {
@@ -111,8 +131,8 @@ public final class CraftHelperHud {
         int gw = g.guiWidth();
         int rows = Math.max(3, Math.min(CraftHelper.cfg().hudRows, model.rows().size()));
         int maxW = Math.max(80, Math.min(MAX_W, gw - 8));
-        boxW = Math.max(Math.min(MIN_W, maxW), Math.min(maxW, model.width() + PAD * 2 + 16));
-        int panelH = CraftTreePanel.heightFor(rows);
+        boxW = Math.max(Math.min(MIN_W, maxW), Math.min(maxW, model.width() + PAD * 2 + 28));
+        int panelH = CraftTreePanel.heightFor(rows + model.footerLines());
         boolean strip = pins.size() > 1;
         boxH = panelH + (strip ? STRIP : 0);
         HudElement.Bounds b = HudElement.CRAFT_HELPER.defaultBounds(gw, g.guiHeight());
@@ -164,7 +184,19 @@ public final class CraftHelperHud {
                         current ? SBSTheme.ACCENT : SBSTheme.CARD_BORDER);
             }
             g.item(pinIcons.get(i).displayStack(), ix + 1, top + 1);
+            if (hover) {
+                boolean onCross = onStripCross(mouseX - ix, mouseY - top);
+                g.nextStratum();
+                g.fill(ix + ICON - CROSS, top, ix + ICON, top + CROSS, SBSTheme.CARD_BG | 0xFF000000);
+                g.text(Minecraft.getInstance().font, CraftTreePanel.REMOVE, ix + ICON - CROSS + 2, top,
+                        onCross ? SBSTheme.ACCENT_BRIGHT : CraftHelper.MISSING);
+            }
         }
+    }
+
+    /** The remove cross in the top right corner of the hovered strip icon. */
+    private static boolean onStripCross(double inX, double inY) {
+        return inX >= ICON - CROSS && inY < CROSS;
     }
 
     // ------------------------------------------------------------------ input (container screens)
@@ -185,8 +217,14 @@ public final class CraftHelperHud {
         if (pins.size() > 1 && ly >= stripTop) {
             int index = (int) ((lx - boxX - PAD) / ICON);
             int perRow = Math.max(1, (boxW - PAD * 2) / ICON);
-            if (Keys.button(event) == 0 && index >= 0 && index < Math.min(pins.size(), perRow) && lx >= boxX + PAD) {
-                CraftPins.getInstance().show(pins.get(index));
+            int button = Keys.button(event);
+            if (index >= 0 && index < Math.min(pins.size(), perRow) && lx >= boxX + PAD) {
+                boolean cross = onStripCross(lx - boxX - PAD - index * ICON, ly - stripTop);
+                if (button == 1 || button == 0 && cross) {
+                    CraftPins.getInstance().removePin(pins.get(index));
+                } else if (button == 0) {
+                    CraftPins.getInstance().show(pins.get(index));
+                }
             }
             return true;
         }
@@ -204,6 +242,16 @@ public final class CraftHelperHud {
 
     public boolean handleRelease() {
         return panel.release();
+    }
+
+    /** Whether the card is painted over a menu slot at this point, so that slot's tooltip stays away. */
+    public boolean coversForTooltip(double mouseX, double mouseY) {
+        if (!overMenu || !active()) {
+            return false;
+        }
+        double lx = localX(mouseX);
+        double ly = localY(mouseY);
+        return lx >= boxX && lx < boxX + boxW && ly >= boxY && ly < boxY + boxH;
     }
 
     /** Whether a tooltip from something underneath should be held back (the recipe list is open). */

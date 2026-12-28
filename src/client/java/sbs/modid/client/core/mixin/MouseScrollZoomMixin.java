@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sbs.modid.client.core.api.ScreenAccess;
 import sbs.modid.client.helper.etherwarp.EtherWarpZoom;
 import sbs.modid.client.helper.visual.logic.ZoomControl;
+import sbs.modid.client.social.chat.logic.BetterChat;
 
 /**
  * Lets the mouse wheel fine-tune a zoom that is currently running – hold the zoom key (or aim an
@@ -26,10 +27,10 @@ import sbs.modid.client.helper.visual.logic.ZoomControl;
  * change the zoom <i>instead of</i> the held item, which is the whole point: scrolling mid-aim must
  * not swap the weapon out from under the shot.
  *
- * <p>Three conditions keep it out of the way the rest of the time. Nothing is claimed while a screen
- * is open (the wheel belongs to that screen), nothing is claimed while no zoom is running, and
- * nothing is claimed once the zoom sits at its limit – so scrolling past full zoom goes back to
- * switching hotbar slots rather than silently doing nothing.
+ * <p>Nothing is claimed while a screen is open (the wheel belongs to that screen) or while no zoom is
+ * running. A running zoom keeps the wheel at its limit too: a notch past full zoom does nothing.
+ *
+ * <p>The same goes for the Chat Preview Key, which scrolls the previewed chat.
  */
 @Mixin(MouseHandler.class)
 public abstract class MouseScrollZoomMixin {
@@ -39,7 +40,8 @@ public abstract class MouseScrollZoomMixin {
         if (yOffset == 0 || ScreenAccess.current() != null) {
             return;
         }
-        if (ZoomControl.scroll(yOffset) || EtherWarpZoom.scroll(yOffset)) {
+        if (BetterChat.getInstance().scrollPreview(yOffset)
+                || ZoomControl.scroll(yOffset) || EtherWarpZoom.scroll(yOffset)) {
             ci.cancel();
         }
     }

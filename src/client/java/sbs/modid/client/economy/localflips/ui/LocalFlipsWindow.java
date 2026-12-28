@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -1052,6 +1052,12 @@ public final class LocalFlipsWindow {
 
     private boolean inCloseBox(double mx, double my) {
         return mx >= closeX() && mx < closeX() + 12 && my >= posY + 2 && my < posY + HEADER_H;
+    }
+
+    /** Whether the window (or its collapsed bar) is painted at this point; see {@code ScreenForeground.windowCovers}. */
+    public boolean covers(Screen screen, double mx, double my) {
+        return open && !minimized ? inPanel(mx, my)
+                : (open || showsOpenButton(screen)) && mx >= minBarX && mx < minBarX + minBarW && my >= minBarY && my < minBarY + minBarH;
     }
 
     private boolean inPanel(double mx, double my) {

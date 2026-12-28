@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -177,6 +177,10 @@ public final class TickTasks {
                         () -> sbs.modid.client.skills.hunting.logic.SafariTracker.getInstance().onClientTick()),
                 TickTask.of("tick.HidingCritterTracker", SAFARI,
                         () -> sbs.modid.client.skills.hunting.logic.HidingCritterTracker.getInstance().onClientTick()),
+                TickTask.of("tick.HideonleafTracker", c -> c.on(Island.MOONGLADE_MARSH),
+                        () -> sbs.modid.client.skills.hunting.marsh.logic.HideonleafTracker.getInstance().onClientTick()),
+                TickTask.of("tick.InvisibugTracker", c -> c.on(Island.MOONGLADE_MARSH),
+                        () -> sbs.modid.client.skills.hunting.marsh.logic.InvisibugTracker.getInstance().onClientTick()),
                 TickTask.of("tick.SnoozleWallProbe", TierScheduler.Tier.BACKGROUND, SAFARI,
                         () -> sbs.modid.client.skills.hunting.logic.SnoozleWallProbe.getInstance().onClientTick()),
                 TickTask.of("tick.HideyhoTracker", SAFARI,
@@ -281,8 +285,8 @@ public final class TickTasks {
                         () -> sbs.modid.client.skills.garden.ui.ComposterOverlay.getInstance().onClientTick()),
                 TickTask.of("tick.VisitorOfferStore", GARDEN_OR_CONTAINER,
                         () -> sbs.modid.client.skills.garden.logic.VisitorOfferStore.getInstance().tick()),
-                TickTask.of("tick.KatUpgradeWatch", CONTAINER,
-                        () -> sbs.modid.client.helper.reminder.logic.KatUpgradeWatch.getInstance().tick()),
+                TickTask.of("tick.KingTalismanWatch", CONTAINER,
+                        () -> sbs.modid.client.helper.reminder.logic.KingTalismanWatch.getInstance().tick()),
                 TickTask.of("tick.JacobMedals", CONTAINER,
                         () -> sbs.modid.client.skills.farming.contest.JacobMedals.getInstance().tick()),
                 TickTask.of("tick.FortuneGuide", CONTAINER,
@@ -373,12 +377,16 @@ public final class TickTasks {
                         () -> sbs.modid.client.economy.dice.logic.DiceTracker.getInstance().onClientTick()),
                 TickTask.of("tick.DragonProfitTracker", PLAYER,
                         () -> sbs.modid.client.combat.dragonprofit.logic.DragonProfitTracker.getInstance().onClientTick()),
+                TickTask.of("tick.EnderNodes", c -> c.location().on(Island.END),
+                        () -> sbs.modid.client.helper.visual.logic.EnderNodeScanner.getInstance().onClientTick()),
                 TickTask.of("tick.SacrificeTracker", c -> c.location().on(Island.END),
                         () -> sbs.modid.client.economy.sacrifice.logic.SacrificeTracker.getInstance().onClientTick()),
                 TickTask.of("tick.ExperimentProfit", PLAYER,
                         () -> sbs.modid.client.helper.experiment.logic.ExperimentProfit.getInstance().onClientTick(net.minecraft.client.Minecraft.getInstance())),
                 TickTask.of("tick.FallenStarTracker", ALWAYS,
                         () -> sbs.modid.client.skills.mining.fallenstar.logic.FallenStarTracker.getInstance().onClientTick()),
+                TickTask.of("tick.DwarvenHelpers", c -> c.on(Island.DWARVEN_MINES) || c.on(Island.CRYSTAL_HOLLOWS),
+                        () -> sbs.modid.client.skills.mining.dwarven.logic.DwarvenHelpers.getInstance().onClientTick()),
                 // Visit bookkeeping on every level change, Hollows or not.
                 TickTask.of("tick.HollowsLobbyWatch", ALWAYS,
                         () -> sbs.modid.client.helper.reminder.logic.HollowsLobbyWatch.getInstance().onClientTick()),
@@ -434,6 +442,8 @@ public final class TickTasks {
                         () -> sbs.modid.client.helper.rift.logic.RiftTime.getInstance().tick()),
                 TickTask.of("tick.RiftMotes", RIFT,
                         () -> sbs.modid.client.helper.rift.logic.RiftMotes.getInstance().tick()),
+                TickTask.of("tick.RiftOrbs", RIFT,
+                        () -> sbs.modid.client.helper.rift.logic.RiftOrbs.getInstance().tick()),
                 TickTask.of("tick.RiftTimeAlerts", RIFT,
                         () -> sbs.modid.client.helper.rift.logic.RiftTimeAlerts.getInstance().tick()),
                 TickTask.of("tick.BloodEffigyTracker", RIFT,
@@ -521,8 +531,6 @@ public final class TickTasks {
                         () -> sbs.modid.client.core.dev.EntityProbe.getInstance().tick(minecraft)),
                 TickTask.of("tick.SkyBlockItemIcons", ALWAYS,
                         () -> sbs.modid.client.economy.recipe.logic.SkyBlockItemIcons.getInstance().tick(minecraft)),
-                TickTask.of("tick.BeaconBeatReader", c -> c.on(Island.MOONGLADE_MARSH),
-                        () -> sbs.modid.client.skills.foraging.beacon.logic.BeaconBeatReader.getInstance().tick(minecraft)),
                 // Debounced file writes: dirtied from any screen, flushed wherever you are.
                 TickTask.of("tick.WindowMemory", ALWAYS, sbs.modid.client.ui.window.WindowMemory::tick),
                 // Config: write a settled change - a slider drag costs one file write, not one per value.

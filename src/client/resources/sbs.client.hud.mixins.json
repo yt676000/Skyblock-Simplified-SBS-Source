@@ -10,6 +10,7 @@
     "GuiRenderCaptureMixin",
     "GuiTextRenderStateAccessor",
     "GuiTextReplaceMixin",
+    "ChatPreviewMixin",
     "HudMixin",
     "FreecamHudMixin",
     "InventoryEffectsMixin",

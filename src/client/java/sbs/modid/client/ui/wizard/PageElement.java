@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -8,13 +8,15 @@
 
 package sbs.modid.client.ui.wizard;
 
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
+
+import java.util.function.Supplier;
 
 /**
  * What a page is made of. Deliberately a small, closed set.
  *
- * <p>{@link Setting} is the only interactive element, and it names an existing config row rather
- * than describing a control - so the wizard cannot grow a second settings widget system that has to
+ * <p>{@link Setting} names an existing config row rather than describing a control - so the wizard cannot grow a second settings widget system that has to
  * be kept themed, keyboard-reachable and scale-correct in parallel with the real one.
  */
 public sealed interface PageElement {
@@ -37,6 +39,13 @@ public sealed interface PageElement {
      * deleted is detected rather than drawn broken.
      */
     record Setting(String optionId) implements PageElement {
+    }
+
+    /**
+     * A button that ends the run, as Finish does, and opens another screen. So it belongs on the last
+     * page: on an earlier one it would take the pages after it away.
+     */
+    record Open(String label, Supplier<Screen> screen) implements PageElement {
     }
 
     /**

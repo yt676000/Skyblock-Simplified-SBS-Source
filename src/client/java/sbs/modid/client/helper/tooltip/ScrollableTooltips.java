@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -30,12 +30,12 @@ import java.util.List;
  * {@link #isEnabled()} status backed by {@link ConfigManager}, driven from a thin Mixin. All the
  * state (scroll offset, overflow bookkeeping) lives here so the Mixins stay one-liners.
  *
- * <p>Called from two Mixins:
+ * <p>Called from the Mixins:
  * <ul>
  *   <li>{@code ScrollableTooltipsMixin} → {@link #apply(Font, List, int)} on the tooltip render path
  *       ({@code GuiGraphicsExtractor#tooltip}) to swap in the trimmed, scrolled line list.</li>
- *   <li>{@code TooltipScrollInputMixin} → {@link #onMouseScroll(double)} on
- *       {@code AbstractContainerScreen#mouseScrolled} to move the page with the wheel.</li>
+ *   <li>{@code ContainerSearchBarMixin} on container screens and {@code TooltipWheelMixin} on every
+ *       other one → {@link #onMouseScroll(double)}, to move the page with the wheel.</li>
  * </ul>
  */
 public final class ScrollableTooltips {

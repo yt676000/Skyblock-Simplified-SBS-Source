@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -12,159 +12,153 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The Water Board as plain data: a small 3D box of cells, read once from the world and then only
- * simulated - no Minecraft type appears here, so the flow and the planner are testable without a game.
+ * The Water Board as plain data: the one vertical plane water runs through, read once from the world
+ * and then only simulated. No Minecraft type appears here, so flow and planner are testable without a
+ * game.
  *
- * <p>Coordinates are board-local: {@code x} along the board, {@code y} up (0 = lowest row read),
- * {@code z} the board's depth. A cell is {@link #OPEN}, {@link #SOLID}, or a lever-group block
- * ({@code GROUP_BASE + k}) that counts as solid until lever {@code k} removes it.
+ * <p>The board is two blocks thick. Each lever moves its material between the water plane and the
+ * plane behind it, so one lever opens some cells and closes others at the same time: a material block
+ * in the water plane is a {@linkplain #GROUP_BASE plug}, one behind it is a {@linkplain #BACK_BASE
+ * retracted} block that comes forward. Both are relative to the lever states at capture.
  *
- * <p><b>Outlets</b> are open cells whose wetting counts as water "reaching" a colour; {@code
- * outletColor[i]} is an index into {@link #colors}. The source is the cell the water starts from once
- * the water lever is pulled.
- *
- * @param width        cells along x
- * @param height       cells along y
- * @param depth        cells along z
- * @param cells        {@code [x + width * (z + depth * y)]}
- * @param groups       the material names of the lever groups, index = group number (max 6)
- * @param colors       the gate colour names, index = colour number (max 8)
- * @param outletCells  cell indices of the outlets
- * @param outletColor  colour index per outlet, parallel to {@code outletCells}
- * @param source       cell index of the water source, or -1 when none was found
+ * @param width       cells along the board
+ * @param height      cells up, row 0 lowest
+ * @param cells       {@code [x + width * y]}
+ * @param outletColor colour index per cell, or -1; wetting such a cell reaches that gate
+ * @param source      the cell the water starts from, or -1
  */
-public record WaterGrid(int width, int height, int depth, byte[] cells, List<String> groups,
-                        List<String> colors, int[] outletCells, int[] outletColor, int source) {
+public record WaterGrid(int width, int height, byte[] cells, byte[] outletColor, int source) {
 
     public static final byte OPEN = 0;
     public static final byte SOLID = 1;
+    /** {@code GROUP_BASE + k}: closed until lever group k is toggled. */
     public static final byte GROUP_BASE = 2;
+    /** {@code BACK_BASE + k}: open until lever group k is toggled. */
+    public static final byte BACK_BASE = 8;
+    public static final int GROUPS = 6;
 
     public WaterGrid {
-        if (cells.length != width * height * depth) {
-            throw new IllegalArgumentException("cells " + cells.length + " != " + width * height * depth);
-        }
-        if (outletCells.length != outletColor.length) {
-            throw new IllegalArgumentException("outlet arrays differ in length");
-        }
-        if (groups.size() > 6 || colors.size() > 8) {
-            throw new IllegalArgumentException("too many groups or colours");
+        if (cells.length != width * height || outletColor.length != cells.length) {
+            throw new IllegalArgumentException("cells " + cells.length + " != " + width * height);
         }
     }
 
-    public int index(int x, int y, int z) {
-        return x + width * (z + depth * y);
+    public int index(int x, int y) {
+        return x + width * y;
     }
 
-    /** Whether water can occupy the cell with the given removed-group mask. Outside the box is solid. */
-    public boolean open(int x, int y, int z, int removedMask) {
-        if (x < 0 || y < 0 || z < 0 || x >= width || y >= height || z >= depth) {
-            return false;
+    /** Whether water can stand in the cell once the groups in {@code toggled} have been switched. */
+    public boolean open(int cell, int toggled) {
+        byte c = cells[cell];
+        if (c < GROUP_BASE) {
+            return c == OPEN;
         }
-        byte cell = cells[index(x, y, z)];
-        if (cell == OPEN) {
-            return true;
-        }
-        if (cell == SOLID) {
-            return false;
-        }
-        return (removedMask & (1 << (cell - GROUP_BASE))) != 0;
-    }
-
-    /** The colour mask of every outlet whose colour is in the given colour mask - for tests and logs. */
-    public int colorMask(String... names) {
-        int mask = 0;
-        for (String name : names) {
-            int i = colors.indexOf(name);
-            if (i >= 0) {
-                mask |= 1 << i;
-            }
-        }
-        return mask;
+        boolean plug = c < BACK_BASE;
+        int group = plug ? c - GROUP_BASE : c - BACK_BASE;
+        return (toggled >> group & 1) != 0 == plug;
     }
 
     /**
-     * Parses a board drawn as text, one string per row <b>top first</b>, single depth layer. {@code #}
-     * solid, {@code .} open, {@code S} source (open), digits {@code 0-5} lever-group blocks, letters
-     * {@code a-h} outlets of colour {@code colors[letter - 'a']} (open). Used by tests and handy for
-     * reading a logged dump back.
+     * Joins the two layers of a board into its water plane. The water plane is the layer where every
+     * material block of the other layer has an open cell in front of it; held for all 16 retracted
+     * blocks of the 2026-12-28 capture, and for none the other way round.
+     *
+     * @param layers two layers of equal size holding {@link #OPEN}, {@link #SOLID} or a plug code
+     * @return the water plane's cells and its layer number, or {@code null} when not exactly one
+     *     layer fits
      */
-    public static WaterGrid parse(List<String> rowsTopFirst, List<String> groups, List<String> colors) {
-        int height = rowsTopFirst.size();
+    public static Plane join(byte[][] layers) {
+        Plane found = null;
+        for (int front = 0; front < layers.length; front++) {
+            byte[] cells = layers[front].clone();
+            byte[] back = layers[1 - front];
+            boolean fits = true;
+            for (int i = 0; i < cells.length && fits; i++) {
+                if (back[i] >= GROUP_BASE) {
+                    fits = cells[i] == OPEN;
+                    cells[i] = (byte) (back[i] - GROUP_BASE + BACK_BASE);
+                }
+            }
+            if (fits) {
+                if (found != null) {
+                    return null;
+                }
+                found = new Plane(front, cells);
+            }
+        }
+        return found;
+    }
+
+    /** The water plane: which layer it is, and its cells. */
+    public record Plane(int layer, byte[] cells) {
+    }
+
+    /** Every cell water could ever get to from {@code source} with any lever setting. */
+    public static boolean[] reachable(int width, byte[] cells, int source) {
+        boolean[] seen = new boolean[cells.length];
+        int[] queue = new int[cells.length];
+        int tail = 0;
+        if (source >= 0 && cells[source] != SOLID) {
+            seen[source] = true;
+            queue[tail++] = source;
+        }
+        for (int head = 0; head < tail; head++) {
+            int cell = queue[head];
+            int x = cell % width;
+            int[] next = {x > 0 ? cell - 1 : -1, x < width - 1 ? cell + 1 : -1, cell - width};
+            for (int n : next) {
+                if (n >= 0 && !seen[n] && cells[n] != SOLID) {
+                    seen[n] = true;
+                    queue[tail++] = n;
+                }
+            }
+        }
+        return seen;
+    }
+
+    /** Parses one layer drawn as text, top row first: {@code #} solid, {@code .} open, 0-5 a material. */
+    public static byte[] parseLayer(List<String> rowsTopFirst) {
         int width = rowsTopFirst.get(0).length();
+        int height = rowsTopFirst.size();
         byte[] cells = new byte[width * height];
-        int[] outlets = new int[width * height];
-        int[] outletColor = new int[width * height];
-        int outletCount = 0;
-        int source = -1;
         for (int row = 0; row < height; row++) {
             String line = rowsTopFirst.get(row);
             if (line.length() != width) {
                 throw new IllegalArgumentException("ragged row " + row);
             }
-            int y = height - 1 - row;
             for (int x = 0; x < width; x++) {
                 char c = line.charAt(x);
-                int i = x + width * y;
-                if (c == '#') {
-                    cells[i] = SOLID;
-                } else if (c >= '0' && c <= '5') {
-                    cells[i] = (byte) (GROUP_BASE + (c - '0'));
-                } else if (c >= 'a' && c <= 'h') {
-                    outlets[outletCount] = i;
-                    outletColor[outletCount++] = c - 'a';
-                } else if (c == 'S') {
-                    source = i;
-                } else if (c != '.') {
+                if (c != '#' && c != '.' && (c < '0' || c > '5')) {
                     throw new IllegalArgumentException("unknown cell '" + c + "'");
                 }
+                cells[x + width * (height - 1 - row)] =
+                        c == '#' ? SOLID : c == '.' ? OPEN : (byte) (GROUP_BASE + c - '0');
             }
         }
-        return new WaterGrid(width, height, 1, cells, List.copyOf(groups), List.copyOf(colors),
-                Arrays.copyOf(outlets, outletCount), Arrays.copyOf(outletColor, outletCount), source);
+        return cells;
     }
 
-    /** One layer as text, top row first, in the {@link #parse} alphabet - what the probe logs. */
-    public String dumpLayer(int z) {
-        StringBuilder out = new StringBuilder((width + 1) * height);
-        for (int y = height - 1; y >= 0; y--) {
+    /** One layer as text in the {@link #parseLayer} alphabet, rows joined by {@code /}, for the log. */
+    public static String dumpLayer(int width, byte[] cells) {
+        StringBuilder out = new StringBuilder();
+        for (int y = cells.length / width - 1; y >= 0; y--) {
             for (int x = 0; x < width; x++) {
-                int i = index(x, y, z);
-                char c;
-                if (i == source) {
-                    c = 'S';
-                } else {
-                    c = switch (cells[i]) {
-                        case OPEN -> '.';
-                        case SOLID -> '#';
-                        default -> (char) ('0' + cells[i] - GROUP_BASE);
-                    };
-                    for (int o = 0; o < outletCells.length; o++) {
-                        if (outletCells[o] == i) {
-                            c = (char) ('a' + outletColor[o]);
-                        }
-                    }
-                }
-                out.append(c);
+                byte c = cells[x + width * y];
+                out.append(c == OPEN ? '.' : c == SOLID ? '#' : (char) ('0' + c - GROUP_BASE));
             }
-            out.append('/');
+            out.append(y == 0 ? "" : "/");
         }
         return out.toString();
     }
 
     @Override
     public boolean equals(Object other) {
-        return this == other;
+        return other instanceof WaterGrid g && width == g.width && height == g.height && source == g.source
+                && Arrays.equals(cells, g.cells) && Arrays.equals(outletColor, g.outletColor);
     }
 
     @Override
     public int hashCode() {
-        return System.identityHashCode(this);
-    }
-
-    @Override
-    public String toString() {
-        return "WaterGrid[" + width + "x" + height + "x" + depth + ", groups=" + groups + ", colors="
-                + colors + ", outlets=" + outletCells.length + ", source=" + source + "]";
+        return 31 * Arrays.hashCode(cells) + source;
     }
 }

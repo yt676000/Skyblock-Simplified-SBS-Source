@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.pathfinding;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import sbs.modid.client.core.render.OverlayColor;
@@ -38,6 +39,7 @@ final class MarkerRenderCache {
     private String labelName;
     private int labelDistance = Integer.MIN_VALUE;
     private int labelState = -1;
+    private int labelWidth = -1;
 
     // Sub-label line.
     private Component sub;
@@ -84,8 +86,17 @@ final class MarkerRenderCache {
             labelName = waypoint.name;
             labelDistance = keyDistance;
             labelState = state;
+            labelWidth = -1;
         }
         return label;
+    }
+
+    /** The width of the last {@link #label}, measured once per text. */
+    int labelWidth(Font font) {
+        if (labelWidth < 0) {
+            labelWidth = font.width(label);
+        }
+        return labelWidth;
     }
 
     /** The sub-label line as a component, rebuilt only when the publisher replaced the string. */

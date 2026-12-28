@@ -9,6 +9,7 @@ sbs.modid.client.economy.bitsshop.render.BitsShopDecorator
 sbs.modid.client.economy.npcshop.render.NpcShopDecorator
 sbs.modid.client.economy.recipe.render.SearchHighlightDecorator
 sbs.modid.client.economy.trade.render.TradeGuardDecorator
+sbs.modid.client.helper.enchants.combine.BookCombineDecorator
 sbs.modid.client.helper.gamemenu.GameMenuDecorator
 sbs.modid.client.helper.inventory.render.AccessoryBagDecorator
 sbs.modid.client.helper.inventory.render.SlotLockDecorator

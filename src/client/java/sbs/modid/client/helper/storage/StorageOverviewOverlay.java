@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -9,10 +9,10 @@
 package sbs.modid.client.helper.storage;
 
 import sbs.modid.client.core.keybind.Keys;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -22,6 +22,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import sbs.modid.client.core.config.ConfigManager;
+import sbs.modid.client.core.config.SBSConfig;
+import sbs.modid.client.helper.inventory.logic.SlotLock;
+import sbs.modid.client.helper.inventory.render.SlotLockIcon;
+import sbs.modid.client.helper.itemprotection.render.ProtectedItemDecorator;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.screen.SBSMainScreen;
 import sbs.modid.client.ui.theme.SBSTheme;
@@ -82,6 +86,9 @@ public final class StorageOverviewOverlay {
     private int scroll;
     private String query = "";
     private boolean searchFocused;
+
+    /** Renaming a page on its card's title row. */
+    private final StorageTitleEditor titleEditor = new StorageTitleEditor();
 
     /**
      * The tooltip to draw this frame, or null. This overlay renders at TAIL - AFTER vanilla's
@@ -169,11 +176,26 @@ public final class StorageOverviewOverlay {
                              sbs.modid.client.economy.itemvalue.ValueSum.Total total, long at) {
     }
 
+    /** The live slot of the last press, or -1: a double-click counts only on one and the same slot. */
+    private int lastClickedSlot = -1;
+    /** What the last shift-click moved, the kind {@link #moveAllOfKind} looks for. */
+    private ItemStack lastQuickMoved = ItemStack.EMPTY;
+
     /** Set when the query changed, so the next frame re-filters instead of waiting out the cadence. */
     private boolean filterDirty;
 
-    /** One page of the grid: its id, label, open command and cached contents (null = never opened). */
-    private record PageCard(String id, String label, String command, StorageIndex.Snapshot snapshot) {
+    /** Whether protected items carry their marker this frame. */
+    private boolean marksProtected;
+
+    /**
+     * One page of the grid: its id, the label Hypixel's menus give it, open command and cached contents
+     * (null = never opened).
+     */
+    private record PageCard(String id, String defaultLabel, String command, StorageIndex.Snapshot snapshot) {
+        /** The player's own name for the page, else the default. */
+        String label() {
+            return StorageNames.getInstance().label(id, defaultLabel);
+        }
     }
 
     /**
@@ -481,12 +503,16 @@ public final class StorageOverviewOverlay {
         openCommands.clear();
         liveRects.clear();
         liveSlots.clear();
+        titleEditor.beginFrame();
         pendingTooltip = null;
         boolean show = shouldShow(screen);
         if (!show) {
             active = false;
             revealVanilla = false;   // fresh workspace next time the storage opens
             searchFocused = false;
+            titleEditor.cancel();
+            lastClickedSlot = -1;
+            lastQuickMoved = ItemStack.EMPTY;
             lastLearnScreen = null;  // the next open refreshes immediately (and drops the screen ref)
             return;
         }
@@ -495,13 +521,18 @@ public final class StorageOverviewOverlay {
         if (revealVanilla) {
             active = false;
             searchFocused = false;
+            titleEditor.cancel();
             drawRevealButton(g, font, screen.width, mouseX, mouseY);
             return;
         }
         active = true;
+        marksProtected = ProtectedItemDecorator.active();
         String activeId = pageIdOf(title(screen));   // null over the Storage menu
         boolean storageOpen = title(screen).equalsIgnoreCase("Storage");
         long nowMs = System.currentTimeMillis();
+        if (screen != lastLearnScreen) {
+            titleEditor.cancel();   // a name left open when the menu closed is not carried over
+        }
         if (screen != lastLearnScreen || nowMs - lastLearnAt >= LEARN_INTERVAL_MS || filterDirty) {
             lastLearnScreen = screen;
             lastLearnAt = nowMs;
@@ -517,12 +548,14 @@ public final class StorageOverviewOverlay {
         AbstractContainerMenu menu = screen.getMenu();
         int containerSlots = Math.max(0, menu.getItems().size() - 36);
 
-        // Opaque full-screen backdrop: the workspace is EXCLUSIVE. Drawn at TAIL (after vanilla's
-        // deferred-tooltip flush), it fully buries the real menu AND its hovered-slot tooltip, which
-        // used to bleed through the gaps between cards. Fully opaque on purpose - the smallest bit of
-        // translucency let bright tooltip text ghost through. The Recipe Viewer / floating windows
-        // are skipped entirely while this is up (see OverlayRenderMixin), so nothing paints over it.
-        g.fill(0, 0, w, h, 0xFF0A1420);
+        // Full-screen backdrop: the workspace is EXCLUSIVE. It may be see-through because the real
+        // menu, its tooltip and the floating windows are not drawn at all while this is up
+        // (StorageWorkspaceMixin, StorageBackgroundMixin, OverlayRenderMixin) - what shows through
+        // is the game, never a second menu.
+        SBSConfig.StorageSearchSettings look = ConfigManager.getInstance().get().storageSearch;
+        if (!look.clearBackground) {
+            g.fill(0, 0, w, h, backdrop(look.backgroundOpacity));
+        }
 
         // --- bottom row: backpack slots | player inventory | settings + vanilla-menu button ---
         int invX = (w - GRID_COLS * CELL) / 2;
@@ -579,6 +612,19 @@ public final class StorageOverviewOverlay {
                     net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
                     SBSTheme.tooltipStyle(), true);
         }
+    }
+
+    /** Whether the game behind this screen stays undimmed: Clear Storage Background, workspace up. */
+    public static boolean clearBehind(Screen screen) {
+        return ConfigManager.getInstance().get().storageSearch.clearBackground
+                && screen instanceof AbstractContainerScreen<?> container
+                && getInstance().isWorkspaceActive(container);
+    }
+
+    /** The backdrop's colour at the player's Storage Background Opacity. */
+    static int backdrop(int opacityPercent) {
+        int percent = Math.max(0, Math.min(100, opacityPercent));
+        return (percent * 255 / 100) << 24 | 0x0A1420;
     }
 
     private void drawPageGrid(GuiGraphicsExtractor g, Font font, AbstractContainerScreen<?> screen,
@@ -642,6 +688,14 @@ public final class StorageOverviewOverlay {
         StoragePageCard.frame(g, font, x, y, cardH, isActive ? "§e" : titleHovered ? "§b" : "§f", label,
                 cells == null ? "" : " §7" + cells.length,
                 value == null || !value.any() ? "" : value.label(), isActive);
+        String id = card.page().id();
+        titleEditor.title(x, y, CARD_W, TITLE_H, clipTop, clipBottom, id, card.page().defaultLabel());
+        if (titleEditor.editing(id)) {
+            titleEditor.draw(g, font, x, y, CARD_W, TITLE_H);
+        } else if (titleHovered && mouseY >= clipTop && mouseY < clipBottom
+                && screen.getMenu().getCarried().isEmpty()) {
+            pendingTooltip = titleEditor.tooltip(id, label, card.page().defaultLabel());
+        }
         // The active page is already open - re-sending its command would just reload the menu
         // under the cursor, so only the other cards are click-to-open. The hit rect is clamped to
         // the visible scroll band: the scissor clips the pixels, this clips the click.
@@ -662,6 +716,7 @@ public final class StorageOverviewOverlay {
             int containerSlots = Math.max(0, menu.getItems().size() - 36);
             int start = Math.min(GRID_COLS, containerSlots);
             int count = cells != null ? cells.length : Math.max(0, containerSlots - start);
+            StoragePageCard.slots(g, x, y, count, clipTop, clipBottom);
             for (int p = 0; p < count; p++) {
                 int slot = cells != null ? cells[p] : start + p;
                 if (slot >= containerSlots) {
@@ -677,6 +732,8 @@ public final class StorageOverviewOverlay {
         } else if (card.page().snapshot() != null) {
             List<ItemStack> items = card.page().snapshot().items();
             int count = cells != null ? cells.length : Math.min(items.size(), GRID_COLS * CARD_ROWS);
+            StoragePageCard.slots(g, x, y, cells != null ? count
+                    : StoragePageCard.loadedCells(id, card.page().snapshot().slots(), count), clipTop, clipBottom);
             for (int p = 0; p < count; p++) {
                 int index = cells != null ? cells[p] : p;
                 if (index >= items.size()) {
@@ -694,9 +751,29 @@ public final class StorageOverviewOverlay {
                 drawMini(g, font, item, cx, cy, clipTop, clipBottom, label, mouseX, mouseY);
             }
         } else {
-            g.text(font, Component.literal("§8click once to open"), gx + 2,
-                    gy + (MINI - font.lineHeight) / 2, SBSTheme.TEXT_MUTED);
+            drawUnloaded(g, font, card.page().id(), x, y, clipTop, clipBottom);
         }
+    }
+
+    /**
+     * A page that was never opened. The note lies across the middle of the grid, so the card reads as
+     * "not loaded" and never as an empty page.
+     */
+    private static void drawUnloaded(GuiGraphicsExtractor g, Font font, String pageId, int x, int y,
+                                     int clipTop, int clipBottom) {
+        int cells = StoragePageCard.unloadedCells(pageId,
+                ConfigManager.getInstance().get().storageSearch.showUnloadedGrid);
+        if (cells == 0) {
+            g.text(font, Component.literal("§8click once to open"), x + 5,
+                    y + TITLE_H + (MINI - font.lineHeight) / 2, SBSTheme.TEXT_MUTED);
+            return;
+        }
+        StoragePageCard.slots(g, x, y, cells, clipTop, clipBottom);
+        Component note = Component.literal("§7Not loaded - click to open");
+        int noteY = y + TITLE_H + cells / GRID_COLS / 2 * MINI + (MINI - font.lineHeight) / 2;
+        int half = font.width(note) / 2 + 4;
+        g.fill(x + CARD_W / 2 - half, noteY - 3, x + CARD_W / 2 + half, noteY + font.lineHeight + 2, 0xE0101018);
+        g.centeredText(font, note, x + CARD_W / 2, noteY, SBSTheme.TEXT_MUTED);
     }
 
     private void drawLiveMini(GuiGraphicsExtractor g, Font font, AbstractContainerMenu menu, int slot,
@@ -705,7 +782,9 @@ public final class StorageOverviewOverlay {
         ItemStack stack = menu.getSlot(slot).getItem();
         boolean hovered = mouseX >= x && mouseX < x + MINI && mouseY >= y && mouseY < y + MINI
                 && mouseY >= clipTop && mouseY <= clipBottom;
-        g.fill(x, y, x + MINI - 1, y + MINI - 1, hovered ? 0x44FFE24B : 0x33000000);
+        if (hovered) {
+            g.fill(x, y, x + MINI - 2, y + MINI - 2, 0x44FFE24B);
+        }
         // Only the part of the cell inside the scroll band is clickable - a cell half under the
         // search bar must not steal the search bar's click.
         int hitTop = Math.max(y, clipTop);
@@ -720,6 +799,7 @@ public final class StorageOverviewOverlay {
             if (stack.getCount() > 1) {
                 g.itemDecorations(font, stack, x, y);
             }
+            markProtected(g, stack, x, y);
             dimIfFiltered(g, stack, x, y);
             if (hovered && (menu.getCarried() == null || menu.getCarried().isEmpty())) {
                 pendingTooltip = tooltip(stack, where);
@@ -730,10 +810,18 @@ public final class StorageOverviewOverlay {
     private void drawMini(GuiGraphicsExtractor g, Font font, ItemStack stack, int x, int y,
                           int clipTop, int clipBottom, String where, int mouseX, int mouseY) {
         StoragePageCard.item(g, font, stack, x, y);
+        markProtected(g, stack, x, y);
         dimIfFiltered(g, stack, x, y);
         if (mouseX >= x && mouseX < x + MINI && mouseY >= y && mouseY < y + MINI
                 && mouseY >= clipTop && mouseY <= clipBottom) {
             pendingTooltip = tooltip(stack, where);
+        }
+    }
+
+    /** Item Protection's marker, which the decorator only puts on a menu's own slots. */
+    private void markProtected(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
+        if (marksProtected) {
+            ProtectedItemDecorator.markIfProtected(g, stack, x, y);
         }
     }
 
@@ -777,9 +865,13 @@ public final class StorageOverviewOverlay {
                 if (stack.getCount() > 1) {
                     g.itemDecorations(font, stack, cx + 1, cy + 1);
                 }
+                markProtected(g, stack, cx + 1, cy + 1);
                 if (hovered && (menu.getCarried() == null || menu.getCarried().isEmpty())) {
                     pendingTooltip = tooltip(stack, "Inventory");
                 }
+            }
+            if (SlotLock.isLocked(menu.getSlot(containerSlots + j))) {
+                SlotLockIcon.draw(g, cx + 1, cy + 1);
             }
         }
     }
@@ -990,9 +1082,14 @@ public final class StorageOverviewOverlay {
     // Input – forwarded from ContainerSearchBarMixin
     // ------------------------------------------------------------------
 
-    public boolean handleClick(AbstractContainerScreen<?> screen, MouseButtonEvent event) {
+    /**
+     * @param doubled Minecraft's own double-click flag for this press
+     */
+    public boolean handleClick(AbstractContainerScreen<?> screen, MouseButtonEvent event, boolean doubled) {
         double mx = event.x();
         double my = event.y();
+        int previousSlot = lastClickedSlot;
+        lastClickedSlot = -1;
         // In reveal mode the workspace is stood down: only the "back to SBS UI" button is ours,
         // every other click falls through to the real menu.
         if (revealVanilla) {
@@ -1006,6 +1103,10 @@ public final class StorageOverviewOverlay {
             return false;
         }
 
+        if (titleEditor.click(mx, my, Keys.button(event))) {
+            searchFocused = false;
+            return true;
+        }
         if (Keys.button(event) == 0 && hit(settingsRect, mx, my)) {
             Minecraft.getInstance().setScreenAndShow(new SBSMainScreen());
             return true;
@@ -1023,7 +1124,13 @@ public final class StorageOverviewOverlay {
         // under the active card, so moving items works before "click a card to open" does.
         for (int i = 0; i < liveRects.size(); i++) {
             if (hit(liveRects.get(i), mx, my)) {
-                clickRealSlot(screen, liveSlots.get(i), Keys.button(event));
+                int slot = liveSlots.get(i);
+                lastClickedSlot = slot;
+                if (doubled && slot == previousSlot
+                        && (moveAllOfKind(screen, slot, event) || collectSameKind(screen, slot, event))) {
+                    return true;
+                }
+                clickRealSlot(screen, slot, event);
                 return true;
             }
         }
@@ -1041,17 +1148,70 @@ public final class StorageOverviewOverlay {
         return true;   // the workspace swallows every click over it
     }
 
-    private void clickRealSlot(AbstractContainerScreen<?> screen, int slot, int button) {
+    /**
+     * Vanilla's own "move every item of this kind": with a stack on the cursor, shift + double-click an
+     * item. The first press moved that one; this second one moves the rest from the same side, one
+     * {@code QUICK_MOVE} per slot, in the slot order and with the item test of
+     * {@code AbstractContainerScreen.mouseReleased}.
+     *
+     * <p><b>Why several clicks from one input are allowed here.</b> {@code AGENTS.md} forbids repeated
+     * input. The unmodified game sends exactly these clicks for exactly this gesture in every chest;
+     * this workspace swallowed it, and putting it back gives nobody more than vanilla does. The
+     * maintainer approved that exception on 2026-12-27. It must stay vanilla's gesture: no plain shift
+     * click, no key, no second attempt for what did not fit.
+     *
+     * @return whether the gesture applied, so the press is not also an ordinary click
+     */
+    private boolean moveAllOfKind(AbstractContainerScreen<?> screen, int slot, MouseButtonEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        AbstractContainerMenu menu = screen.getMenu();
+        if (Keys.button(event) != 0 || !event.hasShiftDown() || menu.getCarried().isEmpty()
+                || lastQuickMoved.isEmpty() || mc.player == null || mc.gameMode == null) {
+            return false;
+        }
+        ItemStack kind = lastQuickMoved;
+        var side = menu.getSlot(slot).container;
+        for (var other : menu.slots) {
+            if (other.container == side && other.hasItem() && other.mayPickup(mc.player)
+                    && AbstractContainerMenu.canItemQuickReplace(other, kind, true)) {
+                mc.gameMode.handleContainerInput(menu.containerId, other.index, 0,
+                        ContainerInput.QUICK_MOVE, mc.player);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Vanilla's double-click: the first press took the stack onto the cursor, the second one collects
+     * the same item from every other slot until the stack is full. One {@code PICKUP_ALL}, the click
+     * {@code AbstractContainerScreen.mouseReleased} sends for it.
+     *
+     * @return whether the gesture applied, so the press does not put the stack back down
+     */
+    private boolean collectSameKind(AbstractContainerScreen<?> screen, int slot, MouseButtonEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        AbstractContainerMenu menu = screen.getMenu();
+        if (Keys.button(event) != 0 || event.hasShiftDown() || menu.getCarried().isEmpty()
+                || menu.getSlot(slot).hasItem() || mc.player == null || mc.gameMode == null
+                || !menu.canTakeItemForPickAll(ItemStack.EMPTY, menu.getSlot(slot))) {
+            return false;
+        }
+        mc.gameMode.handleContainerInput(menu.containerId, slot, 0, ContainerInput.PICKUP_ALL, mc.player);
+        return true;
+    }
+
+    private void clickRealSlot(AbstractContainerScreen<?> screen, int slot, MouseButtonEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gameMode == null) {
             return;
         }
-        var window = mc.getWindow();
-        boolean shift = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)
-                || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+        boolean shift = event.hasShiftDown();
+        if (shift) {
+            lastQuickMoved = screen.getMenu().getSlot(slot).getItem().copy();
+        }
         ContainerInput input = shift ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP;
         mc.gameMode.handleContainerInput(screen.getMenu().containerId, slot,
-                button == 1 ? 1 : 0, input, mc.player);
+                Keys.button(event) == 1 ? 1 : 0, input, mc.player);
     }
 
     public boolean handleScroll(AbstractContainerScreen<?> screen, double mouseX, double mouseY,
@@ -1079,6 +1239,9 @@ public final class StorageOverviewOverlay {
     }
 
     public boolean handleKey(KeyEvent event) {
+        if (active && titleEditor.key(event)) {
+            return true;
+        }
         if (!active || !searchFocused) {
             return false;
         }
@@ -1094,10 +1257,13 @@ public final class StorageOverviewOverlay {
 
     /** Read by {@code TextInput}: whether typed characters would land here. */
     public boolean typing() {
-        return active && searchFocused;
+        return active && (searchFocused || titleEditor.typing());
     }
 
     public boolean charTyped(CharacterEvent event) {
+        if (active && titleEditor.charTyped(event)) {
+            return true;
+        }
         if (!active || !searchFocused) {
             return false;
         }

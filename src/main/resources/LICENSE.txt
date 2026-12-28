@@ -2,7 +2,7 @@ Skyblock Simplified (SBS)
 License: GPL-3.0-or-later WITH an additional permission for linking against
 Minecraft (see the LICENSE file at the root of this jar).
 
-Copyright (c) 2026 SkyBlock Simplified GbR
+Copyright (c) 2026 CodeCreative GbR
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
@@ -16,6 +16,11 @@ version 3, you may link this program with the proprietary Minecraft client,
 Mojang-provided libraries, and Minecraft mods, and distribute the resulting
 work. This additional permission applies only to this program and not to any
 covered work derived from it by third parties who choose to remove it.
+
+The skins (the models, textures and movement data of the wardrobe's cosmetics)
+are not covered by the above licence. Copyright (c) 2026 CodeCreative GbR. All
+rights reserved. See the LICENSE-SKINS file at the root of this jar.
+Skins designed by Henrik Selten
 
 The SkyBlock Simplified backend service that this mod communicates with is
 separate proprietary software and is not covered by the above licence.

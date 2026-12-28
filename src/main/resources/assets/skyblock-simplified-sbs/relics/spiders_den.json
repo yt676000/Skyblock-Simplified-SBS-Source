@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": 1,
+  "source": "hypixelskyblock.minecraft.wiki, Relics, read 2026-12-27",
+  "relics": [
+    {
+      "number": 1,
+      "x": -342,
+      "y": 122,
+      "z": -253,
+      "hint": "On the head of the dragon skeleton. Jump up along its spine."
+    },
+    {
+      "number": 2,
+      "x": -384,
+      "y": 89,
+      "z": -225,
+      "hint": "Hidden room at the end of the skeleton's tail.",
+      "entrance": [
+        -391,
+        92,
+        -220
+      ],
+      "needs": "Ender Pearl, Aspect of the End or Grappling Hook"
+    },
+    {
+      "number": 3,
+      "x": -274,
+      "y": 100,
+      "z": -178,
+      "hint": "Hidden room below the house. Throw a pearl through the gap in the stairs.",
+      "entrance": [
+        -262,
+        98,
+        -178
+      ],
+      "needs": "Ender Pearl"
+    },
+    {
+      "number": 4,
+      "x": -178,
+      "y": 136,
+      "z": -297,
+      "hint": "Hidden room inside the mountain, reached by jumping.",
+      "entrance": [
+        -172,
+        136,
+        -295
+      ]
+    },
+    {
+      "number": 5,
+      "x": -147,
+      "y": 83,
+      "z": -335,
+      "hint": "Hidden room behind a rock.",
+      "entrance": [
+        -144,
+        82,
+        -342
+      ]
+    },
+    {
+      "number": 6,
+      "x": -188,
+      "y": 80,
+      "z": -346,
+      "hint": "Hidden room.",
+      "entrance": [
+        -202,
+        87,
+        -353
+      ]
+    },
+    {
+      "number": 7,
+      "x": -183,
+      "y": 68,
+      "z": -283,
+      "hint": "Under the mountain. Dig through the gravel."
+    },
+    {
+      "number": 8,
+      "x": -342,
+      "y": 89,
+      "z": -221,
+      "hint": "Hidden room, the way in is behind an egg.",
+      "entrance": [
+        -341,
+        89,
+        -226
+      ],
+      "needs": "Ender Pearl"
+    },
+    {
+      "number": 9,
+      "x": -355,
+      "y": 86,
+      "z": -213,
+      "hint": "In a small room full of cobwebs."
+    },
+    {
+      "number": 10,
+      "x": -372,
+      "y": 89,
+      "z": -242,
+      "hint": "Hidden room.",
+      "entrance": [
+        -367,
+        88,
+        -248
+      ],
+      "needs": "Ender Pearl or Grappling Hook"
+    },
+    {
+      "number": 11,
+      "x": -354,
+      "y": 73,
+      "z": -285,
+      "hint": "Hidden room.",
+      "entrance": [
+        -353,
+        74,
+        -280
+      ],
+      "needs": "Ender Pearl"
+    },
+    {
+      "number": 12,
+      "x": -317,
+      "y": 69,
+      "z": -273,
+      "hint": "Hidden room.",
+      "entrance": [
+        -321,
+        68,
+        -272
+      ],
+      "needs": "Ender Pearl or Grappling Hook"
+    },
+    {
+      "number": 13,
+      "x": -296,
+      "y": 37,
+      "z": -270,
+      "hint": "Hidden room, well below its way in.",
+      "entrance": [
+        -292,
+        50,
+        -272
+      ]
+    },
+    {
+      "number": 14,
+      "x": -275,
+      "y": 64,
+      "z": -272,
+      "hint": "Hidden room.",
+      "entrance": [
+        -277,
+        67,
+        -277
+      ]
+    },
+    {
+      "number": 15,
+      "x": -303,
+      "y": 71,
+      "z": -318,
+      "hint": "Hidden room.",
+      "entrance": [
+        -303,
+        70,
+        -313
+      ]
+    },
+    {
+      "number": 16,
+      "x": -311,
+      "y": 69,
+      "z": -251,
+      "hint": "Hidden room.",
+      "entrance": [
+        -314,
+        71,
+        -250
+      ],
+      "needs": "Ender Pearl"
+    },
+    {
+      "number": 17,
+      "x": -348,
+      "y": 65,
+      "z": -202,
+      "hint": "Hidden room, the way in is on top of a mushroom.",
+      "entrance": [
+        -336,
+        65,
+        -214
+      ],
+      "needs": "Ender Pearl or Grappling Hook"
+    },
+    {
+      "number": 18,
+      "x": -328,
+      "y": 50,
+      "z": -238,
+      "hint": "Hidden room.",
+      "entrance": [
+        -325,
+        48,
+        -233
+      ],
+      "needs": "Ender Pearl or Grappling Hook"
+    },
+    {
+      "number": 19,
+      "x": -313,
+      "y": 58,
+      "z": -250,
+      "hint": "Hidden room, the way in is high up in the wall.",
+      "entrance": [
+        -307,
+        58,
+        -244
+      ],
+      "needs": "Ender Pearl"
+    },
+    {
+      "number": 20,
+      "x": -300,
+      "y": 51,
+      "z": -254,
+      "hint": "Hidden room.",
+      "entrance": [
+        -300,
+        50,
+        -261
+      ],
+      "needs": "Ender Pearl or Grappling Hook"
+    },
+    {
+      "number": 21,
+      "x": -284,
+      "y": 49,
+      "z": -234,
+      "hint": "Hidden room.",
+      "entrance": [
+        -277,
+        45,
+        -238
+      ]
+    },
+    {
+      "number": 22,
+      "x": -300,
+      "y": 50,
+      "z": -218,
+      "hint": "Hidden room.",
+      "entrance": [
+        -293,
+        50,
+        -222
+      ],
+      "needs": "Ender Pearl or Grappling Hook"
+    },
+    {
+      "number": 23,
+      "x": -236,
+      "y": 51,
+      "z": -239,
+      "hint": "Hidden room, the way in is behind an egg.",
+      "entrance": [
+        -242,
+        51,
+        -240
+      ],
+      "needs": "Ender Pearl"
+    },
+    {
+      "number": 24,
+      "x": -183,
+      "y": 51,
+      "z": -252,
+      "hint": "Hidden room.",
+      "entrance": [
+        -190,
+        51,
+        -257
+      ],
+      "needs": "Ender Pearl"
+    },
+    {
+      "number": 25,
+      "x": -217,
+      "y": 58,
+      "z": -304,
+      "hint": "Hidden room, the way in is behind cobwebs.",
+      "entrance": [
+        -222,
+        56,
+        -305
+      ]
+    },
+    {
+      "number": 26,
+      "x": -272,
+      "y": 48,
+      "z": -291,
+      "hint": "Hidden room.",
+      "entrance": [
+        -262,
+        47,
+        -292
+      ]
+    },
+    {
+      "number": 27,
+      "x": -225,
+      "y": 70,
+      "z": -316,
+      "hint": "Hidden room.",
+      "entrance": [
+        -228,
+        68,
+        -312
+      ],
+      "needs": "Ender Pearl or Grappling Hook"
+    },
+    {
+      "number": 28,
+      "x": -254,
+      "y": 57,
+      "z": -279,
+      "hint": "Hidden room, the way in is under the stairs.",
+      "entrance": [
+        -249,
+        58,
+        -276
+      ],
+      "needs": "Etherwarp"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -125,6 +125,10 @@ public abstract class SbsContainerThemeMixin {
     @Inject(method = "extractSlots", at = @At("HEAD"))
     private void skyblockSimplified$sbsContainerTheme(GuiGraphicsExtractor g, int mouseX, int mouseY,
                                                       CallbackInfo ci) {
+        // First of all, for every container: which panes are restyled this frame. Their slots are
+        // taken out of vanilla's texture here, and left out of the cells drawn further down.
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        sbs.modid.client.helper.visual.render.GradientPanes.prepare(screen, g);
         // Nothing here may paint over a screen that draws its own working parts - checked before the
         // phone reskin too, which covers the GUI rectangle in exactly the same way.
         if (!skyblockSimplified$isPlainGrid()) {
@@ -163,6 +167,9 @@ public abstract class SbsContainerThemeMixin {
         int slotCount = menu.getItems().size();
         for (int i = 0; i < slotCount; i++) {
             Slot slot = menu.getSlot(i);
+            if (sbs.modid.client.helper.visual.render.GradientPanes.leavesOutCell(screen, slot)) {
+                continue;
+            }
             SciFiRender.roundedRectWithBorder(g, slot.x - 1, slot.y - 1, 18, 18,
                     SBSTheme.SLOT_CORNER, skyblockSimplified$fade(SBSTheme.SLOT_BG, seeThrough),
                     skyblockSimplified$fade(SBSTheme.CARD_BORDER, seeThrough));

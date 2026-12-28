@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -17,6 +17,7 @@ import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.social.chat.logic.ActiveChannel;
 import sbs.modid.client.social.chat.model.SendChannel;
 import sbs.modid.client.ui.render.SciFiRender;
+import sbs.modid.client.ui.font.SbsFonts;
 
 /**
  * Says where the next message is going, on the chat input, the whole time a channel is selected.
@@ -71,7 +72,7 @@ public final class ChannelIndicator {
         if (!channel.prefixes()) {
             return;   // Public sends untouched: nothing is being changed, so nothing is claimed
         }
-        Font font = minecraft.font;
+        Font font = SbsFonts.chatOverlay();
         int screenWidth = minecraft.getWindow().getGuiScaledWidth();
         int screenHeight = minecraft.getWindow().getGuiScaledHeight();
 

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -110,6 +110,10 @@ public final class ParticleProbe {
         if (!DevMode.ACTIVE) { // DEV-ONLY: defence in depth behind the command gate
             return;
         }
+        ProbeGuard.run("particle probe", () -> ARMED = false, () -> runCommand(argument));
+    }
+
+    private void runCommand(String argument) {
         switch (argument == null ? "" : argument.trim().toLowerCase(Locale.ROOT)) {
             case "arm", "on", "watch" -> arm();
             case "off", "stop", "disarm" -> disarm();
@@ -168,6 +172,10 @@ public final class ParticleProbe {
         if (!ARMED || packet == null) {
             return;
         }
+        ProbeGuard.run("particle probe", () -> ARMED = false, () -> capture(packet));
+    }
+
+    private void capture(ClientboundLevelParticlesPacket packet) {
         if (System.currentTimeMillis() - armedAt > MAX_DURATION_MS) {
             ARMED = false;
             say("§7Particle probe stopped itself after " + (MAX_DURATION_MS / 60_000) + " minutes.");

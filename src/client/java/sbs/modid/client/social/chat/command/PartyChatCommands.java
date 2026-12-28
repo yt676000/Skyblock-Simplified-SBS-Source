@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -153,6 +153,14 @@ public final class PartyChatCommands {
         String name = words[0].substring(1).toLowerCase(Locale.ROOT);
         String argument = words.length > 1 ? words[1] : null;
         String rest = message.substring(words[0].length()).trim();
+
+        if (!PartyCommandAccess.allowed(cfg.trustedOnly, cfg.trustedNames,
+                cfg.trustBestFriends && BestFriends.getInstance().contains(sender), name, sender,
+                sender.equalsIgnoreCase(selfName()))) {
+            SkyblockSimplifiedSBS.LOGGER.info("[SBS][PartyCmd] ignored '{}' from {} (trusted players only)",
+                    message, sender);
+            return;
+        }
 
         long now = System.currentTimeMillis();
         // A cooldown per sender, so each member gets a fair share, plus the global floor below

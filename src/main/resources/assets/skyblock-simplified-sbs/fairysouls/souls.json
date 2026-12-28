@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "dataVersion": 1,
-  "generatedAt": "2026-08-07",
-  "totalSouls": 289,
+  "dataVersion": 2,
+  "generatedAt": "2026-12-27",
+  "totalSouls": 295,
   "islands": [
     {
       "island": "Hub",
-      "count": 80,
+      "count": 81,
       "souls": [
         {
           "id": "hub-1",
@@ -72,25 +72,25 @@
           "area": "Abiphones & Co."
         },
         {
-          "id": "hub-10",
-          "x": 73,
-          "y": 59,
-          "z": 6,
+          "id": "hub-10-v2",
+          "x": 12,
+          "y": 64,
+          "z": 130,
           "area": "Rabbit House"
         },
         {
-          "id": "hub-11",
-          "x": 158,
-          "y": 92,
-          "z": 8,
+          "id": "hub-11-v2",
+          "x": 190,
+          "y": 90,
+          "z": 112,
           "area": "Colosseum",
           "walkable": false
         },
         {
-          "id": "hub-12",
-          "x": 153,
-          "y": 64,
-          "z": 45,
+          "id": "hub-12-v2",
+          "x": 151,
+          "y": 54,
+          "z": 129,
           "area": "Colosseum"
         },
         {
@@ -129,11 +129,12 @@
           "area": "Graveyard"
         },
         {
-          "id": "hub-18",
+          "id": "hub-18-v2",
           "x": -92,
-          "y": 59,
-          "z": -138,
-          "area": "Catacombs Entrance"
+          "y": 41,
+          "z": -114,
+          "area": "Catacombs Entrance",
+          "walkable": false
         },
         {
           "id": "hub-19",
@@ -164,17 +165,17 @@
           "area": "Coal Mine"
         },
         {
-          "id": "hub-23",
-          "x": 98,
-          "y": 76,
-          "z": -29,
+          "id": "hub-23-v2",
+          "x": 127,
+          "y": 81,
+          "z": -32,
           "area": "Fishing Outpost"
         },
         {
-          "id": "hub-24",
-          "x": 106,
-          "y": 64,
-          "z": -62,
+          "id": "hub-24-v2",
+          "x": 92,
+          "y": 58,
+          "z": -38,
           "area": "Fishing Outpost"
         },
         {
@@ -182,14 +183,15 @@
           "x": 145,
           "y": 84,
           "z": -67,
-          "area": "Fisherman's Hut"
+          "area": "Fishing Outpost"
         },
         {
-          "id": "hub-26",
-          "x": 77,
-          "y": 102,
-          "z": -88,
-          "area": "Farm"
+          "id": "hub-26-v2",
+          "x": 89,
+          "y": 91,
+          "z": -3,
+          "area": "Village",
+          "walkable": false
         },
         {
           "id": "hub-27",
@@ -336,8 +338,7 @@
           "x": 132,
           "y": 144,
           "z": 114,
-          "area": "Wilderness",
-          "walkable": false
+          "area": "Wilderness"
         },
         {
           "id": "hub-48",
@@ -569,6 +570,13 @@
           "y": 193,
           "z": 62,
           "area": "Mountain"
+        },
+        {
+          "id": "hub-81",
+          "x": 92,
+          "y": 84,
+          "z": 36,
+          "area": "Wilderness"
         }
       ]
     },
@@ -588,16 +596,14 @@
           "x": 96,
           "y": 96,
           "z": -287,
-          "area": "Windmill",
-          "walkable": false
+          "area": "Windmill"
         },
         {
           "id": "brn-3",
           "x": 143,
           "y": 90,
           "z": -243,
-          "area": "The Barn",
-          "walkable": false
+          "area": "The Barn"
         },
         {
           "id": "brn-4",
@@ -726,246 +732,281 @@
     },
     {
       "island": "Gold Mine",
-      "count": 12,
+      "count": 15,
       "souls": [
         {
-          "id": "gm-1",
-          "x": 21,
-          "y": 36,
-          "z": -320,
-          "area": "Gold Mine"
+          "id": "gf-1",
+          "x": 3,
+          "y": 89,
+          "z": -287,
+          "area": "Golemforge"
         },
         {
-          "id": "gm-2",
-          "x": -19,
-          "y": 142,
-          "z": -364,
-          "area": "Gold Mine"
+          "id": "gf-2",
+          "x": 5,
+          "y": 115,
+          "z": -309,
+          "area": "Golemforge",
+          "walkable": false
         },
         {
-          "id": "gm-3",
-          "x": 19,
-          "y": 57,
-          "z": -341,
-          "area": "Gold Mine"
+          "id": "gf-3",
+          "x": 20,
+          "y": 74,
+          "z": -293,
+          "area": "Golemforge",
+          "walkable": false
         },
         {
-          "id": "gm-4",
-          "x": -37,
-          "y": 78,
-          "z": -308,
-          "area": "Gold Mine"
+          "id": "gf-4",
+          "x": -9,
+          "y": 54,
+          "z": -253,
+          "area": "Golemforge",
+          "walkable": false
         },
         {
-          "id": "gm-5",
-          "x": -47,
-          "y": 75,
-          "z": -298,
-          "area": "Gold Mine"
-        },
-        {
-          "id": "gm-6",
-          "x": -62,
-          "y": 104,
-          "z": -289,
-          "area": "Gold Mine"
-        },
-        {
-          "id": "gm-7",
-          "x": -44,
-          "y": 100,
-          "z": -344,
-          "area": "Gold Mine"
-        },
-        {
-          "id": "gm-8",
-          "x": -26,
-          "y": 94,
-          "z": -340,
-          "area": "Gold Mine"
-        },
-        {
-          "id": "gm-9",
-          "x": -23,
-          "y": 113,
-          "z": -353,
-          "area": "Gold Mine"
-        },
-        {
-          "id": "gm-10",
-          "x": 17,
-          "y": 86,
-          "z": -312,
-          "area": "Gold Mine"
-        },
-        {
-          "id": "gm-11",
+          "id": "gf-5",
           "x": -1,
+          "y": 61,
+          "z": -270,
+          "area": "Golemforge",
+          "walkable": false
+        },
+        {
+          "id": "gf-6",
+          "x": 8,
           "y": 80,
-          "z": -337,
+          "z": -306,
+          "area": "Golemforge",
+          "walkable": false
+        },
+        {
+          "id": "gf-7",
+          "x": -56,
+          "y": 81,
+          "z": -270,
+          "area": "Copper Mine"
+        },
+        {
+          "id": "gf-8",
+          "x": -80,
+          "y": 70,
+          "z": -263,
+          "area": "Copper Mine"
+        },
+        {
+          "id": "gf-9",
+          "x": -71,
+          "y": 43,
+          "z": -270,
+          "area": "Copper Mine"
+        },
+        {
+          "id": "gf-10",
+          "x": -45,
+          "y": 79,
+          "z": -330,
+          "area": "Iron Mine"
+        },
+        {
+          "id": "gf-11",
+          "x": -64,
+          "y": 92,
+          "z": -360,
+          "area": "Iron Mine"
+        },
+        {
+          "id": "gf-12",
+          "x": -59,
+          "y": 116,
+          "z": -342,
+          "area": "Iron Mine"
+        },
+        {
+          "id": "gf-13",
+          "x": 68,
+          "y": 70,
+          "z": -326,
           "area": "Gold Mine"
         },
         {
-          "id": "gm-12",
-          "x": -11,
-          "y": 76,
-          "z": -395,
+          "id": "gf-14",
+          "x": 48,
+          "y": 100,
+          "z": -305,
+          "area": "Gold Mine"
+        },
+        {
+          "id": "gf-15",
+          "x": 41,
+          "y": 62,
+          "z": -330,
           "area": "Gold Mine"
         }
-      ]
+      ],
+      "questLogName": "Golemforge"
     },
     {
       "island": "Deep Caverns",
-      "count": 21,
+      "count": 22,
       "souls": [
         {
-          "id": "dc-1",
-          "x": 9,
-          "y": 170,
-          "z": 44,
-          "area": "Deep Caverns",
+          "id": "dc-1-v2",
+          "x": -48,
+          "y": 202,
+          "z": -463,
+          "area": "Deep Caverns"
+        },
+        {
+          "id": "dc-2-v2",
+          "x": -24,
+          "y": 106,
+          "z": -393,
+          "area": "Deep Caverns"
+        },
+        {
+          "id": "dc-3-v2",
+          "x": -20,
+          "y": 118,
+          "z": -438,
+          "area": "Lapis Quarry",
           "walkable": false
         },
         {
-          "id": "dc-2",
-          "x": 3,
-          "y": 152,
-          "z": 85,
-          "area": "Deep Caverns"
-        },
-        {
-          "id": "dc-3",
-          "x": 3,
-          "y": 182,
-          "z": 50,
-          "area": "Deep Caverns"
-        },
-        {
-          "id": "dc-4",
-          "x": 71,
-          "y": 167,
-          "z": -12,
-          "area": "Deep Caverns"
-        },
-        {
-          "id": "dc-5",
-          "x": -2,
-          "y": 255,
-          "z": -1,
-          "area": "Deep Caverns"
-        },
-        {
-          "id": "dc-6",
-          "x": 57,
-          "y": 161,
-          "z": 19,
-          "area": "Gunpowder Mines",
-          "walkable": false
-        },
-        {
-          "id": "dc-7",
-          "x": 29,
-          "y": 149,
-          "z": 14,
-          "area": "Gunpowder Mines"
-        },
-        {
-          "id": "dc-8",
-          "x": -18,
-          "y": 163,
-          "z": 26,
-          "area": "Gunpowder Mines"
-        },
-        {
-          "id": "dc-9",
-          "x": 22,
-          "y": 156,
-          "z": -42,
-          "area": "Gunpowder Mines"
-        },
-        {
-          "id": "dc-10",
-          "x": -35,
-          "y": 127,
-          "z": 28,
+          "id": "dc-4-v2",
+          "x": 14,
+          "y": 107,
+          "z": -477,
           "area": "Lapis Quarry"
         },
         {
-          "id": "dc-11",
-          "x": 44,
+          "id": "dc-5-v2",
+          "x": -79,
           "y": 98,
-          "z": 23,
-          "area": "Pigmen's Den"
+          "z": -441,
+          "area": "Lapis Quarry"
         },
         {
-          "id": "dc-12",
-          "x": -11,
-          "y": 102,
-          "z": -16,
-          "area": "Pigmen's Den"
+          "id": "dc-6-v2",
+          "x": -66,
+          "y": 121,
+          "z": -477,
+          "area": "Cult Library"
         },
         {
-          "id": "dc-13",
-          "x": 18,
+          "id": "dc-7-v2",
+          "x": -3,
+          "y": 116,
+          "z": -502,
+          "area": "Cult Baths"
+        },
+        {
+          "id": "dc-8-v2",
+          "x": -47,
+          "y": 95,
+          "z": -508,
+          "area": "Redstone Caverns"
+        },
+        {
+          "id": "dc-9-v2",
+          "x": -23,
+          "y": 79,
+          "z": -458,
+          "area": "Redstone Caverns"
+        },
+        {
+          "id": "dc-10-v2",
+          "x": -29,
+          "y": 75,
+          "z": -491,
+          "area": "Redstone Caverns"
+        },
+        {
+          "id": "dc-11-v2",
+          "x": -24,
           "y": 74,
-          "z": 74,
-          "area": "Slimehill"
+          "z": -508,
+          "area": "Redstone Caverns"
         },
         {
-          "id": "dc-14",
-          "x": -39,
-          "y": 73,
-          "z": 1,
-          "area": "Slimehill"
-        },
-        {
-          "id": "dc-15",
-          "x": 0,
-          "y": 65,
-          "z": 57,
-          "area": "Slimehill"
-        },
-        {
-          "id": "dc-16",
-          "x": -8,
-          "y": 74,
-          "z": -44,
-          "area": "Slimehill"
-        },
-        {
-          "id": "dc-17",
-          "x": -21,
-          "y": 25,
-          "z": 72,
-          "area": "Diamond Reserve"
-        },
-        {
-          "id": "dc-18",
-          "x": -60,
-          "y": 37,
-          "z": 52,
-          "area": "Diamond Reserve"
-        },
-        {
-          "id": "dc-19",
+          "id": "dc-12-v2",
           "x": -71,
-          "y": 13,
-          "z": 5,
-          "area": "Obsidian Sanctuary"
+          "y": 87,
+          "z": -422,
+          "area": "Piglin's Den"
         },
         {
-          "id": "dc-20",
-          "x": 3,
-          "y": 14,
-          "z": 51,
-          "area": "Obsidian Sanctuary"
+          "id": "dc-13-v2",
+          "x": -53,
+          "y": 49,
+          "z": -456,
+          "area": "Slimehill"
         },
         {
-          "id": "dc-21",
-          "x": -76,
-          "y": 13,
-          "z": 24,
-          "area": "Obsidian Sanctuary"
+          "id": "dc-14-v2",
+          "x": -67,
+          "y": 55,
+          "z": -501,
+          "area": "Slimehill"
+        },
+        {
+          "id": "dc-15-v2",
+          "x": 22,
+          "y": 56,
+          "z": -485,
+          "area": "Slimehill",
+          "walkable": false
+        },
+        {
+          "id": "dc-16-v2",
+          "x": -13,
+          "y": 49,
+          "z": -507,
+          "area": "Slimehill",
+          "walkable": false
+        },
+        {
+          "id": "dc-17-v2",
+          "x": -12,
+          "y": 42,
+          "z": -426,
+          "area": "Rock Petting Zoo (Deep Caverns)"
+        },
+        {
+          "id": "dc-18-v2",
+          "x": -32,
+          "y": 17,
+          "z": -464,
+          "area": "Diamond Reserve"
+        },
+        {
+          "id": "dc-19-v2",
+          "x": -82,
+          "y": 18,
+          "z": -453,
+          "area": "Diamond Reserve"
+        },
+        {
+          "id": "dc-20-v2",
+          "x": -70,
+          "y": 19,
+          "z": -514,
+          "area": "Diamond Reserve"
+        },
+        {
+          "id": "dc-21-v2",
+          "x": -45,
+          "y": 12,
+          "z": -408,
+          "area": "Diamond Reserve"
+        },
+        {
+          "id": "dc-22",
+          "x": 4,
+          "y": 17,
+          "z": -490,
+          "area": "Diamond Reserve"
         }
       ]
     },
@@ -1614,9 +1655,9 @@
         },
         {
           "id": "park-10",
-          "x": -479,
-          "y": 107,
-          "z": -60,
+          "x": -475,
+          "y": 100,
+          "z": -65,
           "area": "Spirit Cave",
           "walkable": false
         },
@@ -1638,7 +1679,7 @@
     },
     {
       "island": "Moonglade Marsh",
-      "count": 12,
+      "count": 13,
       "souls": [
         {
           "id": "mm-1",
@@ -1723,6 +1764,13 @@
           "y": 76,
           "z": -44,
           "area": "Stride-Ember Fissure"
+        },
+        {
+          "id": "mm-13",
+          "x": -690,
+          "y": 74,
+          "z": 43,
+          "area": "Restless Cave"
         }
       ],
       "questLogName": "Galatea"
@@ -1750,16 +1798,14 @@
           "x": -706,
           "y": 98,
           "z": 142,
-          "area": "Torrhus Canyon",
-          "walkable": false
+          "area": "Torrhus Canyon"
         },
         {
           "id": "tc-4",
           "x": -565,
           "y": 136,
           "z": 243,
-          "area": "Torrhus Heights",
-          "walkable": false
+          "area": "Torrhus Heights"
         },
         {
           "id": "tc-5",

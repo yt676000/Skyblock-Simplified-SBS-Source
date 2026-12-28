@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -66,6 +66,11 @@ public enum SlayerBoss {
 
     public String displayName() {
         return displayName;
+    }
+
+    /** The renamed top-tier bosses of this slayer ("Atoned Horror"); empty for most. */
+    public String[] altNames() {
+        return altNames.clone();
     }
 
     public String shortLabel() {

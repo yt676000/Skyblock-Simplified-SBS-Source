@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -48,6 +48,7 @@ public abstract class AttackTrackMixin {
                                                CallbackInfoReturnable<?> cir) {
         sbs.modid.client.helper.fairysouls.logic.FairySoulTracker.getInstance()
                 .onEntityClicked(target);
+        sbs.modid.client.helper.relics.logic.SpiderRelics.onEntityClicked(target);
         // Pest Traps: a trap may be an entity - the click is logged, never acted on.
         sbs.modid.client.skills.garden.pests.PestProfitTracker.getInstance().onEntityInteract(target);
         // Layout Recorder (dev): the right-clicked NPC / entity becomes the root of the click path.
@@ -102,5 +103,6 @@ public abstract class AttackTrackMixin {
     private void skyblockSimplified$onUseItem(Player player, InteractionHand hand,
                                               CallbackInfoReturnable<?> cir) {
         DamageAttribution.getInstance().onRangedTrigger();
+        sbs.modid.client.helper.etherwarp.TeleportGlide.onUseItem(player, hand);
     }
 }

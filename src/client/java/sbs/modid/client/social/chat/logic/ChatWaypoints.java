@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -21,6 +21,7 @@ import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.ui.theme.SBSTheme;
 import sbs.modid.client.core.render.WorldRender;
+import sbs.modid.client.ui.font.SbsFonts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -319,7 +320,7 @@ public final class ChatWaypoints {
         Camera camera = minecraft.gameRenderer.mainCamera();
         Vec3 camPos = camera.position();
         Matrix4fc vp = FrameCamera.viewProjection();
-        Font font = minecraft.font;
+        Font font = SbsFonts.chatOverlay();
         int gw = g.guiWidth();
         int gh = g.guiHeight();
         int color = SBSTheme.ACCENT;

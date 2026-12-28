@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -53,6 +53,7 @@ public final class ChatDisplayRewrites {
         out = NumberTextFormat.orServer(ConfigManager.getInstance().get().chatOptions.numberFormat)
                 .apply(out);
         out = PlayerNotesListAnnotator.getInstance().decorate(out);
+        out = sbs.modid.client.social.chat.logic.ProfileModeMarks.decorate(out);
         return SbsPresence.getInstance().decorateChat(out);
     }
 }

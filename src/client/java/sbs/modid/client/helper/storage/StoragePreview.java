@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.item.SkyblockItem;
+import sbs.modid.client.helper.itemprotection.render.ProtectedItemDecorator;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.theme.SBSTheme;
 import sbs.modid.client.core.mixin.AbstractContainerScreenAccessor;
@@ -117,6 +118,16 @@ public final class StoragePreview {
         }
         g.nextStratum(); // lift above the already-flushed tooltip
         drawPreview(screen, g, stripCodes(stack.getHoverName().getString()).trim(), contents);
+    }
+
+    /** Whether a preview is up for the hovered item; it is drawn over that item's tooltip. */
+    public boolean showing(AbstractContainerScreen<?> screen) {
+        Slot hovered = enabled() ? ((AbstractContainerScreenAccessor) screen).skyblockSimplified$hoveredSlot() : null;
+        if (hovered == null || hovered.getItem().isEmpty()) {
+            return false;
+        }
+        List<ItemStack> contents = contentsFor(hovered.getItem());
+        return contents != null && !contents.isEmpty();
     }
 
     /** Contents for a hovered stack: session caches first, embedded backpack NBT as fallback. */
@@ -373,6 +384,7 @@ public final class StoragePreview {
                 SBSTheme.PANEL_CORNER - 1, SBSTheme.PANEL_FILL_TOP, SBSTheme.PANEL_FILL_BOTTOM);
         g.centeredText(font, Component.literal(title), x + panelW / 2, y + 5, SBSTheme.ACCENT_BRIGHT);
 
+        boolean marks = ProtectedItemDecorator.active();
         int gridX = x + 6;
         int gridY = y + font.lineHeight + 10;
         for (int i = 0; i < contents.size(); i++) {
@@ -384,6 +396,9 @@ public final class StoragePreview {
             if (stack != null && !stack.isEmpty()) {
                 g.item(stack, cx + 1, cy + 1);
                 g.itemDecorations(font, stack, cx + 1, cy + 1);
+                if (marks) {
+                    ProtectedItemDecorator.markIfProtected(g, stack, cx + 1, cy + 1);
+                }
             }
         }
     }

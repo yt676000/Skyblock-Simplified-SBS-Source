@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -150,6 +150,11 @@ public final class RecipeOverlay {
         return new int[]{winX, winY, winW, winH};
     }
 
+    /** Whether the window is painted at this point; see {@code ScreenForeground.windowCovers}. */
+    public boolean windowCovers(Screen screen, double mx, double my) {
+        return active() && windowed() && !minimized && inWindow(screen, mx, my);
+    }
+
     private boolean inWindow(Screen screen, double mx, double my) {
         int[] r = windowRect(screen);
         return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
@@ -183,8 +188,9 @@ public final class RecipeOverlay {
         }
         if (windowed()) {
             // The window chrome is an opaque panel, so the whole rectangle covers - but only while
-            // the window is actually up.
-            return !minimized && inWindow(screen, mx, my);
+            // the window is actually up, and not behind a menu the player clicked to the front.
+            return !sbs.modid.client.ui.window.FloatingWindows.isContainerRaised()
+                    && windowCovers(screen, mx, my);
         }
         // The static panel is transparent between its cells: it covers exactly where an item is.
         return hoveredPanelItem(screen, mx, my) != null;
@@ -524,7 +530,6 @@ public final class RecipeOverlay {
             lines.add(Component.literal("Shift + Click to open Bazaar / AH").withColor(HINT_COLOR));
         }
         lines.add(Component.literal("Ctrl + Click to open Wiki").withColor(HINT_COLOR));
-        lines.add(Component.literal("Alt + Click to open SkyBlock Wiki").withColor(HINT_COLOR));
         }
 
         Font font = Minecraft.getInstance().font;
@@ -534,6 +539,30 @@ public final class RecipeOverlay {
         }
         g.tooltip(font, components, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,
                 sbs.modid.client.ui.theme.SBSTheme.tooltipStyle(), true);
+    }
+
+    /**
+     * Opens {@code item}'s recipe in the panel beside the menu, as a click on it there does. False
+     * when the panel is off or has no room beside this menu, so the caller can use the full screen.
+     */
+    public boolean openDocked(AbstractContainerScreen<?> screen, ItemRef item) {
+        if (!active()) {
+            return false;
+        }
+        int[] b = panelBounds(screen);
+        if (!DockedRecipePanel.fits(b)) {
+            return false;
+        }
+        if (windowed()) {
+            if (minimized) {
+                minimized = false;
+                rememberWindow();
+            }
+            sbs.modid.client.ui.window.FloatingWindows.raise(sbs.modid.client.ui.window.FloatingWindows.Layer.RECIPE);
+        }
+        docked.open(item, false);
+        dockedQuery = SearchHighlightState.getInstance().rawQuery();
+        return true;
     }
 
     /** Whether a docked recipe is showing; a new search query closes it, back to the item grid. */
@@ -809,17 +838,11 @@ public final class RecipeOverlay {
         }
         ItemRef item = list.get(index);
 
-        // Ctrl + Click: official Hypixel Wiki, Alt + Click: community SkyBlock wiki
-        // (hypixelskyblock.minecraft.wiki) – both in an in-game browser window (like the price
-        // history, but token-free); external link flow as fallback.
-        if (event.hasControlDown()) {
-            openWikiWindow(screen, ItemWikiLinks.officialUrl(item.name),
-                    "Wiki: " + ItemWikiLinks.cleanName(item.name));
-            return true;
-        }
-        if (event.hasAltDown()) {
+        // Ctrl + Click (or Alt + Click, from when there were two wikis): the SkyBlock wiki in an
+        // in-game browser window (like the price history, but token-free); external link flow as fallback.
+        if (event.hasControlDown() || event.hasAltDown()) {
             openWikiWindow(screen, ItemWikiLinks.skyblockWikiUrl(item.name),
-                    "SkyBlock Wiki: " + ItemWikiLinks.cleanName(item.name));
+                    "Wiki: " + ItemWikiLinks.cleanName(item.name));
             return true;
         }
         // Shift + Click on an NPC entry ("... (NPC)"): open the location panel + pathfind there,

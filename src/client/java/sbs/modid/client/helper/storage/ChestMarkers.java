@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -134,7 +134,7 @@ public final class ChestMarkers {
         if (!plan.others().isEmpty()) {
             List<String> others = new ArrayList<>();
             for (StorageIndex.Located other : plan.others()) {
-                others.add(other.source().displayName() + " (" + other.count() + TIMES + ")");
+                others.add(StorageNames.getInstance().label(other.source()) + " (" + other.count() + TIMES + ")");
             }
             message.append(" §8Also in: §7").append(join(others)).append('.');
         }

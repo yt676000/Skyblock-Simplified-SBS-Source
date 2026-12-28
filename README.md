@@ -30,7 +30,9 @@ The built jar is located in `build/libs`.
 ## License
 Copyright (C) 2026 CodeCreative GbR
 
-GPL-3.0 with an additional permission to link with Minecraft and Minecraft mods. See LICENSE.
+Code: GPL-3.0 with an additional permission to link with Minecraft and Minecraft mods. See LICENSE.
+
+Skins (models, textures and movement data of the wardrobe's cosmetics): Copyright (C) 2026 CodeCreative GbR, all rights reserved, not covered by the GPL. Skins designed by Henrik Selten. See LICENSE-SKINS.
 
 ## Disclaimer
 Skyblock Simplified is not affiliated with or endorsed by Hypixel Inc., Mojang or Microsoft.

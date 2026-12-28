@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -16,6 +16,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import sbs.modid.client.core.util.NumberDisplay;
 import sbs.modid.client.economy.recipe.logic.MarketSearch;
+import sbs.modid.client.economy.recipe.logic.NpcShopRecipes;
 import sbs.modid.client.economy.recipe.logic.RecipePricing;
 import sbs.modid.client.economy.recipe.logic.RecipeRegistry;
 import sbs.modid.client.economy.recipe.model.ItemRef;
@@ -77,6 +78,11 @@ final class DockedRecipePanel {
     private int copiedX;
     private int copiedY;
 
+    /** Whether the rectangle {x, y, w, h} has room for a recipe at all. */
+    static boolean fits(int[] b) {
+        return b[2] >= CELL * 3 && b[3] >= CELL * 2;
+    }
+
     boolean isOpen() {
         return item != null;
     }
@@ -92,7 +98,7 @@ final class DockedRecipePanel {
         this.item = ref;
         this.usages = showUsages;
         RecipeRegistry registry = RecipeRegistry.getInstance();
-        this.recipes = showUsages ? registry.usagesFor(ref.lookupId()) : registry.recipesFor(ref.lookupId());
+        this.recipes = showUsages ? registry.usagesFor(ref.lookupId()) : registry.viewRecipesFor(ref.lookupId());
         this.index = 0;
         this.scroll = 0;
     }
@@ -127,7 +133,7 @@ final class DockedRecipePanel {
     void render(GuiGraphicsExtractor g, int[] b, int mouseX, int mouseY) {
         hits.clear();
         hovered = null;
-        if (item == null || b[2] < CELL * 3 || b[3] < CELL * 2) {
+        if (item == null || !fits(b)) {
             return;
         }
         Font font = Minecraft.getInstance().font;
@@ -162,7 +168,7 @@ final class DockedRecipePanel {
             y += lh + 3;
         }
         if (recipe == null) {
-            g.textWithWordWrap(font, Component.literal(usages ? "Used in no known recipe." : "No crafting recipe known."),
+            g.textWithWordWrap(font, Component.literal(usages ? "Used in no known recipe." : "No recipe known."),
                     x, y, b[2], SBSTheme.TEXT_MUTED);
             drawCopied(g, font);
             return;
@@ -199,6 +205,20 @@ final class DockedRecipePanel {
                     () -> { if (usages) { open(result, false); } });
         }
 
+        if (NpcShopRecipes.isShop(recipe)) {
+            // Who sells it and where; a click on the place shows the way.
+            text(g, font, font.plainSubstrByWidth("NPC: " + recipe.source, b[2]), x, y, SBSTheme.HUD_MANA);
+            y += lh + 2;
+            String place = font.plainSubstrByWidth(
+                    NpcShopRecipes.place(recipe, s -> font.width(s) <= b[2]), b[2]);
+            if (NpcShopRecipes.canLocate(recipe)) {
+                button(g, font, place, x, y, mouseX, mouseY,
+                        () -> sbs.modid.client.helper.npc.NpcLocator.getInstance().show(recipe.source));
+            } else {
+                text(g, font, place, x, y, SBSTheme.TEXT_MUTED);
+            }
+            y += lh + 4;
+        }
         drawPrices(g, font, recipe, x, y, right, bottom, wide, mouseX, mouseY);
         drawCopied(g, font);
     }
@@ -312,7 +332,7 @@ final class DockedRecipePanel {
     private void icon(GuiGraphicsExtractor g, Font font, ItemRef ref, int x, int y, int mouseX, int mouseY,
                       Runnable onClick) {
         g.item(ref.displayStack(), x, y);
-        g.itemDecorations(font, ref.displayStack(), x, y);
+        g.itemDecorations(font, ref.displayStack(), x, y, ref.countText());
         Hit hit = new Hit(x, y, x + CELL - 1, y + CELL - 1, onClick);
         if (hit.contains(mouseX, mouseY)) {
             hovered = ref;

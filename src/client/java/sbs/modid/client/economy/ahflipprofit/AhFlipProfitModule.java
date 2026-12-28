@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -79,7 +79,7 @@ public final class AhFlipProfitModule implements SbsModule {
                                 + "(a BIN purchase, or your winning bid) and books the profit: coins collected, "
                                 + "less the price paid, less the listing fees - including fees lost on "
                                 + "listings that expired or were cancelled. The oldest buy of the same item "
-                                + "sells first. Reads chat; sends nothing. On by default."),
+                                + "sells first. Reads chat; sends nothing. Off by default."),
 
                 SettingRow.label("— Card —"),
                 SettingRow.toggle("AH Flip Profit Card", () -> cfg().card,

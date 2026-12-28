@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -8,6 +8,9 @@
 
 package sbs.modid.client.core.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -21,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import sbs.modid.client.social.chat.logic.BetterChat;
 
 /**
@@ -51,6 +55,21 @@ public abstract class BetterChatMixin {
             constant = @Constant(intValue = 100))
     private int skyblockSimplified$historyLimit(int vanillaLimit) {
         return BetterChat.getInstance().historyLimit(vanillaLimit);
+    }
+
+    /** Chat Preview Key: the open chat's height while it is held. */
+    @Inject(method = "getHeight()I", at = @At("HEAD"), cancellable = true)
+    private void skyblockSimplified$previewHeight(CallbackInfoReturnable<Integer> cir) {
+        if (BetterChat.getInstance().previewing()) {
+            cir.setReturnValue(ChatComponent.getHeight(Minecraft.getInstance().options.chatHeightFocused().get()));
+        }
+    }
+
+    /** A new line must not move a scrolled preview on, as it does not move the open chat. */
+    @WrapOperation(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/ChatComponent;isChatFocused()Z"))
+    private boolean skyblockSimplified$previewKeepsPlace(ChatComponent chat, Operation<Boolean> original) {
+        return original.call(chat) || BetterChat.getInstance().previewing();
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -12,6 +12,7 @@ import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.ui.settings.ModuleSettings;
 import sbs.modid.client.ui.settings.OptionIndex;
 import sbs.modid.client.ui.settings.SettingRow;
+import sbs.modid.client.ui.wizard.logic.WizardState;
 import sbs.modid.client.ui.wizard.model.ModVersion;
 
 import java.util.ArrayList;
@@ -124,6 +125,13 @@ public final class WizardPages {
             due.add(page);
         }
         due.sort(byOrder());
+        return due;
+    }
+
+    /** The {@link WizardPage#announced()} pages a player who finished the setup has not seen yet. */
+    public static List<WizardPage> announcements(WizardState state) {
+        List<WizardPage> due = new ArrayList<>(onboarding(id -> !state.announcementDue(id)));
+        due.removeIf(page -> !page.announced());
         return due;
     }
 

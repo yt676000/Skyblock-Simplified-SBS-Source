@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -8,35 +8,25 @@
 
 package sbs.modid.client.helper.reminder.logic;
 
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
 import sbs.modid.SkyblockSimplifiedSBS;
-import sbs.modid.client.core.api.GuiStateManager;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.ProfileContext;
 import sbs.modid.client.core.config.ProfileJsonFile;
 import sbs.modid.client.core.config.ProfileScopedStore;
-import sbs.modid.client.economy.forge.logic.ForgeSlotParser;
 import sbs.modid.client.skills.farming.model.FarmingText;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Kat upgrade reminder: remembers when Kat finishes upgrading this profile's pet and pings once it
- * is done, then again every repeat interval until her menu shows the pet collected.
+ * is done, then again every repeat interval until the pet is collected.
  *
- * <p>The finish time is read from her menu ({@code Pet Sitter}, see {@code docs/skyblock-ui/menus.md})
- * whenever it is open: any slot whose lore carries a countdown ({@code Time Remaining: 2d 4h}, or a
- * line that is only a duration) is the pet being upgraded. The countdown wording is {@code ESTIMATED}
- * - only the empty menu has been captured - so the shared countdown reader {@link ForgeSlotParser}
- * is used, which is tolerant by design, and every slot's lore is logged under {@code [SBS][Kat]} on
- * the first read of each opened menu. A menu with no countdown and no ready line clears the entry:
- * the pet was collected, or nothing was ever left with her.
+ * <p>Everything comes from what she says in chat, quoted from play logs: {@code Come back in 1 hour
+ * 58 minutes 48 seconds to pick it up!} when a pet is handed over, {@code You can pick it up in 45
+ * minutes 58 seconds.} when she is asked about it, and {@code I was able to upgrade your pet ...}
+ * when it is collected. Her menu is deliberately not read: it is the hand-over menu, and the pets in
+ * it carry ability cooldowns that a countdown reader could take for the upgrade's.
  */
 public final class KatUpgradeWatch implements ProfileScopedStore {
 
@@ -55,9 +45,8 @@ public final class KatUpgradeWatch implements ProfileScopedStore {
     private final ProfileJsonFile<Data> file = new ProfileJsonFile<>("kat-upgrade.json", "Kat",
             Data.class, Data::new, d -> d.schemaVersion, SCHEMA_VERSION);
 
-    private AbstractContainerScreen<?> lastScreen;
-    private int lastState = -1;
-    private boolean loggedThisMenu;
+    /** The pet she named last; its time follows in the next line. */
+    private String spokenPet;
     /** When the reminder last went out, for the repeat; in memory only. */
     private long lastPingAt;
 
@@ -74,108 +63,88 @@ public final class KatUpgradeWatch implements ProfileScopedStore {
         return cfg.enabled && cfg.katUpgrade;
     }
 
-    /** Kat's menu by its title: {@code Pet Sitter}, or anything naming Kat. */
-    static boolean isKatMenu(String title) {
-        String lower = FarmingText.strip(title == null ? "" : title).trim().toLowerCase(Locale.ROOT);
-        return lower.equals("pet sitter") || lower.equals("kat") || lower.startsWith("kat ");
+    // ------------------------------------------------------------------ what she says
+
+    private static final Pattern PET = Pattern.compile(
+            "^\\[NPC] Kat: (?:I'll get your (.+) upgraded to .+ in no time!|I'm currently taking care of your (.+)!)$");
+    private static final Pattern TIME_LEFT = Pattern.compile(
+            "^\\[NPC] Kat: (?:Come back in (.+) to pick it up!|You can pick it up in (.+)\\.)$");
+    private static final Pattern COLLECTED = Pattern.compile(
+            "^\\[NPC] Kat: I was able to upgrade your pet .+$");
+    private static final Pattern DURATION_PART = Pattern.compile("(\\d+) (day|hour|minute|second)s?");
+
+    /** One line of hers, as far as the reminder cares. */
+    sealed interface Said {
+        record Pet(String name) implements Said {
+        }
+
+        record TimeLeft(long ms) implements Said {
+        }
+
+        record Collected() implements Said {
+        }
     }
 
-    // ------------------------------------------------------------------ reading her menu
-
-    /** Client tick while a container is open: reads Kat's menu whenever its contents change. */
-    public synchronized void tick() {
-        if (!enabled()) {
-            return;
+    /**
+     * What a colour-stripped chat line says about the upgrade, or {@code null}. Anchored on her
+     * prefix: players quote her lines in public chat.
+     */
+    static Said parse(String line) {
+        Matcher pet = PET.matcher(line);
+        if (pet.matches()) {
+            return new Said.Pet(pet.group(1) != null ? pet.group(1) : pet.group(2));
         }
-        if (!(GuiStateManager.getInstance().getCurrentScreen() instanceof AbstractContainerScreen<?> screen)) {
-            lastScreen = null;
-            return;
+        Matcher time = TIME_LEFT.matcher(line);
+        if (time.matches()) {
+            long ms = durationMs(time.group(1) != null ? time.group(1) : time.group(2));
+            return ms > 0 ? new Said.TimeLeft(ms) : null;
         }
-        int state = screen.getMenu().getStateId();
-        if (screen == lastScreen && state == lastState) {
-            return;
-        }
-        if (screen != lastScreen) {
-            loggedThisMenu = false;
-        }
-        lastScreen = screen;
-        lastState = state;
-        if (!isKatMenu(screen.getTitle().getString())) {
-            return;
-        }
-        read(screen.getMenu());
+        return COLLECTED.matcher(line).matches() ? new Said.Collected() : null;
     }
 
-    private void read(AbstractContainerMenu menu) {
+    private static long durationMs(String text) {
+        long ms = 0;
+        Matcher part = DURATION_PART.matcher(text);
+        while (part.find()) {
+            long unit = switch (part.group(2)) {
+                case "day" -> 86_400_000L;
+                case "hour" -> 3_600_000L;
+                case "minute" -> 60_000L;
+                default -> 1_000L;
+            };
+            ms += Long.parseLong(part.group(1)) * unit;
+        }
+        return ms;
+    }
+
+    /** Every chat line that mentions Kat. */
+    public synchronized void onChat(String text) {
+        if (text == null || !enabled()) {
+            return;
+        }
+        Said said = parse(FarmingText.strip(text).trim());
+        if (said == null) {
+            return;
+        }
         Data data = file.get();
         if (data == null) {
+            SkyblockSimplifiedSBS.LOGGER.warn("[SBS][Kat] profile not known yet - '{}' not stored", text);
             return;
         }
-        long now = System.currentTimeMillis();
-        int containerSlots = Math.max(0, menu.slots.size() - 36);
-        boolean any = false;
-        for (int i = 0; i < containerSlots; i++) {
-            ItemStack stack = menu.getSlot(i).getItem();
-            if (stack == null || stack.isEmpty()) {
-                continue;
-            }
-            any = true;
-            String name = FarmingText.strip(stack.getHoverName().getString()).trim();
-            List<String> lore = lore(stack);
-            if (!loggedThisMenu) {
-                SkyblockSimplifiedSBS.LOGGER.info("[SBS][Kat] slot {} '{}' lore {}", i, name, lore);
-            }
-            ForgeSlotParser.Reading reading = ForgeSlotParser.read(lore);
-            if (reading.state() == ForgeSlotParser.State.RUNNING) {
-                remember(data, now + reading.remainingMs(), name);
-                loggedThisMenu = true;
-                return;
-            }
-            if (reading.state() == ForgeSlotParser.State.READY && !isInstruction(name)) {
-                remember(data, Math.min(now, data.readyAt > 0 ? data.readyAt : now), name);
-                loggedThisMenu = true;
-                return;
-            }
-        }
-        loggedThisMenu = true;
-        if (any && data.readyAt > 0) {
-            SkyblockSimplifiedSBS.LOGGER.info("[SBS][Kat] menu shows no upgrade - reminder for '{}' cleared", data.pet);
-            data.readyAt = 0;
-            data.pet = null;
-            lastPingAt = 0;
-            file.save();
+        switch (said) {
+            case Said.Pet pet -> spokenPet = pet.name();
+            case Said.TimeLeft left -> remember(data, System.currentTimeMillis() + left.ms());
+            case Said.Collected ignored -> clear();
         }
     }
 
-    /** The {@code Pet Sitter} instruction item and the close button never carry a pet. */
-    private static boolean isInstruction(String name) {
-        String lower = name.toLowerCase(Locale.ROOT);
-        return lower.equals("pet sitter") || lower.equals("close");
-    }
-
-    private void remember(Data data, long readyAt, String pet) {
-        // The countdown is shown to the minute at best: a jitter below that is not a change.
-        if (Math.abs(data.readyAt - readyAt) < 60_000L && pet.equals(data.pet)) {
-            return;
-        }
+    private void remember(Data data, long readyAt) {
         data.readyAt = readyAt;
-        data.pet = pet;
+        data.pet = spokenPet == null ? data.pet : spokenPet;
         lastPingAt = 0;
-        SkyblockSimplifiedSBS.LOGGER.info("[SBS][Kat] '{}' ready in {}", pet,
-                FarmingText.duration(Math.max(0, readyAt - System.currentTimeMillis())));
+        SkyblockSimplifiedSBS.LOGGER.info("[SBS][Kat] '{}' ready in {}", data.pet,
+                FarmingText.duration(readyAt - System.currentTimeMillis()));
         file.save();
-    }
-
-    private static List<String> lore(ItemStack stack) {
-        var lore = stack.get(DataComponents.LORE);
-        if (lore == null) {
-            return List.of();
-        }
-        List<String> out = new ArrayList<>(lore.lines().size());
-        for (Component line : lore.lines()) {
-            out.add(FarmingText.strip(line.getString()));
-        }
-        return out;
     }
 
     // ------------------------------------------------------------------ the reminder
@@ -203,7 +172,7 @@ public final class KatUpgradeWatch implements ProfileScopedStore {
     public synchronized String status() {
         Data data = file.get();
         if (data == null || data.readyAt <= 0) {
-            return "nothing tracked - open Kat's menu";
+            return "nothing tracked - talk to Kat";
         }
         long left = data.readyAt - System.currentTimeMillis();
         String pet = data.pet == null ? "pet" : data.pet;
@@ -216,6 +185,7 @@ public final class KatUpgradeWatch implements ProfileScopedStore {
         if (data != null) {
             data.readyAt = 0;
             data.pet = null;
+            spokenPet = null;
             lastPingAt = 0;
             file.save();
         }
@@ -226,6 +196,7 @@ public final class KatUpgradeWatch implements ProfileScopedStore {
     @Override
     public synchronized void reloadProfile() {
         lastPingAt = 0;
+        spokenPet = null;
         file.reload();
     }
 

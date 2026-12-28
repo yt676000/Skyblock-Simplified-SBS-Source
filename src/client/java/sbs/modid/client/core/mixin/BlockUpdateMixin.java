@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -55,6 +55,8 @@ public abstract class BlockUpdateMixin {
         // Effective Ore Blocks: queues the position for a re-check next tick, once the level holds
         // the new state. Returns on a boolean read while the overlay is not armed.
         sbs.modid.client.skills.mining.logic.EffectiveBlockScanner.getInstance().onBlockChanged(pos);
+        // Ender Nodes: one that spawned or was mined. A null check while the highlight is off.
+        sbs.modid.client.helper.visual.logic.EnderNodeScanner.getInstance().onBlockChanged(pos, state);
         // F7 Lights device: lever and lamp flips, for learning the wiring. One boolean read outside
         // the Goldor phase.
         sbs.modid.client.dungeons.floorseven.logic.LightsDeviceTracker lights =
@@ -99,6 +101,7 @@ public abstract class BlockUpdateMixin {
     @Inject(method = "onChunkLoaded", at = @At("TAIL"))
     private void sbs$chunkLoaded(ChunkPos pos, CallbackInfo ci) {
         TrapIndex.getInstance().onChunkLoaded(pos);
+        sbs.modid.client.helper.visual.logic.EnderNodeScanner.getInstance().onChunkLoaded(pos);
     }
 
     /**
@@ -108,5 +111,6 @@ public abstract class BlockUpdateMixin {
     @Inject(method = "unload", at = @At("HEAD"))
     private void sbs$chunkUnloaded(LevelChunk chunk, CallbackInfo ci) {
         TrapIndex.getInstance().onChunkUnloaded(chunk);
+        sbs.modid.client.helper.visual.logic.EnderNodeScanner.getInstance().onChunkUnloaded(chunk.getPos());
     }
 }

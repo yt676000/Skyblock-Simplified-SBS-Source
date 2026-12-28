@@ -13,6 +13,7 @@
     "CommandKeyMixin",
     "ConfigPhaseTraceMixin",
     "ConfigurationStartMixin",
+    "DeferredTooltipAccessor",
     "DianaDevLogInputMixin",
     "DianaDevLogMixin",
     "ServerScannerPacketMixin",
@@ -47,6 +48,7 @@
     "TitleScreenBrandingMixin",
     "TitleScreenHypixelButtonMixin",
     "TooltipStyleStripMixin",
+    "TooltipWheelMixin",
     "WindowTitleMixin"
   ],
   "injectors": {

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -21,14 +21,12 @@ import sbs.modid.client.helper.visual.model.ZoomTransition;
  * condition. Purely a per-frame FOV rewrite through {@code CameraFovMixin} – no camera state is
  * touched, so releasing the key (or being in any screen) restores the normal view.
  *
- * <p>How far along that change is at any moment is {@link ZoomTransition}'s job: with the animation
- * on, the view glides in and back out over a configurable fraction of a second rather than jumping
- * between the two field-of-view values. The zoom therefore keeps applying for a few frames <i>after</i>
- * the key is released – which is also why the wheel nudge is only dropped once the view is all the
- * way back out, so the fade-out cannot jump to a different zoom level halfway through.
+ * <p>The movement in and out is {@link ZoomTransition}'s job; it keeps applying for a few frames after
+ * the key is released.
  *
- * <p>Scrolling the wheel while the key is held zooms further in or out for that hold; see
- * {@link ZoomStrength} and {@code MouseScrollZoomMixin}.
+ * <p>Scrolling the wheel while the key is held zooms further in or out for that hold, within the range
+ * the player set. While that is on, the wheel belongs to the zoom for the whole hold, also at either end
+ * of the range: a notch too many must not switch the held item. See {@code MouseScrollZoomMixin}.
  */
 public final class ZoomControl {
 
@@ -55,27 +53,24 @@ public final class ZoomControl {
     public static float apply(float fov) {
         VisualsSettings cfg = ConfigManager.getInstance().get().visuals;
         boolean held = active();
-        if (!cfg.zoomAnimation) {
-            TRANSITION.snap(held);
-            if (!held) {
-                STRENGTH.reset();
-                return fov;
-            }
-            return fov * STRENGTH.fovFactor(cfg.zoomStrength);
-        }
-        float blend = TRANSITION.advance(held, cfg.zoomSpeed);
-        if (!held && TRANSITION.idle()) {
+        if (!held) {
             STRENGTH.reset();
-            return fov;
         }
-        // Blend between the untouched view (1x) and the configured strength, so every intermediate
-        // frame is a real field of view rather than a step towards one.
-        float target = STRENGTH.fovFactor(cfg.zoomStrength);
-        return fov * (1f + (target - 1f) * blend);
+        float goal = held ? STRENGTH.fovFactor(cfg.zoomStrength) : 1f;
+        if (!cfg.zoomAnimation) {
+            TRANSITION.snap(goal);
+            return fov * goal;
+        }
+        return fov * TRANSITION.advance(goal, cfg.zoomSpeed);
     }
 
     /** Routes a wheel notch into the zoom. Returns whether the wheel was used up here. */
     public static boolean scroll(double scrollY) {
-        return active() && STRENGTH.scroll(ConfigManager.getInstance().get().visuals.zoomStrength, scrollY);
+        VisualsSettings cfg = ConfigManager.getInstance().get().visuals;
+        if (!cfg.zoomScroll || !active()) {
+            return false;
+        }
+        STRENGTH.scroll(cfg.zoomStrength, scrollY, cfg.zoomScrollFrom, cfg.zoomScrollTo);
+        return true;
     }
 }

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -23,10 +23,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ResolvableProfile;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.component.SciFiButton;
+import sbs.modid.client.ui.component.SciFiDropdown;
 import sbs.modid.client.social.playerviewer.ui.PvContext;
 import sbs.modid.client.social.playerviewer.ui.PvDraw;
 import sbs.modid.client.social.playerviewer.ui.PvNav;
 import sbs.modid.client.social.playerviewer.ui.PvPage;
+import sbs.modid.client.social.playerviewer.logic.PvProfileLabels;
 import sbs.modid.client.social.playerviewer.logic.PvSections;
 import sbs.modid.client.social.playerviewer.ui.page.ItemSearchPage;
 import sbs.modid.client.social.playerviewer.ui.page.home.HomeOverviewPage;
@@ -114,6 +116,15 @@ public final class PlayerViewerScreen extends Screen {
     /** Header refresh: drops the cached data of the shown player and loads it again. */
     private SciFiButton refreshButton;
     private int refreshShownSeconds = -1;
+    /** Header profile picker: shows the open profile, lists all of them. */
+    private SciFiDropdown profileDropdown;
+    private static final int PROFILE_MIN_W = 96;
+    private static final int PROFILE_MAX_W = 150;
+    /** From this width on the picker carries its label beside the profile's name. */
+    private static final int PROFILE_LABEL_W = 140;
+    /** The picker's entries, built once per loaded profile list. */
+    private List<String> profileLabels = List.of();
+    private PlayerProfileApi.Profiles profileLabelsFor;
     /** When each profile's view arrived here; the fallback for "Updated X min ago". */
     private final Map<String, Long> arrivedAt = new java.util.concurrent.ConcurrentHashMap<>();
     /** The header strings, rebuilt only when their inputs change (never measured per frame). */
@@ -183,14 +194,19 @@ public final class PlayerViewerScreen extends Screen {
         addRenderableWidget(new SciFiButton(panelX + pad, panelY + (SBSTheme.HEADER_HEIGHT - BACK_H) / 2,
                 BACK_W, BACK_H, Component.literal("◀ Back"),
                 () -> Minecraft.getInstance().setScreenAndShow(new SBSMainScreen())));
-        // Profile cycler: top-right in the header, opposite Back.
-        addRenderableWidget(new SciFiButton(panelX + panelW - pad - 74,
-                panelY + (SBSTheme.HEADER_HEIGHT - BACK_H) / 2, 74, BACK_H,
-                Component.literal("Profile ▶"), this::cycleProfile));
-        // Refresh: left of the profile cycler, sized for its longest label so the cooldown count
+        // Profile picker: top-right in the header, opposite Back. A quarter of the panel within bounds;
+        // the label is dropped where it would leave no room for the profile's name.
+        int profileW = clamp(panelW / 4, PROFILE_MIN_W, PROFILE_MAX_W);
+        profileDropdown = new SciFiDropdown(panelX + panelW - pad - profileW,
+                panelY + (SBSTheme.HEADER_HEIGHT - BACK_H) / 2, profileW, BACK_H,
+                profileW < PROFILE_LABEL_W ? ""
+                        : net.minecraft.client.resources.language.I18n.get("sbs.pv.profile"),
+                this::profileLabels, this::shownProfileLabel, this::pickProfile);
+        addRenderableWidget(profileDropdown);
+        // Refresh: left of the profile picker, sized for its longest label so the cooldown count
         // never changes its width.
         int refreshW = this.font.width(net.minecraft.client.resources.language.I18n.get("sbs.pv.refresh.cooldown", 10)) + 12;
-        refreshButton = new SciFiButton(panelX + panelW - pad - 74 - 4 - refreshW,
+        refreshButton = new SciFiButton(profileDropdown.getX() - 4 - refreshW,
                 panelY + (SBSTheme.HEADER_HEIGHT - BACK_H) / 2, refreshW, BACK_H,
                 Component.translatable("sbs.pv.refresh"), this::refresh);
         addRenderableWidget(refreshButton);
@@ -238,6 +254,14 @@ public final class PlayerViewerScreen extends Screen {
                 privacyLabel, () -> sbs.modid.client.ui.settings.PrivacyRows.openSettings(refusedScope));
         privacyButton.visible = false;
         addRenderableWidget(privacyButton);
+
+        // The open profile list lies over the page, tooltips included; only the windows go above it.
+        addRenderableOnly((g, mouseX, mouseY, partialTick) -> {
+            if (profileDropdown.isOpen()) {
+                g.nextStratum();
+                profileDropdown.renderOverlay(g, mouseX, mouseY);
+            }
+        });
 
         // The SkyCrypt / price-browser windows draw on top of everything (added last = topmost),
         // so clicking SkyCrypt lays the site over the viewer instead of leaving it.
@@ -353,6 +377,9 @@ public final class PlayerViewerScreen extends Screen {
     // ------------------------------------------------------------------
 
     private void load() {
+        if (profileDropdown != null) {
+            profileDropdown.close();
+        }
         status = "Loading " + playerName + "...";
         data = null;
         profiles = null;
@@ -560,8 +587,7 @@ public final class PlayerViewerScreen extends Screen {
     private void layoutHeader() {
         long fetched = shownFetchedAt();
         long minutes = fetched <= 0 ? -1 : Math.max(0, (System.currentTimeMillis() - fetched) / 60_000);
-        String cute = shownCuteName();
-        String key = playerName + "|" + cute + "|" + panelW + "|" + refreshButton.getX();
+        String key = playerName + "|" + panelW + "|" + refreshButton.getX();
         if (key.equals(headerKey) && minutes == headerUpdatedMinutes) {
             return;
         }
@@ -572,8 +598,7 @@ public final class PlayerViewerScreen extends Screen {
         String updated = minutes < 0 ? ""
                 : minutes == 0 ? net.minecraft.client.resources.language.I18n.get("sbs.pv.updated.now")
                 : net.minecraft.client.resources.language.I18n.get("sbs.pv.updated.minutes", minutes);
-        // "Profile:" names the SkyBlock profile (Apple, Banana...), not the player it belongs to.
-        String title = "§b" + playerName + (cute.isEmpty() ? "" : " §7- Profile: §b" + cute);
+        String title = "§b" + playerName;   // the profile's name is on the picker, right of it
         int titleW = font.width(title);
         if (!updated.isEmpty() && titleW + 8 + font.width(updated) > room) {
             updated = "";
@@ -612,14 +637,31 @@ public final class PlayerViewerScreen extends Screen {
         });
     }
 
-    private void cycleProfile() {
+    /** The picker's entries, in the order of the loaded profile list; empty while it loads. */
+    private List<String> profileLabels() {
         PlayerProfileApi.Profiles current = profiles;
-        if (current != null && !current.profiles().isEmpty()) {
-            profileIndex = (profileIndex + 1) % current.profiles().size();
-            scroll = 0;
-            currentSub().page().reset();
-            loadProfile(profileIndex);
+        if (current != profileLabelsFor) {
+            profileLabelsFor = current;
+            profileLabels = current == null ? List.of() : PvProfileLabels.of(current.profiles());
         }
+        return profileLabels;
+    }
+
+    private String shownProfileLabel() {
+        List<String> labels = profileLabels();
+        return labels.isEmpty() ? "..." : labels.get(Math.min(profileIndex, labels.size() - 1));
+    }
+
+    /** Opens the picked profile. Picking the one already open changes nothing. */
+    private void pickProfile(String label) {
+        int index = profileLabels().indexOf(label);
+        if (index < 0 || index == profileIndex) {
+            return;
+        }
+        profileIndex = index;
+        scroll = 0;
+        currentSub().page().reset();
+        loadProfile(index);
     }
 
     private void openSkycrypt() {
@@ -628,16 +670,6 @@ public final class PlayerViewerScreen extends Screen {
         }
         // Allowlisted host, opened only after the player's click and the link confirmation.
         sbs.modid.client.core.net.UrlGuard.openAfterClick(this, "https://sky.shiiyu.moe/stats/" + playerName);
-    }
-
-    /** The open profile's cute name ("Apple"), or empty while the profile list is loading. */
-    private String shownCuteName() {
-        PlayerProfileApi.Profiles current = profiles;
-        if (current == null || current.profiles().isEmpty()) {
-            return "";
-        }
-        var ref = current.profiles().get(Math.min(profileIndex, current.profiles().size() - 1));
-        return ref.cuteName() == null ? "" : ref.cuteName();
     }
 
     private JsonObject profile() {
@@ -671,6 +703,12 @@ public final class PlayerViewerScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         // Browser windows sit on top of the viewer, so they get first pick of every click.
         if (PriceBrowserManager.getInstance().handleClick(this, event)) {
+            profileDropdown.close();
+            return true;
+        }
+        // The open list lies over the page: it picks or closes, and the click ends there.
+        if (profileDropdown.isOpen()) {
+            profileDropdown.mouseClicked(event, doubled);
             return true;
         }
         if (super.mouseClicked(event, doubled)) {
@@ -767,6 +805,11 @@ public final class PlayerViewerScreen extends Screen {
         if (PriceBrowserManager.getInstance().handleKey(event)) {
             return true;
         }
+        // Escape puts the open profile list away first; the next one leaves the viewer.
+        if (profileDropdown.isOpen() && Keys.code(event) == 256) {
+            profileDropdown.close();
+            return true;
+        }
         // Enter in the gametag box loads that player, so the search needs no mouse at all.
         if (nameSearch != null && nameSearch.isFocused()
                 && (Keys.code(event) == 257 || Keys.code(event) == 335)) {  // Enter / keypad Enter
@@ -780,6 +823,10 @@ public final class PlayerViewerScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (PriceBrowserManager.getInstance().handleScroll(this, mouseX, mouseY, scrollY)) {
             return true;
+        }
+        if (profileDropdown.isOpen()) {
+            profileDropdown.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+            return true;   // the page under the open list stays where it is
         }
         if (scrollY != 0 && sideMax() > 0 && mouseX >= innerX && mouseX < innerX + SIDEBAR_W
                 && mouseY >= contentTop && mouseY < contentBottom) {
@@ -820,8 +867,14 @@ public final class PlayerViewerScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g, int screenMouseX, int screenMouseY,
+                                       float partialTick) {
             var font = PlayerViewerScreen.this.font;
+            profileDropdown.active = !profileLabels().isEmpty();
+            // While the profile list is open the page below it does not answer the mouse, so nothing
+            // lights up or shows a tooltip under the list.
+            int mouseX = profileDropdown.isOpen() ? -1 : screenMouseX;
+            int mouseY = profileDropdown.isOpen() ? -1 : screenMouseY;
             g.fill(0, 0, PlayerViewerScreen.this.width, PlayerViewerScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);
             SciFiRender.roundedRect(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_BORDER);

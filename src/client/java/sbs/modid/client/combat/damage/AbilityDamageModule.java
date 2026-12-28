@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -81,6 +81,10 @@ public final class AbilityDamageModule implements SbsModule {
                                 + "card (and removed from chat). Click to switch between the "
                                 + "three."),
                 SettingRow.label("Keep in chat  •  Hide  •  HUD card (removed from chat)"),
+                SettingRow.label("While they stay in chat, Better Chat's filter for them applies:"),
+                // The same setting as on the Better Chat page, shown here so both sides are in one place.
+                sbs.modid.client.social.chat.BetterChatModule.spamFilterRow(
+                        sbs.modid.client.social.chat.model.ChatSpamPreset.ABILITY_DAMAGE),
 
                 SettingRow.rangeSlider("Card Lines", 1, 10, () -> cfg().hudLines,
                         value -> { cfg().hudLines = value; save(); }, "")

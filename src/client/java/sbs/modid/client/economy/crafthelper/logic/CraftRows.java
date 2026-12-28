@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -45,9 +45,11 @@ public final class CraftRows {
      * @param expandable whether the row has children to show or hide
      * @param expanded   whether those children are shown
      * @param counts     {@code have/need} with thousands separators
+     * @param itemKey    what a removal of this row is stored under ({@link CraftTree#childKey}),
+     *                   empty for the root, which cannot be removed
      */
     public record Row(CraftNode node, int depth, String connectors, boolean expandable, boolean expanded,
-                      String counts) {
+                      String counts, String itemKey) {
 
         /** {@link #TICK} when held, {@link #CROSS} otherwise. */
         public String mark() {
@@ -62,7 +64,7 @@ public final class CraftRows {
     public static List<Row> flatten(CraftNode root, Set<String> toggled, boolean collapseCompleted) {
         List<Row> rows = new ArrayList<>();
         if (root != null) {
-            walk(root, 0, "", true, toggled, collapseCompleted, rows);
+            walk(root, 0, "", "", true, toggled, collapseCompleted, rows);
         }
         return rows;
     }
@@ -73,20 +75,21 @@ public final class CraftRows {
         return toggled.contains(node.path()) != byDefault;
     }
 
-    private static void walk(CraftNode node, int depth, String lead, boolean last, Set<String> toggled,
+    private static void walk(CraftNode node, int depth, String itemKey, String lead, boolean last, Set<String> toggled,
                              boolean collapseCompleted, List<Row> rows) {
         boolean expandable = !node.children().isEmpty();
         boolean open = expandable && expanded(node, toggled, collapseCompleted);
         String connectors = depth == 0 ? "" : lead + (last ? CORNER : BRANCH);
-        rows.add(new Row(node, depth, connectors, expandable, open, counts(node)));
+        rows.add(new Row(node, depth, connectors, expandable, open, counts(node), itemKey));
         if (!open) {
             return;
         }
         String childLead = depth == 0 ? "" : lead + (last ? BLANK : PIPE);
         List<CraftNode> children = node.children();
         for (int i = 0; i < children.size(); i++) {
-            walk(children.get(i), depth + 1, childLead, i == children.size() - 1, toggled,
-                    collapseCompleted, rows);
+            CraftNode child = children.get(i);
+            walk(child, depth + 1, CraftTree.childKey(itemKey, child.id()), childLead,
+                    i == children.size() - 1, toggled, collapseCompleted, rows);
         }
     }
 

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -246,8 +246,16 @@ public final class SBSConfig {
         /** HUD cards and trackers drawn over the world. */
         public String hud = "vanilla_default";
 
-        /** SBS lines in chat and the chat overlays. */
+        /** Chat messages (see {@link #chatAllMessages}) and the chat overlays. */
         public String chatOverlay = "vanilla_default";
+
+        /**
+         * The chat font covers every message in the chat, not only the lines SBS writes. On by default:
+         * it changes nothing until a chat font is picked, and whoever picks one expects the chat to
+         * change.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean chatAllMessages = true;
 
         /** Tooltip lines SBS adds to items. */
         public String tooltip = "vanilla_default";
@@ -422,9 +430,9 @@ public final class SBSConfig {
     public DragonProfitSettings dragonProfit = new DragonProfitSettings();
 
     public static final class DragonProfitSettings {
-        /** Master toggle. Display only, so on by default. */
+        /** Master toggle. Display only. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
         /** Show the card on every island, not only in The End. */
         @Shareable(Kind.BOOL)
         public boolean showEverywhere = false;
@@ -448,7 +456,7 @@ public final class SBSConfig {
     public static final class SacrificeAltarSettings {
         /** Master toggle. Display only. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
         /** Show this profile's all-time counts instead of the session's. */
         @Shareable(Kind.BOOL)
         public boolean showAllTime = false;
@@ -473,9 +481,9 @@ public final class SBSConfig {
     public FallenStarSettings fallenStar = new FallenStarSettings();
 
     public static final class FallenStarSettings {
-        /** On by default: the crash line it reads is confirmed from the instance logs. */
+        /** The crash line it reads is confirmed from the instance logs. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
         /** Where the crash alert goes. */
         public int alertChannels = sbs.modid.client.core.alert.AlertChannel.CHAT.bit()
                 | sbs.modid.client.core.alert.AlertChannel.SOUND.bit();
@@ -490,9 +498,9 @@ public final class SBSConfig {
 
     /** Mining Event Timer (Skills > Mining): current event, remaining time, next-start window. */
     public static final class MiningEventSettings {
-        /** On by default: the chat lines it runs on are confirmed from the instance logs. */
+        /** The chat lines it runs on are confirmed from the instance logs. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
         /** The Mining Events HUD card. */
         @Shareable(Kind.BOOL)
         public boolean hud = true;
@@ -553,7 +561,7 @@ public final class SBSConfig {
     public static final class ExperimentationSettings {
         /** Master toggle for the whole Experimentation Table helper. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Chronomatron: remember the flashed sequence and highlight it back in order. */
         @Shareable(Kind.BOOL)
@@ -655,7 +663,7 @@ public final class SBSConfig {
     public static final class MiningHelpersSettings {
         /** Master toggle for every card on this page. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** The commission card: one row per active commission with its progress. */
         @Shareable(Kind.BOOL)
@@ -791,10 +799,36 @@ public final class SBSConfig {
         public boolean commissionRouteAuto = true;
 
         /**
-         * Mark every commission whose place is known, not only the routed one. The route line always
-         * goes to exactly one of them; this decides whether the others get a marker as well.
+         * Highlight the block and name every place an unfinished commission sends you to, whether or
+         * not {@link #commissionRoute} draws a line there.
          */
-        public boolean commissionRouteMarkAll = false;
+        public boolean commissionSpots = true;
+
+        /** Give finished commissions a green row on the commission card. */
+        @Shareable(Kind.BOOL)
+        public boolean highlightDoneCommissions = true;
+
+        /** Mark the nearest Emissary (or the King) while a commission is waiting to be claimed. */
+        @Shareable(Kind.BOOL)
+        public boolean emissaryWaypoint = true;
+
+        /**
+         * How many blocks away waypoints and their names are still shown in the Dwarven Mines. The
+         * default covers the whole island.
+         */
+        public int dwarvenWaypointRange = 1_000;
+
+        /** Mark the zone the Mithril Gourmand wants mithril from, and Don Expresso, while it runs. */
+        @Shareable(Kind.BOOL)
+        public boolean gourmandArea = true;
+
+        /** Print the item Fetchur's riddle asks for. */
+        @Shareable(Kind.BOOL)
+        public boolean fetchurSolver = true;
+
+        /** Mark the block that solves the Puzzler's puzzle. */
+        @Shareable(Kind.BOOL)
+        public boolean puzzlerSolver = true;
 
         /** Cycles the route to the next commission by hand; 0 = unbound. */
         public int commissionRouteKey = 0;
@@ -968,7 +1002,7 @@ public final class SBSConfig {
     public static final class DungeonProfitSettings {
         /** Master toggle. Reads chat and open chest menus only; sends nothing. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
         /** The Dungeon Profit card. */
         @Shareable(Kind.BOOL)
         public boolean card = true;
@@ -997,7 +1031,7 @@ public final class SBSConfig {
     public static final class KuudraProfitSettings {
         /** Master toggle. Reads chat only; sends nothing. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
         /** The Kuudra Profit card. */
         @Shareable(Kind.BOOL)
         public boolean card = true;
@@ -1019,7 +1053,7 @@ public final class SBSConfig {
     public static final class AhFlipProfitSettings {
         /** Master toggle. Reads chat only; sends nothing. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
         /** The AH Flip Profit card. */
         @Shareable(Kind.BOOL)
         public boolean card = true;
@@ -1039,7 +1073,7 @@ public final class SBSConfig {
 
     public static final class PickobolusSettings {
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Highlight colour for the affected blocks. */
         @Shareable(value = Kind.ENUM, enumType = sbs.modid.client.core.render.OverlayColor.class)
@@ -1174,6 +1208,10 @@ public final class SBSConfig {
 
         /** Which channels the warnings go out on. */
         public int alertChannels = sbs.modid.client.core.alert.AlertChannels.TITLE_AND_SOUND;
+
+        /** Box the floating orbs that give rift time and motes. Does not need the card. */
+        @Shareable(Kind.BOOL)
+        public boolean highlightOrbs = false;
     }
 
     /** Stash Reminder: an alert with a /pickupstash click when the stash holds items or materials. */
@@ -1181,7 +1219,7 @@ public final class SBSConfig {
 
     public static final class StashReminderSettings {
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Stay quiet below this many items or materials. */
         @Shareable(value = Kind.INT, min = 1, max = 10000)
@@ -1368,13 +1406,40 @@ public final class SBSConfig {
         public int tracerOpacity = 60;
     }
 
+    /** Spider's Den Relics: markers for the 28 relics. */
+    public SpiderRelicSettings spiderRelics = new SpiderRelicSettings();
+
+    public static final class SpiderRelicSettings {
+        /** Off draws nothing and records nothing. */
+        @Shareable(Kind.BOOL)
+        public boolean enabled = false;
+
+        /** The nearest relic's hint, the item it takes and its way in. */
+        @Shareable(Kind.BOOL)
+        public boolean showHints = true;
+
+        @Shareable(Kind.BOOL)
+        public boolean showDistance = true;
+
+        /** Keep found relics on screen, greyed out. */
+        @Shareable(Kind.BOOL)
+        public boolean showFound = false;
+
+        @Shareable(Kind.BOOL)
+        public boolean throughWalls = true;
+
+        /** Marker colour, RRGGBB, empty for cyan. */
+        @Shareable(Kind.HEX_COLOR)
+        public String colorHex = "";
+    }
+
     /** Fairy Souls: markers for every soul on the island, and routing to the nearest uncollected. */
     public FairySoulSettings fairySouls = new FairySoulSettings();
 
     public static final class FairySoulSettings {
         /** Master switch - off draws nothing and tracks nothing. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Route to a soul, not just mark them. */
         @Shareable(Kind.BOOL)
@@ -1893,7 +1958,7 @@ public final class SBSConfig {
     public static final class PeltSettings {
         /** Master switch: no chat parsing, no scan, no boxes while this is off. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Box the quest animal once it is detected (through walls - finding it is the point). */
         @Shareable(Kind.BOOL)
@@ -2058,7 +2123,7 @@ public final class SBSConfig {
     public static final class AbiphoneSettings {
         /** Master toggle: reskin every Abiphone menu as a phone (default off, it renders). */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
         /** Show the phone status bar (carrier + clock + signal + battery). */
         @Shareable(Kind.BOOL)
         public boolean statusBar = true;
@@ -2070,7 +2135,7 @@ public final class SBSConfig {
     public static final class CarrySettings {
         /** Master toggle for the Carry Tickets module. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** GLFW key that opens the Carry Tickets screen (0 = unbound). */
         @Shareable(Kind.KEYCODE)
@@ -2092,7 +2157,7 @@ public final class SBSConfig {
     public static final class PartyHighlightSettings {
         /** Master toggle for the Party highlight module. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** highlight box + nametag colour (cycled preset). */
         @Shareable(value = Kind.ENUM, enumType = sbs.modid.client.core.render.OverlayColor.class)
@@ -2136,7 +2201,7 @@ public final class SBSConfig {
     public static final class SlayerSettings {
         /** Master toggle for the Slayer module. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Session tracker overlay (bosses, kill times, profit, drop list). */
         @Shareable(Kind.BOOL)
@@ -2421,6 +2486,55 @@ public final class SBSConfig {
         /** Collapse a repeated identical message into the previous line with a {@code (xN)} counter. */
         @Shareable(Kind.BOOL)
         public boolean compactor = true;
+
+        /**
+         * With {@link #compactor} on: leave the earlier copies of a repeated message where they are and
+         * only number the new one. A spam filter set to Compact still stacks into one line.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean keepRepeats = false;
+
+        /** The six messages of a tree gift as one line; the hover keeps every reward. */
+        @Shareable(Kind.BOOL)
+        public boolean compactTreeGifts = false;
+
+        /**
+         * The rewards that line writes out, by {@code TreeGiftReward} id. Only the unknown ones at
+         * first: a rare reward is what must not be missed.
+         */
+        public Set<String> treeGiftRewards = new LinkedHashSet<>(List.of("other"));
+
+        /**
+         * The Ironman / Bingo / Stranded symbol from the tab list behind a speaker's name. Replaces
+         * {@code profileModes}, which was off by default: every config saved since then holds that
+         * {@code false}, so only a new name lets the new default reach them.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean modeSymbols = true;
+
+        /** With {@link #modeSymbols} on: no space between the name and the symbol. */
+        @Shareable(Kind.BOOL)
+        public boolean modeSymbolsNoSpace = false;
+
+        /** Hide everything Don Expresso shouts. Works without {@link #enabled}. */
+        @Shareable(Kind.BOOL)
+        public boolean muteDonExpresso = true;
+
+        /**
+         * Held in game: the whole chat as if it were open. {@code -1} is the default, the key labelled
+         * Y on the player's own keyboard (stored codes name a position, and on a German board the Y
+         * position is labelled Z); {@code 0} = unbound.
+         */
+        @Shareable(Kind.KEYCODE)
+        public int previewKey = -1;
+
+        /** The wheel scrolls the chat while {@link #previewKey} is held. */
+        @Shareable(Kind.BOOL)
+        public boolean previewScroll = true;
+
+        /** Lines one wheel notch moves the preview, in halves: 6 = three lines. */
+        @Shareable(value = Kind.INT, min = 1, max = 40)
+        public int previewScrollHalfLines = 6;
 
         /** Prefix every message with a {@code [HH:mm]} timestamp. */
         @Shareable(Kind.BOOL)
@@ -2852,7 +2966,7 @@ public final class SBSConfig {
 
     public static final class BestiarySettings {
         /** Master toggle for the Bestiary Tracker module. */
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /**
          * The single free-text pin from before the ★ button. Moved once into {@link #pins} for the
@@ -2908,7 +3022,7 @@ public final class SBSConfig {
 
     public static final class PartyOverlaySettings {
         /** Master toggle for the Party Overlay module. */
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Raw key code that opens the overlay (0 = unbound). */
         public int openKey = 0;
@@ -2925,7 +3039,7 @@ public final class SBSConfig {
 
     public static final class EssenceShopSettings {
         /** Master toggle. Nothing is read or drawn outside an essence shop anyway. */
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Add what the missing essence would cost on the Bazaar, at the instant-buy price. */
         public boolean coinEstimate = true;
@@ -3032,7 +3146,7 @@ public final class SBSConfig {
     public static final class SpringBootsSettings {
         /** Master toggle. Display only, and drawn only while sneaking in Spring Boots. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Draw the meter under the crosshair; off = the movable HUD element. */
         @Shareable(Kind.BOOL)
@@ -3056,22 +3170,10 @@ public final class SBSConfig {
     /** Pest Status module: the Pests widget's spray / repellent / bonus rows as a Garden-only card. */
     public PestStatusSettings pestStatus = new PestStatusSettings();
 
-    /** Beacon Tuner (Skills): the Moonglade beacon's beat, read rather than matched by ear. */
-    public BeaconTunerSettings beaconTuner = new BeaconTunerSettings();
-
-    public static final class BeaconTunerSettings {
-        /**
-         * Off by default: the feature reads the beat but not the control settings, so it is
-         * knowingly incomplete and ships disabled rather than surprising anyone with half a tuner.
-         */
-        @Shareable(Kind.BOOL)
-        public boolean enabled = false;
-    }
-
     public static final class PestStatusSettings {
         /** Master toggle. The card only ever draws while the Pests widget is on the tab list. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** "Spray: None" - which plot is sprayed and for how long. */
         @Shareable(Kind.BOOL)
@@ -3103,7 +3205,7 @@ public final class SBSConfig {
     public static final class SprayonatorSettings {
         /** Master toggle for the Sprayonator card. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Show the material the Sprayonator is loaded with while nothing is sprayed. */
         @Shareable(Kind.BOOL)
@@ -3132,7 +3234,7 @@ public final class SBSConfig {
     public static final class TimersSettings {
         /** Master toggle for the Event Timers module. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Minecraft-day counter of the current lobby, from its world time - how fresh a lobby is. */
         @Shareable(Kind.BOOL)
@@ -3223,9 +3325,9 @@ public final class SBSConfig {
     public MilestoneSettings milestone = new MilestoneSettings();
 
     public static final class MilestoneSettings {
-        /** Master toggle. On by default - it costs nothing outside a run, where it draws nothing. */
+        /** Master toggle. Outside a run it draws nothing. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Also show the "(7.1% to ...)" progress line under the value. */
         @Shareable(Kind.BOOL)
@@ -3238,7 +3340,7 @@ public final class SBSConfig {
     public static final class BuffsSettings {
         /** Master toggle for the Active Buffs module. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /**
          * Show the God Potion HUD card while one is active. Off by default: the timer is a Custom
@@ -3350,7 +3452,7 @@ public final class SBSConfig {
     public static final class GardenPlotsSettings {
         /** Master toggle for the Garden Plots module. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Raw key code that opens the plot grid (0 = unbound). */
         @Shareable(Kind.KEYCODE)
@@ -3442,7 +3544,7 @@ public final class SBSConfig {
 
     public static final class CarryCounterSettings {
         /** Master toggle for the Slayer Carry Counter module. */
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Draw the counter overlay on the HUD. */
         public boolean showOverlay = true;
@@ -3666,15 +3768,19 @@ public final class SBSConfig {
     public static final class RemindersSettings {
         /** Master toggle for the Reminders module. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Play a ding with the reminder, so it lands even when chat is busy. */
         @Shareable(Kind.BOOL)
         public boolean sound = true;
 
-        /** A reminder when Kat has finished upgrading a pet, from the time left her menu shows. */
+        /** A reminder when Kat has finished upgrading a pet, from the time she names in chat. */
         @Shareable(Kind.BOOL)
         public boolean katUpgrade = true;
+
+        /** A reminder on each SkyBlock day whose king still counts for the King Talisman. */
+        @Shareable(Kind.BOOL)
+        public boolean kingTalisman = false;
 
         /**
          * Extra channels a due reminder uses on top of its chat line (an {@code AlertChannels}
@@ -3863,9 +3969,8 @@ public final class SBSConfig {
         public boolean countInventory = true;
 
         /**
-         * Count sack contents, from the sack snapshots the storage index keeps. The amount is read
-         * from each sack slot's lore, whose wording is still unconfirmed in game - see
-         * {@code docs/features/craft-helper.md}.
+         * Count sack contents: each sack as it was last opened, plus the {@code [Sacks]} chat
+         * messages since. See {@code docs/features/craft-helper.md}.
          */
         @Shareable(Kind.BOOL)
         public boolean countSacks = true;
@@ -3881,6 +3986,10 @@ public final class SBSConfig {
         /** Fold a branch away once everything in it is held or craftable from what is held. */
         @Shareable(Kind.BOOL)
         public boolean collapseCompleted = true;
+
+        /** Keep the HUD panel on screen while the chat is open. */
+        @Shareable(Kind.BOOL)
+        public boolean showInChat = true;
 
         /** How many tree rows the HUD panel shows before it scrolls. */
         @Shareable(value = Kind.INT, min = 4, max = 30)
@@ -4005,7 +4114,7 @@ public final class SBSConfig {
 
         /** Send a client-side chat message whenever a tracked order's status changes. */
         @Shareable(Kind.BOOL)
-        public boolean sendChatInfo = true;
+        public boolean sendChatInfo = false;
 
         /**
          * Copy a cancelled BUY order's amount to the clipboard, ready to paste back into the custom
@@ -4013,7 +4122,7 @@ public final class SBSConfig {
          * refunds coins, so the quantity is the one thing you would otherwise have to remember.
          */
         @Shareable(Kind.BOOL)
-        public boolean copyCancelledAmount = true;
+        public boolean copyCancelledAmount = false;
 
         /**
          * Remember the unfilled remainder of every cancelled BUY order, so it can be re-placed in a
@@ -4027,7 +4136,7 @@ public final class SBSConfig {
 
         /** Show the Order History beside the Bazaar menu. Off keeps recording, it just hides the panel. */
         @Shareable(Kind.BOOL)
-        public boolean orderHistoryPanel = true;
+        public boolean orderHistoryPanel = false;
 
         /**
          * Print the exact remaining count on each Order History row as well as drawing its bar.
@@ -4070,7 +4179,7 @@ public final class SBSConfig {
          * status is not something you can act on from where you are standing.
          */
         @Shareable(Kind.BOOL)
-        public boolean manageOrdersHud = true;
+        public boolean manageOrdersHud = false;
 
         /** Max starting capital for Best Flips in coins (sent to the server; 0 = unlimited). */
         public long flipsBudget = 0;
@@ -4155,7 +4264,7 @@ public final class SBSConfig {
 
         /** "Manage Orders" side panel: your tracked orders + live status next to the Bazaar menu. */
         @Shareable(Kind.BOOL)
-        public boolean manageOrdersPanel = true;
+        public boolean manageOrdersPanel = false;
 
         /** Search history on the Bazaar / Auction House search sign. */
         @Shareable(Kind.BOOL)
@@ -4175,7 +4284,7 @@ public final class SBSConfig {
 public static final class CaseOpeningSettings {
         /** Play the case-opening animation. Purely visual - the reward is unchanged either way. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Animation length in milliseconds, clamped to 2000-5000 by the reel. */
         @Shareable(value = Kind.INT, min = 2000, max = 5000)
@@ -4189,7 +4298,7 @@ public static final class CaseOpeningSettings {
     public static final class FishingSettings {
         /** Master switch: nothing is tracked and no HUD is drawn while this is off. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Big "!" on the HUD when a sea creature spawns. */
         @Shareable(Kind.BOOL)
@@ -4212,9 +4321,17 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.HEX_COLOR)
         public String alertColorHex = "FF5555";
 
-        /** Play a sound with the spawn alert. */
+        /** Play a sound with the spawn alert and the hotspot notice. */
         @Shareable(Kind.BOOL)
         public boolean alertSound = true;
+
+        /** Play a sound when a fish bites. Unset until touched: it then follows {@link #alertSound}. */
+        public Boolean biteSound = null;
+
+        /** Whether a bite is heard - see {@link #biteSound}. */
+        public boolean biteSound() {
+            return biteSound == null ? alertSound : biteSound;
+        }
 
         /** Hotspot Radar Helper: radar uses become a direction line and then a hotspot waypoint. */
         @Shareable(Kind.BOOL)
@@ -4560,7 +4677,7 @@ public static final class CaseOpeningSettings {
 
         /** Master switch. On: the module only prints local lines until something is clicked. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Offer a clickable share line when a hotspot comes into view. */
         @Shareable(Kind.BOOL)
@@ -4626,7 +4743,7 @@ public static final class CaseOpeningSettings {
     public static final class SweepSettings {
         /** Master toggle. Nothing is parsed and nothing is drawn while this is off. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** The tree's toughness row, when the message carries it. */
         @Shareable(Kind.BOOL)
@@ -4703,9 +4820,9 @@ public static final class CaseOpeningSettings {
         /**
          * Master toggle. Nothing is read, drawn or announced while this is off.
          *
-         * <p><b>Off by default, and the page says why.</b> Not one lore string this reads has been
-         * seen in game - no session has opened the factory with {@code /sbs probe} armed - so every
-         * keyword below is a hypothesis, which root {@code AGENTS.md} says ships off.
+         * <p><b>Off by default, and the page says why.</b> The factory of the first prestige is
+         * checked against captured menus (2026-12-27); a running Time Tower and stray rabbits are not,
+         * and nobody has played with this build yet.
          */
         @Shareable(Kind.BOOL)
         public boolean enabled = false;
@@ -4904,12 +5021,9 @@ public static final class CaseOpeningSettings {
     public static final class BeaconTuningSettings {
         /** Master toggle. Nothing is scanned and nothing is drawn while this is off. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
-        /**
-         * Also ring the traits the beacon already matches, thinly. On by default: "that one is
-         * already right" is the difference between a helper you trust and one you double-check.
-         */
+        /** Also ring the dials that are already right, thinly. */
         @Shareable(Kind.BOOL)
         public boolean markMatching = true;
     }
@@ -4919,7 +5033,7 @@ public static final class CaseOpeningSettings {
 
     public static final class TrapHighlightSettings {
         /** Master toggle. Nothing is indexed and nothing is drawn while this is off. */
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Draw tripwire, grouped into one shape per run rather than a box per block. */
         public boolean tripwires = true;
@@ -4987,7 +5101,7 @@ public static final class CaseOpeningSettings {
          * {@code docs/features/hunting-profit-tracker.md} for why it carries no coin figure yet.
          */
         @Shareable(Kind.BOOL)
-        public boolean sessionTracker = true;
+        public boolean sessionTracker = false;
 
         /** Hotkey opening the Hunting menu; 0 = unbound. */
         @Shareable(Kind.KEYCODE)
@@ -5015,11 +5129,11 @@ public static final class CaseOpeningSettings {
          * Hunting Box shard value: read the box while it is open and say what is in it.
          *
          * <p>The master switch for the whole feature - nothing is scanned, stored or drawn while it
-         * is off. On by default: it acts inside one menu only, and the figure it leads with is the
-         * surplus, which is the one nobody can work out by eye.
+         * is off. The figure it leads with is the surplus, which is the one nobody can work out by
+         * eye.
          */
         @Shareable(Kind.BOOL)
-        public boolean boxValue = true;
+        public boolean boxValue = false;
 
         /** The value panel beside the Hunting Box menu. */
         @Shareable(Kind.BOOL)
@@ -5078,6 +5192,47 @@ public static final class CaseOpeningSettings {
          * from the config dies for good.
          */
         public String missingShardsTitle = "attribute";
+    }
+
+    /** Marsh Critters (Skills): the critters of Moonglade Marsh that carry no nametag. */
+    public MarshCritterSettings marshCritters = new MarshCritterSettings();
+
+    public static final class MarshCritterSettings {
+        /** The name over the box. */
+        @Shareable(Kind.BOOL)
+        public boolean showLabel = true;
+
+        /** A line from the crosshair to the critter. */
+        @Shareable(Kind.BOOL)
+        public boolean showTracer = false;
+
+        /** Box the Hideonleafs in sight. */
+        @Shareable(Kind.BOOL)
+        public boolean hideonleaf = false;
+
+        /** How far away a Hideonleaf is boxed, in blocks. */
+        @Shareable(value = Kind.INT, min = 8, max = 64)
+        public int hideonleafRange = 48;
+
+        /** Seconds a Hideonleaf stays marked after it went out of sight, 0 = not at all. */
+        @Shareable(value = Kind.INT, min = 0, max = 60)
+        public int hideonleafRememberSeconds = 7;
+
+        /** Box colour, RRGGBB. */
+        @Shareable(Kind.HEX_COLOR)
+        public String hideonleafColorHex = "7CFF6B";
+
+        /** Box the Invisibugs right next to the player. */
+        @Shareable(Kind.BOOL)
+        public boolean invisibug = false;
+
+        /** How close an Invisibug has to be, in blocks. */
+        @Shareable(value = Kind.INT, min = 5, max = 10)
+        public int invisibugRange = 10;
+
+        /** Box colour, RRGGBB. */
+        @Shareable(Kind.HEX_COLOR)
+        public String invisibugColorHex = "FFE14D";
     }
 
     /** Critter Finder (Skills): boxes the critters that hide from you inside the Critter Safari. */
@@ -5311,6 +5466,29 @@ public static final class CaseOpeningSettings {
          */
         @Shareable(Kind.BOOL)
         public boolean sbsCape = true;
+
+        /**
+         * RGB Cyber Wings: off by default, set up in the wardrobe screen ({@code /sbs wardrobe}).
+         * Independent of {@link #sbsCape}: both can be worn at once.
+         */
+        public sbs.modid.client.helper.wings.WingSettings wings =
+                new sbs.modid.client.helper.wings.WingSettings();
+
+        /** The Sparkle Aura: particles around your own player. */
+        public sbs.modid.client.helper.wings.AuraSettings aura =
+                new sbs.modid.client.helper.wings.AuraSettings();
+
+        /** The Aurora Armour: drawn on your own player in place of the worn armour. */
+        public sbs.modid.client.helper.wings.ArmorSettings armor =
+                new sbs.modid.client.helper.wings.ArmorSettings();
+
+        /** Energy sword or jetpack, a tail, and horns or a halo; each can be worn with the wings. */
+        public sbs.modid.client.helper.wings.WornSettings back =
+                new sbs.modid.client.helper.wings.WornSettings();
+        public sbs.modid.client.helper.wings.WornSettings tail =
+                new sbs.modid.client.helper.wings.WornSettings();
+        public sbs.modid.client.helper.wings.WornSettings head =
+                new sbs.modid.client.helper.wings.WornSettings();
     }
 
     /**
@@ -5407,7 +5585,7 @@ public static final class CaseOpeningSettings {
     public static final class SafariSettings {
         /** Master toggle. Nothing is counted and nothing is drawn while this is off. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /**
          * The word a trip is recognised by, matched case-insensitively against the scoreboard's
@@ -5481,6 +5659,14 @@ public static final class CaseOpeningSettings {
         /** A line from the crosshair to the drop, so it is found before the box is on screen. */
         @Shareable(Kind.BOOL)
         public boolean showTracer = true;
+
+        /** The text over the box. Off leaves the box alone, with the line if that is on. */
+        @Shareable(Kind.BOOL)
+        public boolean showLabel = true;
+
+        /** Seconds a drop stays marked after it went out of sight, 0 = not at all. */
+        @Shareable(value = Kind.INT, min = 0, max = 60)
+        public int rememberSeconds = 10;
 
         /** Append how far away the drop is to its label ("Enchanted Bone §712m"). */
         @Shareable(Kind.BOOL)
@@ -5712,7 +5898,7 @@ public static final class CaseOpeningSettings {
         public static final class ForgeSettings {
         /** Show the Forge Flips window while the Forge GUI is open. */
         @Shareable(Kind.BOOL)
-        public boolean showFlips = true;
+        public boolean showFlips = false;
 
         /** Max craft cost in coins (sent to the server, and applied locally; 0 = unlimited). */
         public long budget = 0;
@@ -5776,11 +5962,11 @@ public static final class CaseOpeningSettings {
 
         /** Show the movable Forge Timers card. */
         @Shareable(Kind.BOOL)
-        public boolean timerCard = true;
+        public boolean timerCard = false;
 
         /** Announce a slot that finishes, also on join for one that finished offline. */
         @Shareable(Kind.BOOL)
-        public boolean timerAlert = true;
+        public boolean timerAlert = false;
 
         /** Which channels carry the finished alert. */
         public int timerChannels = sbs.modid.client.core.alert.AlertChannel.CHAT.bit()
@@ -5990,7 +6176,7 @@ public static final class CaseOpeningSettings {
 
         /** HUD card showing the active pet (icon, name, level, held item, XP % to next level). */
         @Shareable(Kind.BOOL)
-        public boolean showActivePet = true;
+        public boolean showActivePet = false;
 
         /**
          * A maxed pet's XP bar shimmers with the same travelling rainbow a maxed skill gets in the
@@ -6021,7 +6207,7 @@ public static final class CaseOpeningSettings {
 
         /** HUD text with the held item's remaining cooldown ("10.1s"), right of the crosshair. */
         @Shareable(Kind.BOOL)
-        public boolean showCooldownHud = true;
+        public boolean showCooldownHud = false;
 
         /**
          * Small chip beside the hotbar with the loaded arrow type and how many are left, while a bow
@@ -6029,14 +6215,14 @@ public static final class CaseOpeningSettings {
          * lore carries "Arrows Remaining: N").
          */
         @Shareable(Kind.BOOL)
-        public boolean showRemainingArrows = true;
+        public boolean showRemainingArrows = false;
 
         /**
          * Low Quiver Warning: an alert once the arrows left (read from the same slot-9 arrow display)
          * drop below {@link #lowQuiverThreshold}. Re-armed when the count is back at or above it.
          */
         @Shareable(Kind.BOOL)
-        public boolean lowQuiverWarning = true;
+        public boolean lowQuiverWarning = false;
         @Shareable(value = Kind.INT, min = 1, max = 2880)
         public int lowQuiverThreshold = 128;
         /** How the low-quiver alert reaches the player (an {@code AlertChannels} mask). */
@@ -6044,7 +6230,7 @@ public static final class CaseOpeningSettings {
 
         /** HUD card with ping (ms), estimated server TPS and FPS, top-left by default. */
         @Shareable(Kind.BOOL)
-        public boolean showServerStats = true;
+        public boolean showServerStats = false;
 
         /** In-world hotkey that opens the GUI editor directly; 0 = unbound. */
         @Shareable(Kind.KEYCODE)
@@ -6148,13 +6334,22 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean gradientPanes = false;
 
-        /** {@code GradientPanes.MODE_GRADIENT} (the pane's own dye, light to dark) or {@code MODE_CHROMA}. */
-        @Shareable(value = Kind.INT, min = 0, max = 1)
+        /** {@code GradientPanes.MODE_GRADIENT} (the pane's own dye, light to dark), {@code MODE_CHROMA} {@code MODE_HIDDEN} or {@code MODE_COLOR}. */
+        @Shareable(value = Kind.INT, min = 0, max = 3)
         public int gradientPanesMode = 0;
+
+        /** Set once Hidden and Color are told apart; {@code null} in an older config. */
+        public Integer gradientPanesFormat = null;
 
         /** Opacity of the gradient surface in percent (20-100). */
         @Shareable(value = Kind.INT, min = 20, max = 100)
         public int gradientPanesOpacity = 85;
+
+        /**
+         * Colour of the Color style, as RRGGBB. Empty follows the menu's own
+         * background ({@code GradientPanes.menuColor}).
+         */
+        public String gradientPanesHiddenHex = "";
 
         /** Client-side item renaming via {@code /sbs itemrename <new name>} (held item only). */
         @Shareable(Kind.BOOL)
@@ -6306,7 +6501,7 @@ public static final class CaseOpeningSettings {
          * included.
          */
         @Shareable(Kind.BOOL)
-        public boolean containerValue = true;
+        public boolean containerValue = false;
 
         /**
          * Abbreviated enchant name bottom-left on Enchanted Book icons ("First Strike" → FS,
@@ -6318,6 +6513,13 @@ public static final class CaseOpeningSettings {
         /** The enchant's level as a number top-right on Enchanted Book icons (gold at max level). */
         @Shareable(Kind.BOOL)
         public boolean bookTier = true;
+
+        /**
+         * Enchanted Book Helper: outlines the books in the inventory and the Anvil menu that combine
+         * with each other. Display only; off by default, the anvil menu has not been checked in game.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean bookCombineHelper = false;
 
         /** Item Stack Tips: the pet's level top-left on pet icons ("[Lvl 87]" → 87). */
         @Shareable(Kind.BOOL)
@@ -6532,6 +6734,14 @@ public static final class CaseOpeningSettings {
         @Shareable(value = Kind.INT, min = 1, max = 8)
         public int cubeSpacing = 2;
 
+        /** How fast the wave runs along a drawn path, in percent of the normal speed. */
+        @Shareable(value = Kind.INT, min = 25, max = 300)
+        public int waveSpeed = 100;
+
+        /** How strongly the wave lights a drawn path up, in percent; 0 = no wave. */
+        @Shareable(value = Kind.INT, min = 0, max = 200)
+        public int waveStrength = 100;
+
         /**
          * How far off the route the player may stray before it is re-searched, in blocks.
          *
@@ -6716,6 +6926,9 @@ public static final class CaseOpeningSettings {
          * carried into {@link #buttons}. Set by {@code ConfigManager} on load, and on a fresh config.
          */
         public boolean chocolateMigrated = false;
+
+        /** Draw only the icon: no slot fill, no frame, and the glass pane under it is left out. */
+        public boolean clearBackground = false;
     }
 
     /** Quest Guide module preferences (skeleton – the feature set is still being defined). */
@@ -6724,7 +6937,7 @@ public static final class CaseOpeningSettings {
     public static final class QuestGuideSettings {
         /** Master toggle for the Quest Guide module. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /**
          * <b>Legacy.</b> The quest that was being tracked, globally, before progress became
@@ -6766,7 +6979,7 @@ public static final class CaseOpeningSettings {
          * and hides itself again a few seconds after the last gain.
          */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Show the averaged XP per hour. */
         @Shareable(Kind.BOOL)
@@ -6791,7 +7004,7 @@ public static final class CaseOpeningSettings {
          * ({@code HudElement.INVENTORY_OVERLAY}).
          */
         @Shareable(Kind.BOOL)
-        public boolean hudOverlay = true;
+        public boolean hudOverlay = false;
 
         /**
          * Screen mode: the player inventory screen drops its blur/dimming backdrop and its panel
@@ -6884,13 +7097,11 @@ public static final class CaseOpeningSettings {
         /**
          * Master toggle. Nothing is counted while this is off - the watcher returns on a field read.
          *
-         * <p>On by default, unlike most new detection: there is no hypothesis here to be wrong
-         * about. An empty {@code ItemStack} is vanilla, so this feature cannot go silently dark for
-         * a reworded message or a renamed id, which is what the off-by-default rule in root
-         * {@code AGENTS.md} protects against.
+         * <p>Nothing here can go silently dark for a reworded message or a renamed id: an empty
+         * {@code ItemStack} is vanilla.
          */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /**
          * Warn at or below this many free slots. {@code 0} = only when completely full.
@@ -7076,6 +7287,14 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean indicator = true;
 
+        /** Draw the marker on the HUD hotbar as well, not only in menus. */
+        @Shareable(Kind.BOOL)
+        public boolean hotbarIndicator = true;
+
+        /** Size of the hotbar marker in percent; 100 is the size the marker has in inventories. */
+        @Shareable(value = Kind.INT, min = 50, max = 100)
+        public int hotbarIndicatorSize = 75;
+
         /** Marker style: a coloured border, a small shield, or both. */
         @Shareable(value = Kind.ENUM,
                 enumType = sbs.modid.client.helper.itemprotection.model.IndicatorStyle.class)
@@ -7236,6 +7455,24 @@ public static final class CaseOpeningSettings {
         /** Toggle key for the sensitivity reduction (GLFW keycode; -1 = unbound). */
         @Shareable(Kind.KEYCODE)
         public int sensitivityKey = -1;
+
+        /**
+         * Box the spot a normal right-click teleport (Instant Transmission) would land on, while an
+         * AOTE/AOTV is held and Ether Warp is not armed. Shares colour, opacity and line width with
+         * {@link #targetHighlight}.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean landingPreview = false;
+
+        /** Glide the first-person camera to the new spot after such a teleport. Display only. */
+        @Shareable(Kind.BOOL)
+        public boolean smoothTeleport = false;
+
+        /** How long that glide takes, in milliseconds. */
+        @Shareable(value = Kind.INT,
+                min = sbs.modid.client.helper.etherwarp.TeleportGlide.MIN_MS,
+                max = sbs.modid.client.helper.etherwarp.TeleportGlide.MAX_MS)
+        public int glideMs = 150;
     }
 
     /** Fullbright (self-registered module, see {@code sbs.modid.client.helper.visual.FullbrightModule}). */
@@ -7413,7 +7650,7 @@ public static final class CaseOpeningSettings {
     public static final class FarmingSettings {
         /** Jacob's Contest card: crop, time left, collected, bracket - only while a contest runs. */
         @Shareable(Kind.BOOL)
-        public boolean contestCard = true;
+        public boolean contestCard = false;
 
         /** Show the rate and the "≈ N at end" estimate on the contest card. */
         @Shareable(Kind.BOOL)
@@ -7425,7 +7662,7 @@ public static final class CaseOpeningSettings {
 
         /** Rare farming drops: counted per session and per profile, and announced. */
         @Shareable(Kind.BOOL)
-        public boolean farmDrops = true;
+        public boolean farmDrops = false;
 
         /** The Farm Drops card on farming islands. */
         @Shareable(Kind.BOOL)
@@ -7443,7 +7680,7 @@ public static final class CaseOpeningSettings {
 
         /** Farming Speed card: crop blocks per second, average, peak, usual speed. */
         @Shareable(Kind.BOOL)
-        public boolean speedCard = true;
+        public boolean speedCard = false;
 
         /** Warn when the 5 s speed stays under {@link #speedWarnPercent} of your usual for 3 s. */
         @Shareable(Kind.BOOL)
@@ -7539,7 +7776,7 @@ public static final class CaseOpeningSettings {
 
         /** Crop Milestone card: tier, progress, crops per minute and the ETA to the next tier. */
         @Shareable(Kind.BOOL)
-        public boolean cropMilestone = true;
+        public boolean cropMilestone = false;
 
         /** Show the estimated time to the next milestone (needs a counter / Cultivating tool). */
         @Shareable(Kind.BOOL)
@@ -7551,11 +7788,11 @@ public static final class CaseOpeningSettings {
 
         /** Farming Fortune card: the effective fortune for the crop the held tool is for. */
         @Shareable(Kind.BOOL)
-        public boolean farmingFortune = true;
+        public boolean farmingFortune = false;
 
         /** Hoe Level card: the held tool's level and its progress to the next one. */
         @Shareable(Kind.BOOL)
-        public boolean hoeLevels = true;
+        public boolean hoeLevels = false;
 
         /** Keep showing the level card once the tool is past its level cap (overflow levels). */
         @Shareable(Kind.BOOL)
@@ -7567,7 +7804,7 @@ public static final class CaseOpeningSettings {
 
         /** Crop-angle helper on the Squeaky Mousemat's sign: the panel, and saving what you type. */
         @Shareable(Kind.BOOL)
-        public boolean mousematHelper = true;
+        public boolean mousematHelper = false;
 
         /**
          * Also type the saved angle into the sign as it opens. Only ever fills an angle that was
@@ -7595,7 +7832,7 @@ public static final class CaseOpeningSettings {
     public static final class GardenSettings {
         /** Garden Level card, fed by the Garden tab widget. */
         @Shareable(Kind.BOOL)
-        public boolean gardenLevel = true;
+        public boolean gardenLevel = false;
 
         /** Keep counting levels past the last real one. */
         @Shareable(Kind.BOOL)
@@ -7603,15 +7840,15 @@ public static final class CaseOpeningSettings {
 
         /** Pest card: pests alive, infested plots, last spawn and the spawn cooldown. */
         @Shareable(Kind.BOOL)
-        public boolean pestTimer = true;
+        public boolean pestTimer = false;
 
         /** Big on-screen title when a pest spawns (and when its cooldown runs out). */
         @Shareable(Kind.BOOL)
-        public boolean pestSpawnTitle = true;
+        public boolean pestSpawnTitle = false;
 
         /** Sound on a pest spawn. */
         @Shareable(Kind.BOOL)
-        public boolean pestSpawnSound = true;
+        public boolean pestSpawnSound = false;
 
         /** In-game warning (title + ping) shortly before pests are eligible to spawn again. */
         @Shareable(Kind.BOOL)
@@ -7673,7 +7910,7 @@ public static final class CaseOpeningSettings {
 
         /** Outline the infested plots in the world. */
         @Shareable(Kind.BOOL)
-        public boolean pestPlotHighlight = true;
+        public boolean pestPlotHighlight = false;
 
         /**
          * Tracer line from the crosshair to the centre of every infested plot.
@@ -7719,7 +7956,7 @@ public static final class CaseOpeningSettings {
 
         /** Box the actual pest entities in the world (only while they are on screen). */
         @Shareable(Kind.BOOL)
-        public boolean pestHighlight = true;
+        public boolean pestHighlight = false;
         /**
          * @deprecated Legacy key from when this was called "ESP". Boxed so that "absent"
          *     is distinguishable from "false" - a rename must not silently reset a setting
@@ -7968,13 +8205,27 @@ public static final class CaseOpeningSettings {
 
         /**
          * How fast that glide runs, in percent of the default rate ({@code 100} = a full zoom in
-         * about a fifth of a second; lower is slower, higher is snappier). Range
+         * about a third of a second; lower is slower, higher is snappier). Range
          * {@link sbs.modid.client.helper.visual.model.ZoomTransition#MIN_SPEED}–{@code MAX_SPEED}.
          */
         @Shareable(value = Kind.INT,
                 min = sbs.modid.client.helper.visual.model.ZoomTransition.MIN_SPEED,
                 max = sbs.modid.client.helper.visual.model.ZoomTransition.MAX_SPEED)
         public int zoomSpeed = 100;
+
+        /** The wheel changes the zoom while the zoom key is held; off leaves it to the hotbar. */
+        @Shareable(Kind.BOOL)
+        public boolean zoomScroll = true;
+
+        /** The least and the most the wheel can zoom to, in the percent of {@link #zoomStrength}. */
+        @Shareable(value = Kind.INT,
+                min = sbs.modid.client.helper.visual.model.ZoomStrength.MIN,
+                max = sbs.modid.client.helper.visual.model.ZoomStrength.MAX)
+        public int zoomScrollFrom = sbs.modid.client.helper.visual.model.ZoomStrength.MIN;
+        @Shareable(value = Kind.INT,
+                min = sbs.modid.client.helper.visual.model.ZoomStrength.MIN,
+                max = sbs.modid.client.helper.visual.model.ZoomStrength.MAX)
+        public int zoomScrollTo = sbs.modid.client.helper.visual.model.ZoomStrength.MAX;
 
         /** First-person fire overlay behaviour. */
         @Shareable(value = Kind.ENUM, enumType = FireOverlayMode.class)
@@ -8009,7 +8260,7 @@ public static final class CaseOpeningSettings {
          * dragon dissolves).
          */
         @Shareable(Kind.BOOL)
-        public boolean hideDragonDeath = true;
+        public boolean hideDragonDeath = false;
 
         /**
          * End Block Glow: make purple and pink blocks on the End island light themselves up, so the
@@ -8017,12 +8268,11 @@ public static final class CaseOpeningSettings {
          * ({@code EndBlockShadeFabricMixin}, or {@code EndBlockShadeMixin} without the Fabric
          * renderer), see {@link sbs.modid.client.helper.visual.logic.EndVisuals}.
          *
-         * <p>On by default: it costs nothing outside the End - the snapshot is {@code null} and the
-         * hook is one volatile read and a branch - and inside it, it is what the island is meant to
-         * look like.
+         * <p>It costs nothing outside the End: the snapshot is {@code null} and the hook is one
+         * volatile read and a branch.
          */
         @Shareable(Kind.BOOL)
-        public boolean endBlockGlow = true;
+        public boolean endBlockGlow = false;
 
         /**
          * How strongly those blocks glow, in percent: 10 = a hint, 100 = fully self-lit and vividly
@@ -8033,6 +8283,22 @@ public static final class CaseOpeningSettings {
         @Shareable(value = Kind.INT, min = 10, max = 100)
         public int endGlowIntensity = 100;
 
+        /** Ender Node Highlight: tint the Ender Nodes in sight on The End. */
+        @Shareable(Kind.BOOL)
+        public boolean enderNodes = false;
+
+        /** How far around the player nodes are looked for, in blocks. */
+        @Shareable(value = Kind.INT, min = 8, max = 128)
+        public int enderNodeRange = 128;
+
+        /** Seconds a node stays marked after it went out of sight, 0 = not at all. */
+        @Shareable(value = Kind.INT, min = 0, max = 60)
+        public int enderNodeRememberSeconds = 10;
+
+        /** Node colour, RRGGBB. */
+        @Shareable(Kind.HEX_COLOR)
+        public String enderNodeColorHex = "FF55FF";
+
         /**
          * Dark End Blocks: de-saturate and darken the pale blocks the End is built out of - end
          * stone, sand, sandstone, birch, quartz - the look of the "dark end" resource packs, instead
@@ -8040,11 +8306,10 @@ public static final class CaseOpeningSettings {
          * while this is on; {@link #darkEndStrength} only picks the brightness. No texture is
          * downloaded or replaced, so the player's own resource pack is untouched.
          *
-         * <p>On by default, on the same terms as {@link #endBlockGlow}: inert off the island, and the
-         * hours of Zealots it is there for are exactly when nobody wants to stare at bright yellow.
+         * <p>Inert off the island, like {@link #endBlockGlow}.
          */
         @Shareable(Kind.BOOL)
-        public boolean darkEndBlocks = true;
+        public boolean darkEndBlocks = false;
 
         /**
          * Reverse brightness of the de-saturated blocks, in percent: 0 = their natural brightness
@@ -8058,12 +8323,10 @@ public static final class CaseOpeningSettings {
          * vanilla draws it at a fixed, searing white ({@code GhostSwirlDimMixin}, see
          * {@link sbs.modid.client.helper.visual.logic.MistVisuals}).
          *
-         * <p>On by default, on the same terms as {@link #endBlockGlow}: inert outside The Mist - the
-         * snapshot is {@code null} and the hook is one volatile read - and inside it, hours of ghost
-         * grinding are exactly when nobody wants to stare into the glare.
+         * <p>Inert outside The Mist: the snapshot is {@code null} and the hook is one volatile read.
          */
         @Shareable(Kind.BOOL)
-        public boolean dimGhosts = true;
+        public boolean dimGhosts = false;
 
         /**
          * How much of the aura's vanilla brightness survives, in percent: 100 = vanilla's full
@@ -8079,7 +8342,7 @@ public static final class CaseOpeningSettings {
          * Mines keeps its snow).
          */
         @Shareable(Kind.BOOL)
-        public boolean dimMistBlocks = true;
+        public boolean dimMistBlocks = false;
 
         /**
          * Reverse brightness of the white pit blocks, in percent, on the exact scale of
@@ -8104,6 +8367,18 @@ public static final class CaseOpeningSettings {
          * never duplicates.
          */
         public Set<String> selectedMobs = new LinkedHashSet<>();
+
+        /**
+         * Slayers whose bosses are boxed, by {@code SlayerBoss} constant name. Separate from
+         * {@link #selectedMobs}, so a switch here never edits the player's own picks, and separate
+         * from the Slayer module, which boxes the player's own fight. Not shareable, on the same
+         * terms as {@link #selectedMobs}.
+         */
+        public Set<String> slayers = new LinkedHashSet<>();
+
+        /** Box the minibosses of the slayers in {@link #slayers} as well as their bosses. */
+        @Shareable(Kind.BOOL)
+        public boolean slayerMinibosses = true;
 
         /** Box colour, cycled from a small named palette (see {@code HighlightColor}). */
         @Shareable(value = Kind.ENUM, enumType = sbs.modid.client.combat.mobhighlight.model.HighlightColor.class)
@@ -8177,7 +8452,7 @@ public static final class CaseOpeningSettings {
     public static final class BloodSettings {
         /** Master switch: nothing is scanned, boxed, timed or announced while this is off. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Box the mobs in the blood room. */
         @Shareable(Kind.BOOL)
@@ -8367,6 +8642,10 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean hideServerId = false;
 
+        /** Leave guild officer chat out of the chat window. Guild chat itself is not touched. */
+        @Shareable(Kind.BOOL)
+        public boolean hideOfficerChat = false;
+
         /** Log each distinct name and id as it is first redacted, to check the feature is working. */
         @Shareable(Kind.BOOL)
         public boolean debugLog = false;
@@ -8377,7 +8656,7 @@ public static final class CaseOpeningSettings {
 
     public static final class GyroHelperSettings {
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Only draw inside a dungeon. */
         @Shareable(Kind.BOOL)
@@ -8552,7 +8831,7 @@ public static final class CaseOpeningSettings {
     public static final class PartyCommandsSettings {
         /** Master toggle: react to !commands typed in the party chat. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Also react to !commands YOU type yourself. */
         @Shareable(Kind.BOOL)
@@ -8613,6 +8892,22 @@ public static final class CaseOpeningSettings {
         /** {@code !help} / {@code !h} → lists the enabled commands in the party chat. */
         @Shareable(Kind.BOOL)
         public boolean help = true;
+
+        /**
+         * The command groups only you and {@link #trustedNames} may use, by
+         * {@code PartyCommandAccess.Group} id. Empty: everybody in the party, as before.
+         */
+        public Set<String> trustedOnly = new LinkedHashSet<>();
+
+        /**
+         * The known best friends ({@code BestFriends}) may use the {@link #trustedOnly} groups too. Off
+         * by default: it lets other people trigger commands.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean trustBestFriends = false;
+
+        /** Player names allowed to use the {@link #trustedOnly} groups, comma-separated. */
+        public String trustedNames = "";
     }
 
     public static final class ShortCommandsSettings {
@@ -8684,6 +8979,9 @@ public static final class CaseOpeningSettings {
 
         /** Hover an item and press it for its recipes (Shift: usages). GLFW key code; default R, 0 = unbound. */
         public int lookupKey = 82;
+
+        /** Hover an item and press it for everything it can be made into. GLFW key code; default U, 0 = unbound. */
+        public int usageKey = 85;
 
         /**
          * Hover an item and press it for the recipe of its enchanted (compacted) form: Wheat opens
@@ -8798,7 +9096,7 @@ public static final class CaseOpeningSettings {
          * are unknown until its preview is opened, so this fills in as the player clicks them.
          */
         @Shareable(Kind.BOOL)
-        public boolean rewardChestGlow = true;
+        public boolean rewardChestGlow = false;
 
         /**
          * Croesus's run list: colour the runs that still have a chest waiting, dim the finished ones.
@@ -8882,6 +9180,17 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean spiritPetForScore = false;
 
+        /** Also count the Spirit pet when the Pets menu showed a legendary one on this profile. */
+        @Shareable(Kind.BOOL)
+        public boolean spiritPetDetect = true;
+
+        /**
+         * Let the pet of the party member who died first decide, looked up like a Player Viewer page.
+         * Off by default: it sends that player's id to the SBS server.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean spiritPetParty = false;
+
         /**
          * A blessings line on the Dungeon Score card: each type's summed level this run, read from the
          * buff chat lines. Only drawn when the card is; a run joined midway shows "3+" / "–".
@@ -8895,7 +9204,7 @@ public static final class CaseOpeningSettings {
          * no scan at all, and the score card stops counting the point.
          */
         @Shareable(Kind.BOOL)
-        public boolean princeAlert = true;
+        public boolean princeAlert = false;
 
         /** Highlight the F7/M7 terminal solution slots (display only, never clicks). */
         @Shareable(Kind.BOOL)
@@ -8958,7 +9267,7 @@ public static final class CaseOpeningSettings {
          * [SBS][ArrowAlign] probe. Display only - it never rotates a frame.
          */
         @Shareable(Kind.BOOL)
-        public boolean arrowAlign = true;
+        public boolean arrowAlign = false;
 
         /**
          * Arrow Align misclick guard: swallow a right click on a frame that is already correct. Only
@@ -9081,14 +9390,14 @@ public static final class CaseOpeningSettings {
          * its state. Independent of {@link #puzzleSolver}: it reads the tab, it solves nothing.
          */
         @Shareable(Kind.BOOL)
-        public boolean puzzleChecklist = true;
+        public boolean puzzleChecklist = false;
 
         /**
          * After a puzzle fails, remind the player that an Architect's First Draft can reset it and
          * how many they hold. Display only. Independent of {@link #puzzleSolver}.
          */
         @Shareable(Kind.BOOL)
-        public boolean architectDraftReminder = true;
+        public boolean architectDraftReminder = false;
         /** With no drafts held, add the Bazaar buy price to the reminder. */
         @Shareable(Kind.BOOL)
         public boolean architectDraftShowPrice = true;
@@ -9136,14 +9445,14 @@ public static final class CaseOpeningSettings {
 
         /** Identify database rooms and resolve their waypoints (chest/lever) to world coordinates. */
         @Shareable(Kind.BOOL)
-        public boolean roomWaypoints = true;
+        public boolean roomWaypoints = false;
 
         /**
          * Highlight every visible dungeon mob whose nametag carries the ✯ star. The id predates the
          * style setting and stays as it is - config ids are player state.
          */
         @Shareable(Kind.BOOL)
-        public boolean boxStarredMobs = true;
+        public boolean boxStarredMobs = false;
 
         /** Starred-mob highlight: hitbox, silhouette outline, or both. */
         @Shareable(value = Kind.ENUM, enumType = sbs.modid.client.dungeons.run.model.StarredMobStyle.class)
@@ -9244,7 +9553,7 @@ public static final class CaseOpeningSettings {
          * points are not captured yet draws nothing.
          */
         @Shareable(Kind.BOOL)
-        public boolean m7RelicWaypoints = true;
+        public boolean m7RelicWaypoints = false;
 
         /**
          * Which relic spawns are marked: {@code "ALL"} or one {@code RelicColour} id
@@ -9375,7 +9684,7 @@ public static final class CaseOpeningSettings {
 
         /** Box the coal wither / blood doors while in a dungeon (locked colour + key colour). */
         @Shareable(Kind.BOOL)
-        public boolean witherDoors = true;
+        public boolean witherDoors = false;
 
         /** Colour of a locked wither / blood door. */
         @Shareable(value = Kind.ENUM, enumType = sbs.modid.client.core.render.OverlayColor.class)
@@ -9400,7 +9709,7 @@ public static final class CaseOpeningSettings {
          * diverts 80% of nearby teammates' damage), so you can see where you are covered.
          */
         @Shareable(Kind.BOOL)
-        public boolean showTankRange = true;
+        public boolean showTankRange = false;
 
         /** GLFW key that saves a route waypoint at the player's feet ({@code 0} = unbound). */
         @Shareable(Kind.KEYCODE)
@@ -9610,7 +9919,7 @@ public static final class CaseOpeningSettings {
 
         /** SBS Loadouts: full-grid loadout overlay with 3D player previews over Hypixel's menu. */
         @Shareable(Kind.BOOL)
-        public boolean sbsWardrobe = true;
+        public boolean sbsWardrobe = false;
 
         /**
          * SBS Wardrobe View: a full grid over Hypixel's "(N/M) Armor Sets" menu (the wardrobe, reached
@@ -9618,7 +9927,7 @@ public static final class CaseOpeningSettings {
          * the SBS Loadouts toggle and its id is player state. The label is "SBS Wardrobe View".
          */
         @Shareable(Kind.BOOL)
-        public boolean sbsWardrobeView = true;
+        public boolean sbsWardrobeView = false;
 
         /**
          * The equipped-loadout HUD widget: off / the card / the card with your player model. Reads
@@ -9673,6 +9982,25 @@ public static final class CaseOpeningSettings {
          */
         @Shareable(Kind.BOOL)
         public boolean showStorageValue = true;
+
+        /** Full UI: draw the empty slot grid on an Ender Chest page that has not been opened yet. */
+        @Shareable(Kind.BOOL)
+        public boolean showUnloadedGrid = true;
+
+        /** Full UI: how solid the area behind the page cards is, in percent. The cards are not affected. */
+        @Shareable(value = Kind.INT, min = 0, max = 100)
+        public int backgroundOpacity = 100;
+
+        /**
+         * Nothing at all behind the page cards of the Full UI: neither the backdrop nor the dimming
+         * every menu puts over the game. {@link #backgroundOpacity} waits meanwhile.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean clearBackground = false;
+
+        /** {@code /ec} without a number opens the Ender Chest page that was open last. */
+        @Shareable(Kind.BOOL)
+        public boolean reopenLastEnderChestPage = false;
 
         /**
          * Remember the chests opened on the Private Island by position, per profile and across
@@ -9839,6 +10167,9 @@ public static final class CaseOpeningSettings {
 
         /** Draw the yellow border of the detected dungeon room, to check the room detection by eye. */
         public boolean showRoomOutline = false;
+
+        /** Instant Teleport Camera: the view jumps to the predicted AOTE/AOTV landing at the click. */
+        public boolean instantCamera = false;
 
         /** Server Scanner: record chat lines in a session started without channel words. */
         public boolean scannerChat = false;
@@ -10420,7 +10751,7 @@ public static final class CaseOpeningSettings {
     public static final class MuseumHelperSettings {
         /** Master toggle: off, the museum pages are not read and nothing is shown. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** "Museum: not donated · +N XP" on item tooltips, for fully seen categories. */
         @Shareable(Kind.BOOL)
@@ -10447,7 +10778,7 @@ public static final class CaseOpeningSettings {
     public static final class SeymourColourSettings {
         /** Master toggle. Display only: off, nothing is shown and nothing is read. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Hex, best match and tags on a Seymour piece's tooltip. */
         @Shareable(Kind.BOOL)
@@ -10582,7 +10913,7 @@ public static final class CaseOpeningSettings {
 
         /** Master switch. With this off nothing is tracked, reminded or drawn. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Whether the reminder is announced at all, or the feature is only the sidebar row. */
         @Shareable(Kind.BOOL)
@@ -10806,7 +11137,7 @@ public static final class CaseOpeningSettings {
     public static final class BuildToolsSettings {
         /** Master switch: commands, keys, the wand and the hologram are inert while off. */
         @Shareable(Kind.BOOL)
-        public boolean enabled = true;
+        public boolean enabled = false;
 
         /** Sets selection corner 1 at the block you look at ({@code 0} = unbound). Works everywhere. */
         @Shareable(Kind.KEYCODE)
@@ -10982,7 +11313,7 @@ public static final class CaseOpeningSettings {
 
         /** Gold box + "★ Visitor · reward" over a visitor whose opened offer has a valuable reward. */
         @Shareable(Kind.BOOL)
-        public boolean visitorHighlight = true;
+        public boolean visitorHighlight = false;
 
         /** A small "? Visitor · open to check" over a visitor whose menu was never opened. */
         @Shareable(Kind.BOOL)
@@ -11002,7 +11333,7 @@ public static final class CaseOpeningSettings {
 
         /** One "Bazaar: <item> ×N" button per item a visitor wants, beside the visitor's menu. */
         @Shareable(Kind.BOOL)
-        public boolean visitorBazaarButtons = true;
+        public boolean visitorBazaarButtons = false;
 
         /** The insta-buy cost for the amount on each of those buttons (cached prices only). */
         @Shareable(Kind.BOOL)
@@ -11010,7 +11341,7 @@ public static final class CaseOpeningSettings {
 
         /** Visitor shopping list: record each visitor's offer when its menu opens (per profile). */
         @Shareable(Kind.BOOL)
-        public boolean visitorShoppingList = true;
+        public boolean visitorShoppingList = false;
 
         /** The shopping list as a HUD card on the Garden (the chat list works without it). */
         @Shareable(Kind.BOOL)
@@ -11018,15 +11349,15 @@ public static final class CaseOpeningSettings {
 
         /** Composter status card (matter / fuel / compost), fed by opening the Composter menu. */
         @Shareable(Kind.BOOL)
-        public boolean composterOverlay = true;
+        public boolean composterOverlay = false;
 
         /** Farming Tracker card: fortune / overbloom / pest chance (tab widgets) + crop profit. */
         @Shareable(Kind.BOOL)
-        public boolean farmingTracker = true;
+        public boolean farmingTracker = false;
 
         /** Pest Profit card: pests killed, their drops and value, per session and per profile. */
         @Shareable(Kind.BOOL)
-        public boolean pestProfit = true;
+        public boolean pestProfit = false;
 
         /** List kills per pest type on the Pest Profit card. */
         @Shareable(Kind.BOOL)
@@ -11038,7 +11369,7 @@ public static final class CaseOpeningSettings {
 
         /** Farming Session Summary: crops, coins, pests and rare drops per session, vs the last one. */
         @Shareable(Kind.BOOL)
-        public boolean farmingSession = true;
+        public boolean farmingSession = false;
 
         /** A gap between crop breaks longer than this (seconds) is a pause and adds no active time. */
         @Shareable(value = Kind.INT, min = 5, max = 600)
@@ -11062,7 +11393,7 @@ public static final class CaseOpeningSettings {
 
         /** Farming Net card: crops + pests + visitors - costs, per session and per active hour. */
         @Shareable(Kind.BOOL)
-        public boolean farmingNet = true;
+        public boolean farmingNet = false;
 
         /** Show the per-crop and per-cost lines under the Farming Net totals. */
         @Shareable(Kind.BOOL)
@@ -11087,7 +11418,7 @@ public static final class CaseOpeningSettings {
 
         /** Visitor Timer card: waiting visitors and when the next one arrives, from the tab widget. */
         @Shareable(Kind.BOOL)
-        public boolean visitorTimer = true;
+        public boolean visitorTimer = false;
 
         /** Alert channels for "the visitor queue just became full". Title + sound by default. */
         public int visitorFullChannels = sbs.modid.client.core.alert.AlertChannels.TITLE_AND_SOUND;
@@ -11317,9 +11648,6 @@ public static final class CaseOpeningSettings {
         /** List every mod drawing on the current frame in the top-left corner. */
         @Shareable(Kind.BOOL)
         public boolean showModList = true;
-
-        /** Pointer travel per mouse movement, in percent (100 = same as the desktop cursor). */
-        public int pointerSpeed = 100;
 
         /** Print the "inspector on" line (with the click / ESC reminder) in chat. */
         @Shareable(Kind.BOOL)

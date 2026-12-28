@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * +24 Revenant Flesh (Slayer Sack)
  * -160 Enchanted Cobblestone (Mining Sack)
  * </pre>
- * Losses are skipped - only what came in is returned.
+ * {@link #gains} returns only what came in, {@link #changes} the net of both.
  */
 public final class SackBreakdown {
 
@@ -39,6 +39,18 @@ public final class SackBreakdown {
      * twice keeps its larger amount rather than the sum.
      */
     public static Map<String, Long> gains(Component message) {
+        return read(message, '+');
+    }
+
+    /** Item name to net change (gained minus lost), items that came out even left out. */
+    public static Map<String, Long> changes(Component message) {
+        Map<String, Long> out = gains(message);
+        read(message, '-').forEach((name, lost) -> out.merge(name, -lost, Long::sum));
+        out.values().removeIf(change -> change == 0);
+        return out;
+    }
+
+    private static Map<String, Long> read(Component message, char sign) {
         Map<String, Long> out = new LinkedHashMap<>();
         if (message == null) {
             return out;
@@ -47,7 +59,7 @@ public final class SackBreakdown {
         collectHover(message, hover);
         for (String line : hover.toString().split("\n")) {
             Matcher m = LINE.matcher(PlainText.strip(line));
-            if (!m.matches() || m.group(1).startsWith("-")) {
+            if (!m.matches() || m.group(1).charAt(0) != sign) {
                 continue;
             }
             long amount;

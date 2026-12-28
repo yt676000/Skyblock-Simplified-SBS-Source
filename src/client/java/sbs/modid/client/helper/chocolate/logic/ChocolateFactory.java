@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -41,9 +41,10 @@ import java.util.regex.Pattern;
  * keybind at all - not even a harmless one - so that anybody reading a screenshot of the settings
  * page can see there is no key because nothing here presses anything.
  *
- * <p><b>Nothing it looks for is {@code CONFIRMED}.</b> No session has opened the factory with
- * {@code /sbs probe} armed. Every keyword is config and {@code ESTIMATED}, the whole menu is logged
- * under {@code [SBS][Chocolate]} while it is open, and the feature ships off. What makes that
+ * <p><b>Checked against captured menus</b> (2026-12-27, see {@link ChocolateLore}) for everything a
+ * first-prestige factory shows; the Time Tower while running and stray rabbits are not captured. The
+ * keywords stay config, the whole menu is logged under {@code [SBS][Chocolate]} while it is open, and
+ * the feature ships off. What makes that
  * honest rather than reckless is the failure shape: a slot that does not parse is dropped from the
  * ranking, so a bad guess costs entries and can never produce a wrong recommendation.
  *
@@ -53,9 +54,10 @@ import java.util.regex.Pattern;
 public final class ChocolateFactory {
 
     /**
-     * What the menu is called. ESTIMATED - matched as a lowercase substring of the cached title,
-     * never derived in a draw path. The command that opens it is deliberately not relied on
-     * anywhere: a title is what the client can actually see.
+     * What the menu is called, captured 2026-12-27. The whole title, not a part of it: a menu opened
+     * from the factory that carries the name in a longer title (the slot that opens the milestones is
+     * called "Chocolate Factory Milestones") holds no upgrades, and reading it would replace the last
+     * look at the factory with an empty one.
      */
     private static final String MENU_TITLE = "chocolate factory";
 
@@ -102,7 +104,7 @@ public final class ChocolateFactory {
      */
     public static boolean isFactoryMenu(String normalisedTitle) {
         return normalisedTitle != null
-                && normalisedTitle.toLowerCase(Locale.ROOT).contains(MENU_TITLE);
+                && normalisedTitle.trim().toLowerCase(Locale.ROOT).equals(MENU_TITLE);
     }
 
     /** Whether the overlay has anything to draw on this screen. */
@@ -187,13 +189,10 @@ public final class ChocolateFactory {
             }
             readFixtures(name, lore, cfg, snapshot);
 
-            double cost = ChocolateLore.cost(lore, cfg.costWords);
-            if (cost == ChocolateLore.UNKNOWN) {
-                continue; // no price line: not something the player buys
+            FactoryUpgrade upgrade = ChocolateLore.upgrade(slot.index, name, lore, cfg.costWords, cfg.rateWords);
+            if (upgrade == null) {
+                continue; // no price: not something the player buys
             }
-            double gain = ChocolateLore.addedPerSecond(lore, cfg.rateWords);
-            FactoryUpgrade upgrade = new FactoryUpgrade(slot.index, name, (long) cost,
-                    gain == ChocolateLore.UNKNOWN ? FactoryUpgrade.UNKNOWN : gain);
             upgrades.add(upgrade);
             freshLive.put(slot.index, upgrade);
         }
@@ -228,6 +227,9 @@ public final class ChocolateFactory {
     private static void readFixtures(String name, List<String> lore,
                                      SBSConfig.ChocolateFactorySettings cfg,
                                      ChocolateSnapshot snapshot) {
+        if (snapshot.balance == ChocolateSnapshot.UNKNOWN) {
+            snapshot.balance = (long) ChocolateLore.balance(name);
+        }
         if (snapshot.perSecond == ChocolateSnapshot.UNKNOWN) {
             double rate = ChocolateLore.perSecond(lore, cfg.rateWords);
             if (rate != ChocolateLore.UNKNOWN && ChocolateLore.addedPerSecond(lore, cfg.rateWords)
@@ -241,6 +243,9 @@ public final class ChocolateFactory {
             if (charges != null) {
                 snapshot.towerCharges = charges[0];
                 snapshot.towerMaxCharges = charges[1];
+            }
+            if (ChocolateLore.lineWith(lore, "inactive") != null) {
+                snapshot.towerActiveSeconds = 0; // what a running one says is not documented
             }
         }
         if (containsAny(name, cfg.barnWords)) {

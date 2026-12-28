@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -67,7 +67,8 @@ public final class BetterChat {
 
     /** The {@code (xN)} suffix the compactor writes, and the pattern that reads it back off a line. */
     private static final java.util.regex.Pattern COUNT_SUFFIX =
-            java.util.regex.Pattern.compile("^(.*) \\(x(\\d+)\\)$");
+            java.util.regex.Pattern.compile("^(.*) \\(x(\\d+)\\)$",
+                    java.util.regex.Pattern.DOTALL);   // Hypixel sends whole boxes as one message with line breaks
 
     /**
      * What {@link #highlight} and {@link #applyTimestamp} put in front of a stored line, as it reads
@@ -78,6 +79,13 @@ public final class BetterChat {
 
     /** True while re-adding a transformed message, so it passes straight through untouched. */
     private volatile boolean reentrant;
+
+    /** The previewed chat was scrolled and has to go back to the newest line afterwards. */
+    private boolean previewScrolled;
+    private double previewRest;
+
+    /** A framed announcement was just hidden, so the empty line that closes it goes too. */
+    private boolean hideClosingBlank;
 
     private BetterChat() {
     }
@@ -105,6 +113,44 @@ public final class BetterChat {
         }
     }
 
+    /** The Chat Preview Key as a real key code; the unset default is the key labelled Y. */
+    public static int previewKey() {
+        int key = cfg().previewKey;
+        return key == -1 ? sbs.modid.client.core.keybind.Glfw.ofLetter('Y') : key;
+    }
+
+    /** Whether the Chat Preview Key is held in game, so the HUD shows the chat as if it were open. */
+    public boolean previewing() {
+        return cfg().enabled && cfg().previewKey != 0
+                && sbs.modid.client.core.api.ScreenAccess.current() == null
+                && sbs.modid.client.core.keybind.Keys.isDown(previewKey());
+    }
+
+    /** A wheel notch while the Chat Preview Key is held. Returns whether the wheel was used up here. */
+    public boolean scrollPreview(double scrollY) {
+        if (!cfg().previewScroll || !previewing()) {
+            return false;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        double step = minecraft.hasShiftDown() ? 1.0 : cfg().previewScrollHalfLines / 2.0;
+        // The chat only moves by whole lines, so half a line waits for the next notch the same way.
+        previewRest = (previewRest * scrollY < 0 ? 0 : previewRest) + Math.clamp(scrollY, -1.0, 1.0) * step;
+        int lines = (int) previewRest;
+        previewRest -= lines;
+        minecraft.gui.hud.getChat().scrollChat(lines);
+        previewScrolled = true;
+        return true;
+    }
+
+    /** Once per frame: a preview that ended leaves the chat at its newest line again. */
+    public void afterPreview(ChatComponent chat) {
+        if (previewScrolled && !previewing()) {
+            previewScrolled = false;
+            previewRest = 0;
+            chat.resetChatScroll();
+        }
+    }
+
     /**
      * Messages (and wrapped lines) kept while Long Chat History is on. Not unlimited on purpose: a
      * GUI-scale change, a window resize and a chat-tab switch re-wrap the whole history in one frame,
@@ -125,7 +171,7 @@ public final class BetterChat {
     /** Whether the chat render should be skipped this frame (hide-when-unfocused). */
     public boolean shouldHideRender(ChatComponent chat) {
         BetterChatSettings cfg = cfg();
-        return cfg.enabled && cfg.hideWhenUnfocused && !chat.isChatFocused();
+        return cfg.enabled && cfg.hideWhenUnfocused && !chat.isChatFocused() && !previewing();
     }
 
     /**
@@ -173,6 +219,20 @@ public final class BetterChat {
             return true;
         }
 
+        // 0e. Streamer Mode's Hide Officer Chat. Its own switch, not Better Chat's; read before the
+        //     display rewrites, so a redacted name cannot change which channel the line belongs to.
+        var streamer = ConfigManager.getInstance().get().streamer;
+        if (sbs.modid.client.social.chat.model.ChatChannel.hiddenForStream(
+                streamer.enabled, streamer.hideOfficerChat, content.getString())) {
+            return true;
+        }
+
+        // 0f. Mute Don Expresso. Its own switch, so it works with Better Chat off.
+        String original = strip(content.getString());
+        if (ConfigManager.getInstance().get().betterChat.muteDonExpresso && isDonExpresso(original)) {
+            return true;
+        }
+
         // 1. The display rewrites (text rules, redaction, number format, SBS badge). They run here,
         //    below the parsers, and NOT as their own hooks on the public add methods - see
         //    ChatDisplayRewrites for what that cost. Unconditional: they are separate features and
@@ -183,18 +243,46 @@ public final class BetterChat {
         boolean mention = false;
         if (cfg.enabled) {
             // Everything below reads the line as it will be SHOWN, which is what a filter or a
-            // mention rule is written against.
+            // mention rule is written against. The spam presets are the exception: they know Hypixel's
+            // wording, which the player's own word rules and the number format change.
             String text = strip(display.getString());
 
             // 2. Filters – hide outright. Parsers already ran, so hiding costs no tracking.
             //    A spam preset set to Compact is not hidden but forced through the compactor below.
-            SpamFilterMode spam = spamMode(text, cfg);
+            boolean closingBlank = hideClosingBlank && original.isBlank();
+            hideClosingBlank = false;
+            if (closingBlank) {
+                return true;
+            }
+            ChatSpamPreset preset = spamPreset(original, cfg);
+            SpamFilterMode spam = preset == null ? SpamFilterMode.OFF : cfg.spamMode(preset);
+            if (spam != SpamFilterMode.OFF) {
+                preset.countHidden();
+            }
+            if (spam == SpamFilterMode.HIDE && preset == ChatSpamPreset.FIRE_SALE) {
+                // Hypixel sends an empty line before and after it; both would be left behind.
+                removeNewestIfBlank(chat);
+                hideClosingBlank = true;
+            }
             if (spam == SpamFilterMode.HIDE || isFiltered(text, cfg)) {
                 return true;
             }
 
             // 3. Compactor – an earlier copy of this line is removed and this one carries its count.
-            int repeats = cfg.compactor || spam == SpamFilterMode.COMPACT ? takeEarlierCopy(chat, text) : 0;
+            //    With Keep Repeated Messages the copy stays and only the count is taken from it; a
+            //    spam filter set to Compact asked for one line and still gets it.
+            //    A tree gift is never stacked: two gifts read alike and hold different rewards.
+            int repeats = 0;
+            Component gift = cfg.compactTreeGifts && TreeGiftLine.isBar(text) ? takeTreeGift(chat, cfg) : null;
+            if (gift != null) {
+                display = gift;
+            } else if (cfg.compactTreeGifts && (TreeGiftLine.isGiftText(text) || insideTreeGift(chat))) {
+                repeats = 0;
+            } else if (spam == SpamFilterMode.COMPACT) {
+                repeats = earlierCopies(chat, text, true);
+            } else if (cfg.compactor) {
+                repeats = earlierCopies(chat, text, !cfg.keepRepeats);
+            }
 
             // 4. Style the copy for display (timestamp + mention highlight + the repeat counter).
             display = applyTimestamp(display, cfg);
@@ -231,8 +319,9 @@ public final class BetterChat {
     // ------------------------------------------------------------------ compactor
 
     /**
-     * Removes the most recent earlier copy of {@code text} from the chat and returns how many repeats
-     * it already stood for ({@code 0} = there was none, so nothing was removed). The caller re-adds
+     * Finds the most recent earlier copy of {@code text} in the chat and returns how many repeats it
+     * already stood for ({@code 0} = there was none). With {@code remove} that copy is taken out;
+     * without it every copy stays, and the newest one carries the highest count. The caller re-adds
      * the incoming message carrying {@code that + 1}, which is what makes a repeat <i>resurface</i> at
      * the bottom of the chat instead of quietly ticking a counter somewhere further up: a line telling
      * you to act is worthless if you cannot see that it fired again.
@@ -241,7 +330,7 @@ public final class BetterChat {
      * drift out of step with what is on screen (a filtered or hidden message in between is simply not
      * in the list to be found).
      */
-    private int takeEarlierCopy(ChatComponent chat, String text) {
+    private int earlierCopies(ChatComponent chat, String text, boolean remove) {
         if (!compactable(text)) {
             return 0;
         }
@@ -250,13 +339,11 @@ public final class BetterChat {
         int window = Math.min(all.size(), COMPACT_LOOKBACK);
         for (int i = 0; i < window; i++) {
             String existing = strip(all.get(i).content().getString());
-            java.util.regex.Matcher counted = COUNT_SUFFIX.matcher(existing);
-            int repeats = 1;
-            if (counted.matches()) {
-                existing = counted.group(1);
-                repeats = parseCount(counted.group(2));
-            }
-            if (isCopyOf(existing, text)) {
+            int repeats = repeatsOf(existing, text);
+            if (repeats > 0) {
+                if (!remove) {
+                    return repeats;
+                }
                 GuiMessage removed = all.remove(i);
                 // Drop just that message's wrapped lines. refreshTrimmedMessages() would re-wrap the
                 // entire history with the font on every repeat - free at vanilla's 100 lines, a
@@ -266,6 +353,39 @@ public final class BetterChat {
             }
         }
         return 0;
+    }
+
+    private static boolean insideTreeGift(ChatComponent chat) {
+        List<GuiMessage> all = ((ChatComponentAccessor) chat).skyblockSimplified$allMessages();
+        return TreeGiftLine.insideGift(all.subList(0, Math.min(all.size(), TreeGiftLine.LONGEST_GIFT))
+                .stream().map(GuiMessage::content).toList());
+    }
+
+    /**
+     * At a closing bar: takes the tree gift above it out of the chat and returns the one line that
+     * replaces it, or {@code null} when those messages are not a gift ({@link TreeGiftLine}). The
+     * trackers read every line before this funnel, so they have seen the gift as it was sent.
+     */
+    private static Component takeTreeGift(ChatComponent chat, BetterChatSettings cfg) {
+        ChatComponentAccessor access = (ChatComponentAccessor) chat;
+        List<GuiMessage> all = access.skyblockSimplified$allMessages();
+        TreeGiftLine.Folded gift = TreeGiftLine.compact(all.subList(0, Math.min(all.size(),
+                TreeGiftLine.LONGEST_GIFT)).stream().map(GuiMessage::content).toList(), cfg.treeGiftRewards);
+        if (gift == null) {
+            return null;
+        }
+        List<GuiMessage> above = List.copyOf(all.subList(0, gift.messages()));
+        all.subList(0, gift.messages()).clear();
+        // By identity: two gifts can hold messages that are equal.
+        access.skyblockSimplified$trimmedMessages().removeIf(wrapped -> {
+            for (GuiMessage gone : above) {
+                if (wrapped.parent() == gone) {
+                    return true;
+                }
+            }
+            return false;
+        });
+        return gift.line();
     }
 
     /**
@@ -304,7 +424,24 @@ public final class BetterChat {
         if (stored == null || !compactable(incoming)) {
             return false;
         }
-        return stored.equals(incoming) || DISPLAY_PREFIX.matcher(stored).replaceFirst("").equals(incoming);
+        return stored.equals(incoming) || withoutDisplayPrefix(stored).equals(incoming);
+    }
+
+    /**
+     * How many repeats a stored line stands for when it is an earlier copy of {@code incoming}: the
+     * number behind it, 1 without one, and {@code 0} when it is a different message.
+     */
+    public static int repeatsOf(String stored, String incoming) {
+        java.util.regex.Matcher counted = COUNT_SUFFIX.matcher(stored);
+        if (counted.matches() && isCopyOf(counted.group(1), incoming)) {
+            return parseCount(counted.group(2));
+        }
+        return isCopyOf(stored, incoming) ? 1 : 0;
+    }
+
+    /** A stored line without the mention marker and timestamp this class put in front of it. */
+    static String withoutDisplayPrefix(String stored) {
+        return DISPLAY_PREFIX.matcher(stored).replaceFirst("");
     }
 
     private static int parseCount(String raw) {
@@ -317,25 +454,28 @@ public final class BetterChat {
 
     // ------------------------------------------------------------------ filters
 
-    /**
-     * The mode of the spam preset that recognises {@code text}, counting the line when it acts. Free
-     * while every preset is off: no pattern runs then.
-     */
-    private static SpamFilterMode spamMode(String text, BetterChatSettings cfg) {
+    /** The spam preset that recognises {@code text}. Free while every preset is off: no pattern runs then. */
+    private static ChatSpamPreset spamPreset(String text, BetterChatSettings cfg) {
         if (cfg.spamFilters == null
                 || !cfg.spamFilters.containsValue(SpamFilterMode.HIDE)
                 && !cfg.spamFilters.containsValue(SpamFilterMode.COMPACT)) {
-            return SpamFilterMode.OFF;
+            return null;
         }
-        ChatSpamPreset preset = ChatSpamPreset.match(text);
-        if (preset == null) {
-            return SpamFilterMode.OFF;
+        return ChatSpamPreset.match(text);
+    }
+
+    /** {@code [NPC] Don Expresso: MY FATHER WILL HEAR ABOUT THIS} - his lines, not a player quoting them. */
+    static boolean isDonExpresso(String plain) {
+        return plain.startsWith("[NPC] Don Expresso: ");
+    }
+
+    private static void removeNewestIfBlank(ChatComponent chat) {
+        ChatComponentAccessor access = (ChatComponentAccessor) chat;
+        List<GuiMessage> all = access.skyblockSimplified$allMessages();
+        if (!all.isEmpty() && strip(all.getFirst().content().getString()).isBlank()) {
+            GuiMessage removed = all.removeFirst();
+            access.skyblockSimplified$trimmedMessages().removeIf(line -> line.parent() == removed);
         }
-        SpamFilterMode mode = cfg.spamMode(preset);
-        if (mode != SpamFilterMode.OFF) {
-            preset.countHidden();
-        }
-        return mode;
     }
 
     /** The free-text "Hide Containing" list. */

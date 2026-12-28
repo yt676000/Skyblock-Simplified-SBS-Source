@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -25,12 +25,16 @@ import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.item.SkyblockItem;
 import sbs.modid.client.core.util.PlainText;
+import sbs.modid.client.core.util.SeenMemory;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -119,16 +123,27 @@ public final class FloorDropTracker {
     private static final double BOX_ABOVE = 0.6;
 
     /**
-     * One found drop: the entity, and what it turned out to be holding.
+     * One found drop: the displays it is made of, and what they turned out to be holding.
      *
      * <p>{@code name} is already colour-stripped, and {@code count} is the stack size so a pile
      * reads as a pile. {@code skyblockId} is kept for the log and for the name filter - it is the
      * stable half of an item's identity, where the display name is the half Hypixel rewords.
+     * {@code block} is the block the drop lies in, or {@code null} for a drop boxed where it stands.
      */
-    public record Sighting(Entity entity, String name, int count, String skyblockId) {
+    public record Sighting(List<Entity> parts, String name, int count, String skyblockId, BlockPos block) {
 
-        /** The box to draw: synthesized, because an item display's own box has no volume. */
+        /** The box to draw: the drop's block, or one around the entity, whose own box has no volume. */
         public AABB box() {
+            return block == null ? partBox(parts.getFirst()) : new AABB(block);
+        }
+
+        /** What identifies the drop from one sweep to the next: the block its box is on. */
+        public BlockPos key() {
+            return BlockPos.containing(box().getCenter());
+        }
+
+        /** The box around one part. */
+        public static AABB partBox(Entity entity) {
             Vec3 pos = entity.position();
             return new AABB(
                     pos.x - BOX_HALF_WIDTH, pos.y - BOX_BELOW, pos.z - BOX_HALF_WIDTH,
@@ -144,9 +159,17 @@ public final class FloorDropTracker {
          * sweep interval.
          */
         public boolean present() {
-            return !entity.isRemoved();
+            for (Entity part : parts) {
+                if (!part.isRemoved()) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
+
+    /** The drops the renderer has had in sight. */
+    private final SeenMemory<BlockPos, Sighting> seen = new SeenMemory<>();
 
     /** The last sweep's findings; replaced wholesale, never edited in place. */
     private volatile List<Sighting> sightings = List.of();
@@ -163,6 +186,9 @@ public final class FloorDropTracker {
      * feature silently dark, and the answer has to be readable in game rather than in a log file.
      */
     private volatile List<String> typesSeen = List.of();
+
+    /** The block each part was marked at in the last sweep, so a marker does not jump. */
+    private Map<Integer, BlockPos> blocks = Map.of();
 
     private int tickCounter;
     private long lastLogAt;
@@ -183,6 +209,28 @@ public final class FloorDropTracker {
     /** The drops found by the last sweep, or an empty list. Never {@code null}. */
     public List<Sighting> sightings() {
         return sightings;
+    }
+
+    /** The renderer drew this drop because the player can see it. */
+    public void markSeen(Sighting sighting, long now) {
+        seen.see(sighting.key(), sighting, now);
+    }
+
+    /** Drops seen a moment ago and out of sight at {@code now}. */
+    public List<Sighting> remembered(long now) {
+        return seen.outOfSight(now, cfg().rememberSeconds * 1000L);
+    }
+
+    /** Takes a drop that is no longer there out of the memory, if the player is near enough to know. */
+    private void forgetPickedUp(LocalPlayer player) {
+        Set<BlockPos> there = new HashSet<>();
+        for (Sighting sighting : sightings) {
+            if (sighting.present()) {
+                there.add(sighting.key());
+            }
+        }
+        seen.forgetIf(drop -> !there.contains(drop)
+                && SeenMemory.nearEnoughToKnow(drop, player.position()));
     }
 
     /**
@@ -261,11 +309,11 @@ public final class FloorDropTracker {
         // Listening starts here rather than with the toggle: outside the three areas there is
         // nothing to corroborate, and a particle tally from the Hub would say nothing about Galatea.
         FloorDropParticles.LISTENING = true;
-        if (++tickCounter < SCAN_INTERVAL_TICKS) {
-            return;
+        if (++tickCounter >= SCAN_INTERVAL_TICKS) {
+            tickCounter = 0;
+            scan(level, player);
         }
-        tickCounter = 0;
-        scan(level, player);
+        forgetPickedUp(player);
     }
 
     /** Called on a world change or server hop: nothing found on one instance describes the next. */
@@ -278,9 +326,11 @@ public final class FloorDropTracker {
         FloorDropParticles.LISTENING = false;
         FloorDropParticles.getInstance().clear();
         sightings = List.of();
+        seen.clear();
         displaysSeen = 0;
         droppedSeen = 0;
         typesSeen = List.of();
+        blocks = Map.of();
         tickCounter = 0;
     }
 
@@ -303,6 +353,7 @@ public final class FloorDropTracker {
         for (Display.ItemDisplay display : displays) {
             consider(level, display, display.getItemStack(), found, names, types);
         }
+        found = merge(found);
 
         // Counted whether or not they are boxed. If the displays turn out to be the wrong guess,
         // this number beside the one above is what says so - see the class note.
@@ -318,6 +369,38 @@ public final class FloorDropTracker {
         sightings = List.copyOf(found);
         typesSeen = List.copyOf(types);
         logSeen(names, types, found.size());
+    }
+
+    /**
+     * One sighting per drop instead of one per display. A drop of one display outside Galatea keeps the
+     * box around where it stands; everything else is marked on its block.
+     */
+    private List<Sighting> merge(List<Sighting> displays) {
+        Map<Integer, Sighting> byId = new HashMap<>();
+        List<FloorDropGroups.Part> parts = new ArrayList<>();
+        for (Sighting sighting : displays) {
+            Entity entity = sighting.parts().getFirst();
+            byId.put(entity.getId(), sighting);
+            parts.add(new FloorDropGroups.Part(entity.getId(), entity.getX(), entity.getY(), entity.getZ()));
+        }
+        boolean galatea = FloorDropAreas.onGalatea();
+        Map<Integer, BlockPos> marked = new HashMap<>();
+        List<Sighting> out = new ArrayList<>();
+        for (FloorDropGroups.Group group : FloorDropGroups.of(parts, blocks)) {
+            Sighting first = byId.get(group.parts().getFirst().id());
+            if (group.parts().size() == 1 && !galatea) {
+                out.add(first);
+                continue;
+            }
+            List<Entity> entities = new ArrayList<>();
+            for (FloorDropGroups.Part part : group.parts()) {
+                entities.add(byId.get(part.id()).parts().getFirst());
+                marked.put(part.id(), group.block());
+            }
+            out.add(new Sighting(entities, first.name(), first.count(), first.skyblockId(), group.block()));
+        }
+        blocks = marked;
+        return out;
     }
 
     /** One candidate through every filter; adds a {@link Sighting} when it survives all of them. */
@@ -358,8 +441,8 @@ public final class FloorDropTracker {
         if (!matchesFilter(cfg().itemFilter, name, id)) {
             return;
         }
-        found.add(new Sighting(entity, name.isEmpty() ? "Floor Drop" : name,
-                stack.getCount(), id == null ? "" : id));
+        found.add(new Sighting(List.of(entity), name.isEmpty() ? "Floor Drop" : name,
+                stack.getCount(), id == null ? "" : id, null));
     }
 
     /**
@@ -456,5 +539,12 @@ public final class FloorDropTracker {
                 "[SBS][FloorDrop] displays={} dropped={} boxed={} items=[{}] names={} particles={}",
                 displaysSeen, droppedSeen, matched, sample(types, LOG_SAMPLE), names,
                 FloorDropParticles.getInstance().tallyLine());
+        // The real distances between the parts of a drop, which MAX_SPREAD only estimates.
+        sightings.stream().filter(sighting -> sighting.block() != null).limit(LOG_SAMPLE).forEach(sighting ->
+                SkyblockSimplifiedSBS.LOGGER.info("[SBS][FloorDrop] drop at {} parts={}",
+                        sighting.block().toShortString(), sighting.parts().stream().map(part -> {
+                            Vec3 offset = part.position().subtract(Vec3.atLowerCornerOf(sighting.block()));
+                            return String.format(Locale.ROOT, "(%.2f %.2f %.2f)", offset.x, offset.y, offset.z);
+                        }).toList()));
     }
 }

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -19,7 +19,7 @@ package sbs.modid.client.dungeons.run.model;
  *       {@value #SPEED_LOSS_PER_MINUTE} per minute. The 14-min breakpoint is exact (user); the
  *       per-minute rate is inferred from the one data point and may still need a nudge.</li>
  *   <li><b>Death penalty</b> is −2 per death, except with a Spirit pet the first death is only −1
- *       (subsequent deaths are still −2).</li>
+ *       (subsequent deaths are still −2). Whose pet counts is {@link FirstDeath}'s decision.</li>
  * </ul>
  * The game now gives the two completion <b>percentages</b> directly (Cleared %, Secrets Found %), so
  * Skill/Exploration are exact inputs; only Speed is approximate. Unknown inputs ({@code -1}) degrade

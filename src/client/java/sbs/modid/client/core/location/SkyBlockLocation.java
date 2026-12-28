@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -171,7 +171,7 @@ public final class SkyBlockLocation {
     public static String island() {
         refresh();
         if (!tabIsland.isEmpty()) {
-            return tabIsland;
+            return keptName(tabIsland);
         }
         String api = HypixelLocationApi.islandOf(HypixelLocationApi.current());
         if (!api.isEmpty()) {
@@ -183,6 +183,18 @@ public final class SkyBlockLocation {
         }
         String resolved = IslandCatalog.islandForArea(zone);
         return resolved == null ? "" : resolved;
+    }
+
+    /**
+     * The name this mod uses for an island Hypixel renamed; any other name unchanged. Pure.
+     *
+     * <p>The Gold Mine became the Golemforge on 2026-12-08, while the server's own mode for it is
+     * still {@code mining_1}. Saved filters, the mining whitelist and the Fairy Soul list all say
+     * "Gold Mine". That the tab list writes "Golemforge" is taken from the public wiki; if it still
+     * writes the old name, this changes nothing.
+     */
+    static String keptName(String island) {
+        return "Golemforge".equalsIgnoreCase(island) ? "Gold Mine" : island;
     }
 
     /**
@@ -343,7 +355,7 @@ public final class SkyBlockLocation {
      */
     public static void learn() {
         refresh();
-        IslandCatalog.record(zone, tabIsland.isEmpty() ? "" : tabIsland);
+        IslandCatalog.record(zone, keptName(tabIsland));
     }
 
     // ------------------------------------------------------------------ reading

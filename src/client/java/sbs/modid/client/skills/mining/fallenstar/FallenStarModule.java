@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -76,7 +76,7 @@ public final class FallenStarModule implements SbsModule {
         rows.add(SettingRow.toggle("Fallen Star Helper", () -> cfg().enabled,
                         () -> { cfg().enabled = !cfg().enabled; save(); })
                 .describe("When a Fallen Star crashes in your Dwarven Mines lobby, tells you which "
-                        + "zone it landed in. Default: on."));
+                        + "zone it landed in. Default: off."));
         rows.addAll(AlertChannelRows.forAlert("fallen_star", "a Fallen Star crashes",
                 () -> cfg().alertChannels, mask -> { cfg().alertChannels = mask; save(); }));
         rows.add(SettingRow.toggle("Fallen Star Waypoint", () -> cfg().waypoint,

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -13,12 +13,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.ui.component.SciFiButton;
+import sbs.modid.client.ui.component.SciFiRangeSlider;
 import sbs.modid.client.ui.font.SbsFonts;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.settings.SettingRow;
@@ -49,6 +51,8 @@ public final class WizardScreen extends Screen {
     private static final int PREFERRED_HEIGHT = 260;
     private static final int BUTTON_HEIGHT = 18;
     private static final int BUTTON_GAP = 6;
+    private static final int MAX_IMAGE_HEIGHT = 80;
+    private static final int MIN_HEIGHT_FOR_IMAGE = 160;
 
     private final WizardMode mode;
     private final List<WizardPage> pages;
@@ -148,6 +152,11 @@ public final class WizardScreen extends Screen {
         for (WizardPages.Resolved.Element element : resolved.elements()) {
             if (element.row() != null) {
                 rows.add(element.row());
+            } else if (element.source() instanceof PageElement.Open open) {
+                rows.add(SettingRow.button(open.label(), () -> {
+                    finish();
+                    Minecraft.getInstance().setScreenAndShow(open.screen().get());
+                }));
             }
         }
         rowList.setBounds(contentX, Math.min(textBottom + 4, contentBottom), contentW, contentBottom);
@@ -162,25 +171,38 @@ public final class WizardScreen extends Screen {
         int y = panelY + panelH - pad - BUTTON_HEIGHT;
         int right = panelX + panelW - pad;
 
-        // Skip says plainly what it does. "Skip" alone leaves the player guessing whether the wizard
-        // returns, which is the ambiguity this label exists to remove.
-        String skipLabel = mode == WizardMode.ONBOARDING
-                ? "Skip setup - don't ask again"
-                : "Skip - don't show update notices";
-        int skipW = Math.min(150, SbsFonts.ui().width(skipLabel) + 14);
-        addRenderableWidget(new SciFiButton(panelX + pad, y, skipW, BUTTON_HEIGHT,
-                Component.literal(skipLabel), this::skipAll));
-
         boolean last = index >= pages.size() - 1;
+        // Nothing to skip in a lone announcement: closing it is enough.
+        boolean announcement = pages.stream().allMatch(WizardPage::announced);
+        if (!announcement) {
+            addSkipButton(panelX + pad, y);
+        }
+
         int nextW = 62;
         addRenderableWidget(new SciFiButton(right - nextW, y, nextW, BUTTON_HEIGHT,
-                Component.literal(last ? "Finish" : "Next"), this::next));
+                Component.literal(!last ? "Next" : announcement ? "Close" : "Finish"), this::next));
 
         if (index > 0) {
             int backW = 52;
             addRenderableWidget(new SciFiButton(right - nextW - BUTTON_GAP - backW, y, backW,
                     BUTTON_HEIGHT, Component.literal("Back"), this::back));
         }
+    }
+
+    private void addSkipButton(int x, int y) {
+        // Skip says plainly what it does. "Skip" alone leaves the player guessing whether the wizard
+        // returns, which is the ambiguity this label exists to remove.
+        String skipLabel = mode == WizardMode.ONBOARDING
+                ? "Skip setup - don't ask again"
+                : "Skip - don't show update notices";
+        // Next and Back take the right side; without room for the whole sentence it would run under them.
+        int room = panelW - SBSTheme.PANEL_PADDING * 2 - 62 - 52 - BUTTON_GAP * 2;
+        if (index > 0 && SbsFonts.ui().width(skipLabel) + 14 > room) {
+            skipLabel = "Skip setup";
+        }
+        int skipW = Math.min(150, SbsFonts.ui().width(skipLabel) + 14);
+        addRenderableWidget(new SciFiButton(x, y, skipW, BUTTON_HEIGHT,
+                Component.literal(skipLabel), this::skipAll));
     }
 
     private void rebuildPage() {
@@ -219,6 +241,12 @@ public final class WizardScreen extends Screen {
         if (mode == WizardMode.SHOWCASE) {
             WizardAccount.state().setShowcaseOptOut(true);
         }
+        // "Don't ask again" covers the announcements not reached yet, or they would open next launch.
+        for (WizardPage page : pages) {
+            if (page.announced()) {
+                WizardAccount.state().markSeen(page.id());
+            }
+        }
         finish();
     }
 
@@ -242,6 +270,10 @@ public final class WizardScreen extends Screen {
 
     @Override
     public void onClose() {
+        WizardPage page = page();
+        if (page != null && page.announced()) {
+            WizardAccount.state().markSeen(page.id());
+        }
         rowList.clear();
         Minecraft.getInstance().setScreenAndShow(null);
     }
@@ -249,6 +281,12 @@ public final class WizardScreen extends Screen {
     // ------------------------------------------------------------------
     // Input - the row list gets first refusal, for its dropdowns
     // ------------------------------------------------------------------
+
+    /** A number being typed into a slider row gets the keys first: Escape drops it, not the screen. */
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        return SciFiRangeSlider.claimKey(this, event) || super.keyPressed(event);
+    }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
@@ -299,7 +337,7 @@ public final class WizardScreen extends Screen {
                 case PageElement.Text text ->
                         height += font.split(Component.literal(text.body()), contentW).size()
                                 * font.lineHeight + 4;
-                case PageElement.Image image -> height += Math.min(image.height(), 80) + 4;
+                case PageElement.Image image -> height += imageHeight(image);
                 case PageElement.StylePicker ignored -> height += pickerHeight(contentW) + 4;
                 default -> { }
             }
@@ -308,6 +346,12 @@ public final class WizardScreen extends Screen {
             height += font.lineHeight + 4;
         }
         return height;
+    }
+
+    /** With the gap below it. Zero in a low window, where the text and the button need the room. */
+    private int imageHeight(PageElement.Image image) {
+        return contentBottom - contentTop < MIN_HEIGHT_FOR_IMAGE ? 0
+                : Math.min(image.height(), MAX_IMAGE_HEIGHT) + 4;
     }
 
     private final class PanelRenderable implements Renderable {
@@ -375,11 +419,14 @@ public final class WizardScreen extends Screen {
                     y += 4;
                 }
                 case PageElement.Image image -> {
-                    int drawH = Math.min(image.height(), 80);
+                    if (imageHeight(image) == 0) {
+                        break;
+                    }
+                    int drawH = Math.min(image.height(), MAX_IMAGE_HEIGHT);
                     int drawW = Math.min(image.width(), contentW);
                     g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
-                            image.texture(), x, y, 0f, 0f, drawW, drawH, drawW, drawH);
-                    y += drawH + 4;
+                            image.texture(), x + (contentW - drawW) / 2, y, 0f, 0f, drawW, drawH, drawW, drawH);
+                    y += imageHeight(image);
                 }
                 case PageElement.StylePicker ignored -> {
                     drawStylePicker(g, font, x, y, contentW);
@@ -504,7 +551,8 @@ public final class WizardScreen extends Screen {
         UiStyle[] all = UiStyle.values();
         for (int i = 0; i < all.length; i++) {
             int[] at = tileBounds(i, panelX + pad, y, contentW);
-            if (at != null && mouseX >= at[0] && mouseX <= at[0] + TILE_W
+            // A tile that found no room is not drawn, and must not take the click from the button there.
+            if (at != null && at[1] + TILE_H <= contentBottom && mouseX >= at[0] && mouseX <= at[0] + TILE_W
                     && mouseY >= at[1] && mouseY <= at[1] + TILE_H) {
                 ConfigManager.getInstance().get().theme.style = all[i].name();
                 ConfigManager.getInstance().save();
@@ -536,7 +584,7 @@ public final class WizardScreen extends Screen {
                 case PageElement.Text text ->
                         y += font.split(Component.literal(text.body()), contentW).size()
                                 * font.lineHeight + 4;
-                case PageElement.Image image -> y += Math.min(image.height(), 80) + 4;
+                case PageElement.Image image -> y += imageHeight(image);
                 default -> {
                 }
             }

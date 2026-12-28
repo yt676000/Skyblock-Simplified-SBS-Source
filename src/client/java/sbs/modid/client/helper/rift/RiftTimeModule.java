@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -119,6 +119,13 @@ public final class RiftTimeModule implements SbsModule {
                         .describe("When you leave the Rift, one chat line with the motes you earned "
                                 + "and spent, how long the visit was and the rate per hour. Nothing "
                                 + "is said after a visit that earned and spent nothing. Default: on."),
+
+                SettingRow.toggle("Highlight Orbs", () -> cfg().highlightOrbs,
+                        () -> { cfg().highlightOrbs = !cfg().highlightOrbs; save(); })
+                        .describe("Boxes the floating purple orbs that give rift time and motes when "
+                                + "you walk into them. Only the ones you can see, never through a "
+                                + "wall. Works without the card. They are recognised by their "
+                                + "particles, which has not been checked in game yet. Default: off."),
 
                 SettingRow.label("§8—— Colour thresholds ——"),
                 SettingRow.rangeSlider("Amber Below", 5, 90, () -> cfg().warnPercent,

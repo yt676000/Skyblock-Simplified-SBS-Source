@@ -1,0 +1,54 @@
+SkyBlock Simplified - licence of the skins
+
+Copyright (C) 2026 CodeCreative GbR. All rights reserved.
+Skins designed by Henrik Selten
+
+1. What this covers
+
+"Skins" are the models, textures and movement data of the cosmetics in the
+wardrobe. They are all files in these folders and this one picture, both in the
+source code and in the released jar:
+
+  assets/skyblock-simplified-sbs/armor/
+  assets/skyblock-simplified-sbs/wardrobe/
+  assets/skyblock-simplified-sbs/wings/
+  assets/skyblock-simplified-sbs/textures/armor/
+  assets/skyblock-simplified-sbs/textures/wardrobe/
+  assets/skyblock-simplified-sbs/textures/wings/
+  assets/skyblock-simplified-sbs/textures/gui/wardrobe_intro.png
+
+In the source code these folders are in src/client/resources/.
+
+The skins are separate works. They are not part of the program that is licensed
+under the GNU General Public License, and that licence does not apply to them.
+The program itself, including the code that loads and draws the skins, stays
+under the GNU General Public License (see LICENSE).
+
+2. What you may do
+
+This is all that anybody else may do:
+
+- Use the skins in the game, as part of an official release of SkyBlock
+  Simplified.
+- Make and publish screenshots, videos and streams that show them.
+- Pass on an official release of SkyBlock Simplified complete and unchanged, also
+  as part of a modpack, as long as nobody has to pay for it.
+- Build SkyBlock Simplified from its public source, with the skins, for your own
+  use.
+
+3. What needs the written permission of CodeCreative GbR
+
+Everything else. In particular: taking the skins out of the mod, changing them,
+passing them on by themselves or in another mod, resource pack or product, and
+selling them. A changed version of SkyBlock Simplified that is passed on has to
+leave the skins out.
+
+4. Rights stay with CodeCreative GbR
+
+Being part of SkyBlock Simplified transfers no right in the skins to anybody.
+CodeCreative GbR decides for every new version whether skins are in it, and can
+withdraw them from future versions or change these terms for those at any time.
+Whoever has a release that was already published may keep using it on the terms
+that came with it.
+
+Rights that the law gives you and that cannot be excluded are not affected.

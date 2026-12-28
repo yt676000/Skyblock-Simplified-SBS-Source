@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -11,6 +11,7 @@ package sbs.modid.client.ui.font;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.module.ModuleGroup;
 import sbs.modid.client.core.module.SbsModule;
+import sbs.modid.client.social.chat.logic.ChatFont;
 import sbs.modid.client.ui.settings.SettingRow;
 
 import java.util.ArrayList;
@@ -102,12 +103,29 @@ public final class FontsModule implements SbsModule {
                             if (id != null) {
                                 slot.store().accept(id);
                                 save();
+                                if (slot == FontSlot.CHAT_OVERLAY) {
+                                    ChatFont.refresh();
+                                }
                             }
                         })
-                .describe(slot.blurb() + ". Applies to SBS text only - Minecraft's own text keeps "
-                        + "the game font unless you switch that on separately. Takes effect "
+                .describe(slot.blurb() + (slot == FontSlot.CHAT_OVERLAY ? ". " : ". Applies to SBS text "
+                        + "only - Minecraft's own text keeps the game font. ") + "Takes effect "
                         + "immediately; no restart and no resource reload. "
                         + "Default: Minecraft (default).");
+    }
+
+    /** Whether the Chat Font covers the whole chat or only our own lines in it. */
+    private static SettingRow chatScopeRow() {
+        return SettingRow.segmented("Chat Font For", List.of("All Chat", "SBS Lines"),
+                        () -> ConfigManager.getInstance().get().fonts.chatAllMessages ? 0 : 1,
+                        index -> {
+                            ConfigManager.getInstance().get().fonts.chatAllMessages = index == 0;
+                            save();
+                            ChatFont.refresh();
+                        })
+                .describe("All Chat: every message, from players and Hypixel too. SBS Lines: only what "
+                        + "SBS writes into the chat. Icons with a font of their own keep it. Changes "
+                        + "nothing while Chat Font is Minecraft (default). Default: All Chat.");
     }
 
     /** The label currently selected, or the missing-font notice when the id no longer resolves. */
@@ -147,8 +165,11 @@ public final class FontsModule implements SbsModule {
         rows.add(SettingRow.label("Each kind of SBS text picks its own font"));
         for (FontSlot slot : FontSlot.values()) {
             rows.add(fontRow(slot));
+            if (slot == FontSlot.CHAT_OVERLAY) {
+                rows.add(chatScopeRow());
+            }
         }
-        rows.add(SettingRow.label("§8Minecraft's own text is left alone"));
+        rows.add(SettingRow.label("§8Apart from the chat, Minecraft's own text is left alone"));
         rows.add(SettingRow.label("§8Runes are the enchanting-table alphabet - unreadable on purpose"));
         return List.copyOf(rows);
     }

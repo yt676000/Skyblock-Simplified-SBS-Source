@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -82,13 +82,32 @@ public final class PathRenderer {
     private static final double LABEL_RANGE = 96.0;
     private static final double LONG_LABEL_RANGE = 2_048.0;
 
-    private static double labelRange(sbs.modid.client.core.pathfinding.Waypoint waypoint) {
-        return waypoint.isObjective() || waypoint.isPing() ? LONG_LABEL_RANGE : LABEL_RANGE;
+    private static double labelRange(Waypoint waypoint, int mines) {
+        if (mines > 0 && !waypoint.isObjective() && !waypoint.isPing()) {
+            return mines;
+        }
+        return waypoint.isObjective() || waypoint.isPing() || waypoint.nametag ? LONG_LABEL_RANGE : LABEL_RANGE;
+    }
+
+    /** The player's waypoint range while they are in the Dwarven Mines, else 0. */
+    private static int dwarvenRange() {
+        var mining = ConfigManager.getInstance().get().miningHelpers;
+        return mining.enabled && sbs.modid.client.core.location.SkyBlockLocation.onIsland("Dwarven Mines")
+                ? mining.dwarvenWaypointRange : 0;
     }
 
     /** The waypoint beam: how tall, and how many slices its fade is built from. */
     private static final double BEAM_HEIGHT = 3.0;
     private static final int BEAM_SLICES = 6;
+
+    /**
+     * A nametag label: the block's top edge, the pixels it floats above that, and how dark its plate
+     * is. The gap is in pixels because a gap in blocks shrinks with distance and with the field of
+     * view, which slid the name down over the block it belongs to.
+     */
+    private static final double NAMETAG_HEIGHT = 1.05;
+    private static final int NAMETAG_GAP = 4;
+    private static final int NAMETAG_PLATE_ALPHA = 110;
 
     /** One full breath of the waypoint marker. */
     private static final long MARKER_PERIOD_MS = 1_800L;
@@ -108,7 +127,9 @@ public final class PathRenderer {
      */
     private static final float LABEL_CULL_MARGIN = 256f;
 
-    private static final int[] LABEL_POINT = new int[2];
+    private static final float[] LABEL_POINT = new float[2];
+    private static final float[] BEAM_PREVIOUS = new float[2];
+    private static final float[] BEAM_CURRENT = new float[2];
 
     private PathRenderer() {
     }
@@ -478,8 +499,11 @@ public final class PathRenderer {
         // Occlusion answers are reused for a few ticks per marker; see MarkerRenderCache.
         long tick = Minecraft.getInstance().level.getGameTime();
 
+        // 0 outside the Dwarven Mines, where the player sets how far waypoints reach.
+        int mines = dwarvenRange();
+
         for (Waypoint waypoint : PathRouting.visibleWaypoints()) {
-            BlockPos pos = waypoint.pos();
+            BlockPos pos = waypoint.boxDrop == 0 ? waypoint.pos() : waypoint.pos().below(waypoint.boxDrop);
             boolean active = waypoint == routed;
             int rgb = waypoint.rgb(preset);
 
@@ -491,6 +515,9 @@ public final class PathRenderer {
             double distance = camPos.distanceTo(centre(pos));
             if (waypoint.maxDistance > 0 && distance > waypoint.maxDistance) {
                 continue;   // the publisher capped this set's range; out of range is not drawn at all
+            }
+            if (mines > 0 && distance > mines && (waypoint.isCommission() || waypoint.isDwarvenHelper())) {
+                continue;
             }
             double alphaScale = waypoint.alphaScale(distance);
             if (alphaScale < MIN_VISIBLE_SCALE) {
@@ -527,7 +554,7 @@ public final class PathRenderer {
             // a second label on the same spot would just be the same words twice. A nameless
             // waypoint is a box only - the second half of a marked double chest.
             boolean named = waypoint.name != null && !waypoint.name.isEmpty();
-            if (named && distance <= labelRange(waypoint) && !marked.contains(waypoint)) {
+            if (named && distance <= labelRange(waypoint, mines) && (waypoint.nametag || !marked.contains(waypoint))) {
                 drawLabel(g, viewProjection, camPos, font, waypoint, pos, rgb, active, distance,
                         alphaScale);
             }
@@ -592,32 +619,41 @@ public final class PathRenderer {
         int gh = g.guiHeight();
         int topAlpha = active ? 120 : 60;
 
-        int[] previous = POINT_PREVIOUS;
-        int[] current = POINT_CURRENT;
-        boolean previousOk = WorldRender.project(viewProjection, camPos.x, camPos.y, camPos.z,
+        float[] previous = BEAM_PREVIOUS;
+        float[] current = BEAM_CURRENT;
+        boolean previousOk = WorldRender.projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
                 x, baseY, z, gw, gh, previous);
         for (int i = 1; i <= BEAM_SLICES; i++) {
             double y = baseY + BEAM_HEIGHT * i / BEAM_SLICES;
-            boolean currentOk = WorldRender.project(viewProjection, camPos.x, camPos.y, camPos.z,
+            boolean currentOk = WorldRender.projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
                     x, y, z, gw, gh, current);
             if (previousOk && currentOk) {
                 int alpha = (int) (topAlpha * (1.0 - (double) i / BEAM_SLICES));
                 WorldRender.line(g, previous[0], previous[1], current[0], current[1],
                         SciFiPathStyle.argb(rgb, scaled(alpha, alphaScale)), active ? 3 : 2);
             }
-            int[] swap = previous;
+            float[] swap = previous;
             previous = current;
             current = swap;
             previousOk = currentOk;
         }
     }
 
+    /**
+     * Moves the pose to a projected label point, on whole screen pixels rather than whole GUI pixels:
+     * the label follows its block smoothly and the letters stay sharp.
+     */
+    static void moveToLabel(GuiGraphicsExtractor g, float[] screen) {
+        float pixels = Minecraft.getInstance().getWindow().getGuiScale();
+        g.pose().translate(Math.round(screen[0] * pixels) / pixels, Math.round(screen[1] * pixels) / pixels);
+    }
+
     private static void drawLabel(GuiGraphicsExtractor g, Matrix4fc viewProjection, Vec3 camPos,
                                   Font font, Waypoint waypoint, BlockPos pos, int rgb,
                                   boolean active, double distance, double alphaScale) {
-        int[] screen = LABEL_POINT;
-        if (!WorldRender.project(viewProjection, camPos.x, camPos.y, camPos.z,
-                pos.getX() + 0.5, pos.getY() + PATH_Y_OFFSET + BEAM_HEIGHT + 0.4, pos.getZ() + 0.5,
+        float[] screen = LABEL_POINT;
+        if (!WorldRender.projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
+                pos.getX() + 0.5, pos.getY() + (waypoint.nametag ? NAMETAG_HEIGHT : PATH_Y_OFFSET + BEAM_HEIGHT + 0.4), pos.getZ() + 0.5,
                 g.guiWidth(), g.guiHeight(), screen)) {
             return;
         }
@@ -634,31 +670,35 @@ public final class PathRenderer {
         MarkerRenderCache cache = MarkerRenderCache.of(waypoint);
         Component label = cache.label(waypoint, (int) Math.round(distance), state);
         // The label size scales both lines about the projected anchor, so a larger label grows
-        // upward and outward from the same point instead of drifting off the beam. Normal is 1.0
-        // and skips the matrix push, which keeps every other waypoint's label exactly as it was.
+        // upward and outward from the same point instead of drifting off the beam.
         float labelScale = waypoint.labelSize == null ? 1.0f : waypoint.labelSize.scale();
-        boolean scaledLabel = labelScale != 1.0f;
-        if (scaledLabel) {
-            g.pose().pushMatrix();
-            g.pose().translate(screen[0], screen[1]);
+        g.pose().pushMatrix();
+        moveToLabel(g, screen);
+        if (labelScale != 1.0f) {
             g.pose().scale(labelScale);
-            g.pose().translate(-screen[0], -screen[1]);
         }
-        g.centeredText(font, label, screen[0], screen[1],
-                SciFiPathStyle.argb(rgb, scaled(255, alphaScale)));
+        String sub = waypoint.subLabel;
+        boolean hasSub = sub != null && !sub.isEmpty();
+        if (waypoint.nametag) {
+            g.pose().translate(0, -(font.lineHeight * (hasSub ? 2 : 1) + NAMETAG_GAP));
+        }
+        if (waypoint.nametag) {
+            int half = cache.labelWidth(font) / 2;
+            g.fill(-half - 2, -2, half + 2, font.lineHeight,
+                    SciFiPathStyle.argb(0x000000, scaled(NAMETAG_PLATE_ALPHA, alphaScale)));
+        }
+        g.centeredText(font, label, 0, 0,
+                SciFiPathStyle.argb(waypoint.nametag ? 0xFFFFFF : rgb, scaled(255, alphaScale)));
 
         // A second line under the name, for state that belongs to the marker but is not its name.
         // Drawn at the same alpha so it fades with the marker, and in its own colour when it has
         // one - the honey timer's amber/green is the readout, not decoration.
-        String sub = waypoint.subLabel;
-        if (sub != null && !sub.isEmpty()) {
+        if (hasSub) {
             int subRgb = cache.subRgb(waypoint.subLabelColorHex, rgb);
-            g.centeredText(font, cache.sub(sub), screen[0], screen[1] + font.lineHeight,
+            g.centeredText(font, cache.sub(sub), 0, font.lineHeight,
                     SciFiPathStyle.argb(subRgb, scaled(255, alphaScale)));
         }
-        if (scaledLabel) {
-            g.pose().popMatrix();
-        }
+        g.pose().popMatrix();
     }
 
     /**

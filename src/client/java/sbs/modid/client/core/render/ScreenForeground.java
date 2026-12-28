@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -11,6 +11,7 @@ package sbs.modid.client.core.render;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import sbs.modid.client.core.config.ConfigManager;
+import sbs.modid.client.core.mixin.DeferredTooltipAccessor;
 import sbs.modid.client.economy.recipe.ui.RecipeOverlay;
 import sbs.modid.client.helper.storage.StoragePreview;
 import sbs.modid.client.ui.render.MenuFrame;
@@ -54,6 +55,67 @@ public final class ScreenForeground {
         return ConfigManager.getInstance().get().minecraftOverlay.overlaysOnTop;
     }
 
+    /** The menu's own tooltip, taken off vanilla's queue this frame; {@code null} when it was left there. */
+    private static Runnable heldTooltip;
+
+    /**
+     * Moves the tooltip vanilla has queued for this frame above the floating windows. Vanilla draws
+     * it straight after the screen, so any window beside the hovered slot was painted over its text.
+     *
+     * <p>Left with vanilla while something drawn here covers the menu whole or shows a preview of
+     * the hovered item: those are meant to be on top of it.
+     */
+    public static void holdTooltip(AbstractContainerScreen<?> container, GuiGraphicsExtractor g) {
+        if (FloatingWindows.isContainerRaised()
+                || sbs.modid.client.dungeons.terminal.TerminalBoardOverlay.getInstance().isActive(container)
+                || sbs.modid.client.dungeons.run.ui.LeapScreenOverlay.getInstance().isActive(container)
+                || sbs.modid.client.helper.loadouts.LoadoutsOverlay.getInstance().isActive(container)
+                || sbs.modid.client.helper.wardrobe.ArmorSetsOverlay.getInstance().isActive(container)
+                || sbs.modid.client.helper.pets.PetsOverlay.getInstance().isActive(container)
+                || StoragePreview.getInstance().showing(container)) {
+            return;
+        }
+        DeferredTooltipAccessor queue = (DeferredTooltipAccessor) g;
+        heldTooltip = queue.skyblockSimplified$deferredTooltip();
+        queue.skyblockSimplified$setDeferredTooltip(null);
+    }
+
+    /** Whether a floating window is painted over this point, in front of the menu. */
+    public static boolean windowCovers(AbstractContainerScreen<?> container, double mx, double my) {
+        if (FloatingWindows.isContainerRaised()) {
+            return false;
+        }
+        for (FloatingWindows.Layer layer : FloatingWindows.Layer.values()) {
+            if (covers(layer, container, mx, my)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean covers(FloatingWindows.Layer layer, AbstractContainerScreen<?> container,
+                                  double mx, double my) {
+        return switch (layer) {
+            case RECIPE -> RecipeOverlay.getInstance().windowCovers(container, mx, my);
+            case BROWSERS -> sbs.modid.client.economy.pricehistory.ui.PriceBrowserManager.getInstance()
+                    .covers(container, mx, my);
+            case VALUE -> sbs.modid.client.economy.itemvalue.ItemValueOverlay.getInstance().covers(mx, my);
+            case LOCAL_FLIPS -> sbs.modid.client.economy.localflips.ui.LocalFlipsWindow.getInstance()
+                    .covers(container, mx, my);
+            case FLIPS -> sbs.modid.client.economy.bazaar.ui.BestFlipsOverlay.getInstance().covers(mx, my);
+            case FORGE -> sbs.modid.client.economy.forge.ui.ForgeFlipsOverlay.getInstance().covers(container, mx, my);
+            case CALCULATOR -> sbs.modid.client.economy.calculator.CalculatorOverlay.getInstance()
+                    .coversForTooltip(container, mx, my);
+            case ESSENCE_SHOP -> sbs.modid.client.economy.essenceshop.ui.EssenceShopOverlay.getInstance()
+                    .covers(container, mx, my);
+            case GARDEN_PLOTS -> sbs.modid.client.skills.garden.ui.GardenPlotsOverlay.getInstance()
+                    .coversForTooltip(container, mx, my);
+            case MISSING_SHARDS -> sbs.modid.client.skills.hunting.ui.MissingShardsOverlay.getInstance()
+                    .covers(container, mx, my);
+            case LOWBALL -> sbs.modid.client.economy.lowball.ui.LowballWindow.getInstance().covers(mx, my);
+        };
+    }
+
     /**
      * The mod's top layer over an open container: previews, full-screen workspaces, the floating
      * windows, popups, and last of all the Recipe Viewer's hover tooltip.
@@ -64,6 +126,8 @@ public final class ScreenForeground {
      */
     public static void drawTopMost(AbstractContainerScreen<?> container, GuiGraphicsExtractor g,
                                    int mouseX, int mouseY) {
+        Runnable tooltip = heldTooltip;
+        heldTooltip = null;
         MenuFrame frame = MenuFrame.of(container);
         // The terminal board is exclusive while it is up: it covers the menu whole, and a Necron
         // phase is the last place anything else should be painting over the puzzle.
@@ -113,11 +177,6 @@ public final class ScreenForeground {
                         .isFactoryMenu(frame.normalised())),
                 () -> sbs.modid.client.helper.chocolate.render.ChocolateOverlay
                         .renderTopMost(container, g, mouseX, mouseY));
-        // Sack Overlay: everything in the open sack, priced, in a panel BESIDE the menu - the sack
-        // itself stays clickable, which is why this is not a full-menu overlay like the two above.
-        MenuRenderPriority.run("sacks.overlay",
-                RenderTier.when(sbs.modid.client.helper.sacks.SackOverlay.getInstance().isActive(container)),
-                () -> sbs.modid.client.helper.sacks.SackOverlay.getInstance().renderTopMost(container, g, mouseX, mouseY));
         // The storage workspace is exclusive: draw it, and nothing over it (windows, AH popups,
         // the Recipe Viewer hover tooltip all stand down so nothing bleeds over the full UI).
         if (sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance().isWorkspaceActive(container)) {
@@ -127,12 +186,17 @@ public final class ScreenForeground {
         }
         MenuRenderPriority.run("storage.workspace", RenderTier.RELEVANT,
                 () -> sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance().renderTopMost(container, g, mouseX, mouseY));
+        // Craft Helper card: under the windows, which the player opened over it. ContainerSearchBarMixin
+        // leaves it out of a click or scroll where one of them covers it.
+        MenuRenderPriority.run("crafthelper.hud", RenderTier.RELEVANT,
+                () -> sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().render(container, g, mouseX, mouseY));
         if (!FloatingWindows.isContainerRaised()) {
             renderWindows(container, g, mouseX, mouseY);
         }
-        // Craft Helper card: above the windows, like the AH cards; its clicks are routed first to match.
-        MenuRenderPriority.run("crafthelper.hud", RenderTier.RELEVANT,
-                () -> sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().render(container, g, mouseX, mouseY));
+        if (tooltip != null) {
+            g.nextStratum();
+            tooltip.run();
+        }
         // AH flip popup cards: above every window, so they are always visible and clickable
         // (their click hook in ContainerSearchBarMixin matches: it runs before the window loop).
         MenuRenderPriority.run("auctions.flip_popups", RenderTier.RELEVANT,

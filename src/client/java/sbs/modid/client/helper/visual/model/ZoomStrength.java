@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -45,17 +45,20 @@ public final class ZoomStrength {
         return (100 - effective(configured)) / 100.0f;
     }
 
+    /** Applies a wheel notch anywhere between {@link #MIN} and {@link #MAX}. */
+    public void scroll(int configured, double scrollY) {
+        scroll(configured, scrollY, MIN, MAX);
+    }
+
     /**
-     * Applies a wheel notch. Returns whether it changed anything, so the caller can leave the wheel
-     * to its normal job (switching hotbar slots) once the zoom is at its limit.
+     * Applies a wheel notch, no further than from {@code from} to {@code to}. The order of the two does
+     * not matter, and a configured strength outside them widens the range: a notch in must never zoom out.
      */
-    public boolean scroll(int configured, double scrollY) {
-        if (scrollY == 0) {
-            return false;
-        }
-        int before = effective(configured);
-        nudge = clamp(before + (int) Math.signum(scrollY) * SCROLL_STEP) - clamp(configured);
-        return effective(configured) != before;
+    public void scroll(int configured, double scrollY, int from, int to) {
+        int start = clamp(configured);
+        int low = Math.min(start, clamp(Math.min(from, to)));
+        int high = Math.max(start, clamp(Math.max(from, to)));
+        nudge = Math.clamp(effective(configured) + (int) Math.signum(scrollY) * SCROLL_STEP, low, high) - start;
     }
 
     /** Forgets the wheel nudge – called every frame the zoom is not running. */

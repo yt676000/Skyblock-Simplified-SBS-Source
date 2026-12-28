@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -48,6 +48,7 @@ public final class WorldScopedTrackers {
         // it is exactly when the clock restarts. Ending the visit here is what stops the next
         // one inheriting the previous one's maximum and session totals.
         WorldTransitions.register(kind -> sbs.modid.client.helper.rift.logic.RiftState.getInstance().onWorldChange());
+        WorldTransitions.register(kind -> sbs.modid.client.helper.rift.logic.RiftOrbs.getInstance().onWorldChange());
         // Mining: the powder baseline is what the session's gain is measured against, so it
         // belongs to one instance and one profile. Carried across a hop it reports the previous
         // server's numbers, and carried across a profile switch it reports a gain that never
@@ -58,6 +59,8 @@ public final class WorldScopedTrackers {
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.precision.logic.PrecisionMiningTracker.getInstance().onWorldChange());
         // Fallen Star: a star belongs to the lobby it crashed in.
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.fallenstar.logic.FallenStarTracker.getInstance().onWorldChange());
+        // Dwarven Mines helpers: claim spot, event zone and puzzle block are places in the old lobby.
+        WorldTransitions.register(kind -> sbs.modid.client.skills.mining.dwarven.logic.DwarvenHelpers.getInstance().onWorldChange());
         // Crystal Hollows lobby: the lobby being left is what the next join is checked against.
         WorldTransitions.register(kind -> sbs.modid.client.helper.reminder.logic.HollowsLobbyWatch.getInstance().onWorldChange());
         // Mining events: the running event and its countdown belong to the lobby they ran in.
@@ -98,6 +101,8 @@ public final class WorldScopedTrackers {
         // Critter Finder: entity references belong to the level they were found in, and the
         // Safari is its own instance - a box surviving the hop would hang over nothing.
         WorldTransitions.register(kind -> sbs.modid.client.skills.hunting.logic.HidingCritterTracker.getInstance().onWorldChange());
+        WorldTransitions.register(kind -> sbs.modid.client.skills.hunting.marsh.logic.HideonleafTracker.getInstance().onWorldChange());
+        WorldTransitions.register(kind -> sbs.modid.client.skills.hunting.marsh.logic.InvisibugTracker.getInstance().onWorldChange());
         // Gemzie markers: same instance boundary, same reasoning. The waypoints carry the
         // dimension they were built for, so a set surviving the hop would silently stop being
         // drawn rather than visibly moving - which is the harder failure to diagnose.
@@ -151,6 +156,8 @@ public final class WorldScopedTrackers {
         WorldTransitions.register(kind -> sbs.modid.client.dungeons.livid.logic.LividTracker.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.dungeons.run.logic.DungeonRoomTracker.getInstance().onWorldChange());
         WorldTransitions.register(kind -> sbs.modid.client.dungeons.run.logic.PrinceTracker.getInstance().onWorldChange());
+        // Party Spirit Pet: whose death came first belongs to the run being left.
+        WorldTransitions.register(kind -> sbs.modid.client.dungeons.run.logic.PartySpiritPet.getInstance().onWorldChange());
         // Shiny orbs: a rejoin never resumes a stale orb. Runs with the module off too.
         WorldTransitions.register(kind -> sbs.modid.client.helper.yearofthepig.logic.ShinyOrbTracker.getInstance().onWorldChange());
         // Sea creatures: a spawn from the last lobby is not announced, boxed or deduped in the next.
@@ -166,6 +173,8 @@ public final class WorldScopedTrackers {
         WorldTransitions.register(kind -> sbs.modid.client.skills.fishing.logic.SeaCreatureDrops.getInstance().onWorldChange());
         // Effective blocks: candidates are positions in the old level.
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.logic.EffectiveBlockScanner.getInstance().onWorldChange());
+        // Ender Nodes: positions in the old level, and off The End the tick no longer runs to drop them.
+        WorldTransitions.register(kind -> sbs.modid.client.helper.visual.logic.EnderNodeScanner.getInstance().clear());
         // Frozen corpses: a Mineshaft-to-Mineshaft hop never leaves the area gate.
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.render.FrozenCorpseHighlight.onWorldChange());
         // Build Tools: a hologram mid-placement stops floating (it stays, pinned where it was),

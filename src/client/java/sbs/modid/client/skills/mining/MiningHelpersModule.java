@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -112,11 +112,13 @@ public final class MiningHelpersModule implements SbsModule {
                         () -> { cfg().effectiveHalfBlocks = !cfg().effectiveHalfBlocks; save(); })
                 .describe("Cobblestone slabs and stairs give half a Tungsten each. With this on they "
                         + "are the lowest tier and cobblestone moves to the middle. Default: off."));
-        rows.add(SettingRow.toggle("I Insta-Mine Soft Mithril", () -> cfg().effectiveInstaMineSoft,
+        rows.add(SettingRow.toggle("Soft Mithril Counts As Best", () -> cfg().effectiveInstaMineSoft,
                         () -> { cfg().effectiveInstaMineSoft = !cfg().effectiveInstaMineSoft; save(); })
-                .describe("Turn on if you break gray wool and cyan terracotta instantly. Then they "
-                        + "give more per second than anything else and are tinted best. Your mining "
-                        + "speed is never read - this is your call. Default: off."));
+                .anchor("i_insta_mine_soft_mithril")
+                .describe("Only changes the colours: gray wool and cyan terracotta are tinted as the "
+                        + "best Mithril blocks. Right for you if your mining speed breaks them in "
+                        + "one tick, because then they give the most per second. It does not change "
+                        + "how you mine. Default: off."));
         rows.add(SettingRow.intField("Radius", 1, 24, () -> cfg().effectiveRadius,
                         v -> { cfg().effectiveRadius = v; save(); }, " blocks")
                 .describe("How far around you blocks are looked at. 12 by default, 24 at most."));
@@ -396,6 +398,10 @@ public final class MiningHelpersModule implements SbsModule {
                         () -> { cfg().hideCompletedCommissions = !cfg().hideCompletedCommissions; save(); })
                         .describe("Drops a commission from the card once it is done, leaving only "
                                 + "the ones you still have to do."),
+                SettingRow.toggle("Highlight Finished Commissions", () -> cfg().highlightDoneCommissions,
+                        () -> { cfg().highlightDoneCommissions = !cfg().highlightDoneCommissions; save(); })
+                        .describe("Gives a finished commission a green row on the card, so you see at "
+                                + "a glance that there is something to claim. Default: on."),
                 SettingRow.button("Move / Resize Commission Card", () -> open(new HudEditorScreen(
                         new HudElement[] {HudElement.MINING_COMMISSIONS}, "Edit Commission Card")))
                         .describe("Opens the editor where you drag the commission card anywhere "
@@ -415,16 +421,42 @@ public final class MiningHelpersModule implements SbsModule {
                         .describe("Routes to whichever commission is nearest by route - not by "
                                 + "straight line - and moves on by itself as each one is finished. "
                                 + "Off, the route stays where you put it with the cycle key."),
-                SettingRow.toggle("Mark Every Commission", () -> cfg().commissionRouteMarkAll,
-                                () -> { cfg().commissionRouteMarkAll = !cfg().commissionRouteMarkAll; save(); })
-                        .describe("Puts a marker on every commission whose place is known. Off, only "
-                                + "the one being routed to is marked, which keeps the screen quiet "
-                                + "when four are running at once."),
+                SettingRow.toggle("Highlight Commission Spots", () -> cfg().commissionSpots,
+                                () -> { cfg().commissionSpots = !cfg().commissionSpots; save(); })
+                        .describe("Highlights a block where each unfinished commission is done, with "
+                                + "its name above it like a nametag. Finished ones disappear. Works "
+                                + "with the route above switched off. Off, only the commission being "
+                                + "routed to is marked. Default: on."),
                 SettingRow.keybind("Route Next Commission", () -> cfg().commissionRouteKey,
                                 key -> { cfg().commissionRouteKey = key; save(); })
                         .describe("Pins the route to the next commission in the list, and lets go "
                                 + "again past the last one."),
                 SettingRow.label("§8§f/sbs commission§8 lists them and says what was made of each"),
+
+                SettingRow.toggle("Emissary Waypoint", () -> cfg().emissaryWaypoint,
+                        () -> { cfg().emissaryWaypoint = !cfg().emissaryWaypoint; save(); })
+                        .describe("Marks the nearest Emissary, or the King, as soon as a commission is "
+                                + "finished, until you have claimed it. The mod cannot tell which "
+                                + "Emissaries you have unlocked. Default: on."),
+                SettingRow.rangeSlider("Dwarven Mines Waypoint Range", 50, 1_000,
+                                () -> cfg().dwarvenWaypointRange,
+                                value -> { cfg().dwarvenWaypointRange = value; save(); }, " blocks")
+                        .describe("How far away waypoints and their names are still shown in the "
+                                + "Dwarven Mines. Default: 1000 blocks, the whole island."),
+
+                SettingRow.label("— Dwarven Mines —"),
+                SettingRow.toggle("Mithril Gourmand Area", () -> cfg().gourmandArea,
+                        () -> { cfg().gourmandArea = !cfg().gourmandArea; save(); })
+                        .describe("While the Mithril Gourmand event runs, marks the zone he wants "
+                                + "mithril from and Don Expresso, who takes it. Default: on."),
+                SettingRow.toggle("Fetchur Solver", () -> cfg().fetchurSolver,
+                        () -> { cfg().fetchurSolver = !cfg().fetchurSolver; save(); })
+                        .describe("Writes the item and amount in your chat when Fetchur tells you his "
+                                + "riddle. Default: on."),
+                SettingRow.toggle("Puzzler Solver", () -> cfg().puzzlerSolver,
+                        () -> { cfg().puzzlerSolver = !cfg().puzzlerSolver; save(); })
+                        .describe("Marks the block to break when the Puzzler shows you his arrows. You "
+                                + "break it yourself. Default: on."),
 
                 SettingRow.label("— Powders —"),
                 SettingRow.toggle("Powder Card", () -> cfg().powder,

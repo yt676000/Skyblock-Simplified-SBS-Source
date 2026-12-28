@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -64,7 +64,7 @@ public final class StreamerModule implements SbsModule {
     @Override
     public String description() {
         return "Hide your name, other players' names and the server id from everything on screen, "
-                + "for recording and streaming";
+                + "and officer chat from the chat, for recording and streaming";
     }
 
     @Override
@@ -167,6 +167,15 @@ public final class StreamerModule implements SbsModule {
                         + "here wins over both settings above, so you can blank the lobby and still "
                         + "have your friends readable."));
         rows.add(SettingRow.label(aliasSummary()));
+
+        rows.add(SettingRow.label("— Chat —"));
+        rows.add(SettingRow.toggle("Hide Officer Chat", () -> cfg().hideOfficerChat,
+                        () -> { cfg().hideOfficerChat = !cfg().hideOfficerChat; save(); })
+                .disabledWhile(() -> !cfg().enabled, "Switch on Streamer Mode first")
+                .describe("Leaves guild officer chat out of your chat while Streamer Mode is on. "
+                        + "Guild chat stays. Lines that arrive while this is on do not come back "
+                        + "when you switch it off, and lines already in your chat stay there. Off "
+                        + "by default."));
 
         rows.add(SettingRow.label("— Server —"));
         rows.add(SettingRow.toggle("Hide Server ID", () -> cfg().hideServerId,

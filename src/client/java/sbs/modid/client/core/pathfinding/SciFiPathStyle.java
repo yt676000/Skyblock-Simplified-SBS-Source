@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -11,6 +11,7 @@ package sbs.modid.client.core.pathfinding;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
+import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.render.WorldRender;
 
 /**
@@ -32,7 +33,7 @@ import sbs.modid.client.core.render.WorldRender;
  */
 final class SciFiPathStyle {
 
-    /** One full sweep of the pulse along the whole path. */
+    /** One full sweep of the pulse along the whole path at 100 % wave speed. */
     private static final long PULSE_PERIOD_MS = 1_400L;
 
     /** How much of the path the pulse lights up, as a fraction of its length. */
@@ -61,7 +62,13 @@ final class SciFiPathStyle {
 
     /** The pulse position along the path in {@code [0,1)}, sweeping toward the target. */
     static double pulsePhase() {
-        return (System.currentTimeMillis() % PULSE_PERIOD_MS) / (double) PULSE_PERIOD_MS;
+        return pulsePhase(System.currentTimeMillis(), ConfigManager.getInstance().get().pathfinding.waveSpeed);
+    }
+
+    /** @param speed percent of the normal speed; a hand-edited 0 counts as the slowest */
+    static double pulsePhase(long now, int speed) {
+        long period = PULSE_PERIOD_MS * 100 / Math.max(1, speed);
+        return (now % period) / (double) period;
     }
 
     /**
@@ -188,8 +195,12 @@ final class SciFiPathStyle {
                 color, width);
     }
 
-    /** How lit this point is by the travelling pulse, in {@code [0,1]}. */
+    /** How lit this point is by the travelling pulse: up to 1 at 100 % wave strength, up to 2 at 200 %. */
     private static double pulseIntensity(double t, double phase) {
+        return pulseIntensity(t, phase, ConfigManager.getInstance().get().pathfinding.waveStrength);
+    }
+
+    static double pulseIntensity(double t, double phase, int strength) {
         double distance = Math.abs(t - phase);
         distance = Math.min(distance, 1.0 - distance); // the pulse wraps around
         if (distance > PULSE_WIDTH) {
@@ -197,7 +208,7 @@ final class SciFiPathStyle {
         }
         // Smooth falloff, so the wave has soft shoulders instead of hard edges.
         double linear = 1.0 - distance / PULSE_WIDTH;
-        return linear * linear;
+        return linear * linear * Math.max(0, strength) / 100.0;
     }
 
     /** Blends a colour toward white by {@code t}, which is what makes the core read as hot. */

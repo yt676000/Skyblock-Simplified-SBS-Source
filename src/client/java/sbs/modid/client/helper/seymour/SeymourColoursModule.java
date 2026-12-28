@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -74,7 +74,7 @@ public final class SeymourColoursModule implements SbsModule {
                                 + "Cashmere Jacket, Satin Trousers, Oxford Shoes): its hex, the armor "
                                 + "piece or dye colour it is closest to, and whether it is a pure grey, a "
                                 + "pure colour or a hex pattern. Only shows information; colours come "
-                                + "from the item data SBS already has. Default: on."),
+                                + "from the item data SBS already has. Default: off."),
                 SettingRow.button("Open Seymour Collection", SeymourCollectionScreen::open)
                         .describe("Every Seymour piece in your inventory, worn armor and every storage "
                                 + "SBS has captured, with its colour, best match and where it is. "

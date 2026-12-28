@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -19,6 +19,7 @@ import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import sbs.modid.client.core.command.CommandRegistry;
 import sbs.modid.client.core.command.SBSCommands;
+import sbs.modid.client.core.command.ShortCommands;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -44,8 +45,8 @@ import sbs.modid.client.helper.build.command.BuildCommandTree;
  * answers to, so most commands never completed while typing. The registry is now the one list, a
  * test fails the build when it and the dispatch disagree, and this only turns its PUBLIC entries into
  * nodes. Entries whose suggestion spec is {@code null} are built by hand below (live name lists for
- * Player Notes, the channel-then-note shape of {@code /sendcoords}) or deliberately not suggested
- * (the built-in short commands, which were never in this tree).
+ * Player Notes, the channel-then-note shape of {@code /sendcoords}) or added elsewhere (the built-in
+ * short commands, which {@link ShortCommands#declare} offers from the first letter on).
  *
  * <p><b>Developer commands are deliberately absent:</b> {@code /sbs developermode} (whose whole
  * contract is to be silent and unsuggestable - completing it would announce a hidden toggle to every
@@ -61,12 +62,13 @@ public class ClientCommandsMixin {
     @Inject(method = "handleCommands", at = @At("TAIL"))
     private void skyblockSimplified$registerClientCommands(ClientboundCommandsPacket packet, CallbackInfo ci) {
         PacketThreadCheck.check("ClientCommandsMixin.registerClientCommands");
+        ShortCommands.declare(this.commands.getRoot());
         LiteralArgumentBuilder<SharedSuggestionProvider> sbs =
                 LiteralArgumentBuilder.<SharedSuggestionProvider>literal("sbs").executes(context -> 0);
         // PUBLIC entries only: developer and hidden commands never reach the suggestion tree.
         for (CommandRegistry.Command command : CommandRegistry.visible(false)) {
             if (command.tab() == null) {
-                continue;   // built by hand below, or deliberately not suggested
+                continue;   // built by hand below, or added by ShortCommands
             }
             if (command.root().equals("sbs") && !command.name().isEmpty()) {
                 for (String name : command.shownNames()) {

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -16,6 +16,9 @@ import sbs.modid.client.core.util.NumberTextFormat;
 import sbs.modid.client.helper.visual.model.WindowButtonStyle;
 import sbs.modid.client.helper.visual.render.Chroma;
 import sbs.modid.client.ui.hud.edit.logic.HudLayoutStore;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -167,6 +170,7 @@ public final class ConfigManager {
                         migrateLocalFlips(loaded);
                         migrateSlotLockIndices(loaded);
                         migrateMenuButtons(loaded);
+                        migrateHiddenPanes(loaded);
                         if (loaded.dungeons != null) {
                             sbs.modid.client.dungeons.puzzle.logic.PuzzleSettings.migrateSilverfish(loaded.dungeons);
                         }
@@ -196,7 +200,7 @@ public final class ConfigManager {
     }
 
     /** The newest round of shipped defaults; bump when a new one has to reach existing configs. */
-    private static final int SHIPPED_DEFAULTS = 4;
+    private static final int SHIPPED_DEFAULTS = QuietDefaults.ROUND;
 
     /**
      * Adopts the current shipped defaults into a config that predates them - once, ever.
@@ -237,6 +241,9 @@ public final class ConfigManager {
         if (adopted < 4 && config.slotLock != null) {
             config.slotLock.rarityTriplePress = false;
         }
+
+        // Round 5 (fewer features on for a new player) has nothing to do here: an existing config
+        // keeps what it had, and QuietDefaults already saw to that while the file was read.
 
         if (adopted >= 1) {
             return;
@@ -391,6 +398,22 @@ public final class ConfigManager {
                     + "shortcut settings into the SkyBlock Menu buttons");
         }
         menu.chocolateMigrated = true;
+    }
+
+    /**
+     * The Hidden pane style used to paint a flat area and is now nothing at all; the area became the
+     * Color style. Whoever had picked a colour keeps it, once per config.
+     */
+    static void migrateHiddenPanes(SBSConfig config) {
+        SBSConfig.ItemOverlaySettings overlay = config.itemOverlay;
+        if (overlay == null || overlay.gradientPanesFormat != null) {
+            return;
+        }
+        if (overlay.gradientPanesMode == sbs.modid.client.helper.visual.render.GradientPanes.MODE_HIDDEN
+                && overlay.gradientPanesHiddenHex != null && !overlay.gradientPanesHiddenHex.isBlank()) {
+            overlay.gradientPanesMode = sbs.modid.client.helper.visual.render.GradientPanes.MODE_COLOR;
+        }
+        overlay.gradientPanesFormat = 1;
     }
 
     static void migrateLocalFlips(SBSConfig config) {
@@ -994,9 +1017,18 @@ public final class ConfigManager {
         return null;
     }
 
-    private static SBSConfig parse(Path path) throws IOException {
+    /** Reads a config file; null when it is empty. Package-private for the migration tests. */
+    static SBSConfig parse(Path path) throws IOException {
         try (Reader reader = Files.newBufferedReader(path)) {
-            return SBSFiles.GSON.fromJson(reader, SBSConfig.class);
+            JsonElement root = SBSFiles.GSON.fromJson(reader, JsonElement.class);
+            if (root instanceof JsonObject config) {
+                int kept = QuietDefaults.keepOldDefaults(config);
+                if (kept > 0) {
+                    SkyblockSimplifiedSBS.LOGGER.info(
+                            "[SBS] Kept {} switches on that a new install ships off", kept);
+                }
+            }
+            return SBSFiles.GSON.fromJson(root, SBSConfig.class);
         }
     }
 

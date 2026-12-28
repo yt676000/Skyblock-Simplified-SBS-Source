@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -79,6 +79,18 @@ public final class RecipeRegistry {
         return found != null ? found : List.of();
     }
 
+    /** What the Recipe Viewer shows for an item: its recipes, then the NPC shops that sell it. */
+    public List<SbsRecipe> viewRecipesFor(String lookupId) {
+        List<SbsRecipe> recipes = recipesFor(lookupId);
+        List<SbsRecipe> shops = lookupId == null ? List.of() : NpcShopRecipes.forItem(lookupId);
+        if (shops.isEmpty()) {
+            return recipes;
+        }
+        List<SbsRecipe> both = new ArrayList<>(recipes);
+        both.addAll(shops);
+        return both;
+    }
+
     /** All recipes that USE the given item as an ingredient (the "usages" view). */
     public List<SbsRecipe> usagesFor(String lookupId) {
         rebuildIfNeeded();
@@ -87,6 +99,28 @@ public final class RecipeRegistry {
         }
         List<SbsRecipe> found = byIngredientId.get(SkyBlockItemCatalog.canonicalId(lookupId));
         return found != null ? found : List.of();
+    }
+
+    /**
+     * What the given item can be made into: the result of every recipe that uses it, once each and
+     * sorted by name.
+     */
+    public List<ItemRef> craftableFrom(String lookupId) {
+        return resultsOf(usagesFor(lookupId));
+    }
+
+    /** The distinct results of {@code recipes}, sorted by name. */
+    static List<ItemRef> resultsOf(List<SbsRecipe> recipes) {
+        Map<String, ItemRef> byId = new HashMap<>();
+        for (SbsRecipe recipe : recipes) {
+            if (recipe.result != null) {
+                byId.putIfAbsent(SkyBlockItemCatalog.canonicalId(recipe.result.lookupId()), recipe.result);
+            }
+        }
+        List<ItemRef> results = new ArrayList<>(byId.values());
+        results.sort(java.util.Comparator.comparing(
+                ref -> ref.name == null ? ref.lookupId() : ref.name, String.CASE_INSENSITIVE_ORDER));
+        return results;
     }
 
     /**
@@ -220,7 +254,7 @@ public final class RecipeRegistry {
             return methods;
         }
         String id = lookupId.toUpperCase(Locale.ROOT);
-        for (SbsRecipe recipe : recipesFor(id)) {
+        for (SbsRecipe recipe : viewRecipesFor(id)) {
             String method = recipe.category + (recipe.source == null || recipe.source.isEmpty()
                     ? "" : " (" + recipe.source + ")");
             if (!methods.contains(method)) {

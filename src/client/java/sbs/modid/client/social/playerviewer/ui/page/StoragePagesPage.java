@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -134,6 +134,7 @@ public final class StoragePagesPage implements PvPage {
                     String value = StoragePageCard.showValue() && values[j].any() ? values[j].label() : "";
                     StoragePageCard.frame(g, ctx.font, x, y, cardH, "§f", page.label(), "", value, false);
                     JsonArray slots = page.slots();
+                    StoragePageCard.slots(g, x, y, slots.size(), bandTop, bandBottom);
                     for (int s = 0; s < slots.size(); s++) {
                         JsonElement el = slots.get(s);
                         if (el == null || !el.isJsonObject()) {

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -12,8 +12,11 @@ import com.mojang.blaze3d.platform.Monitor;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.system.MemoryStack;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.ConfigManager;
+
+import java.nio.IntBuffer;
 
 /**
  * Borderless window mode (Visuals): strips the window decorations and stretches the window over the
@@ -32,6 +35,12 @@ import sbs.modid.client.core.config.ConfigManager;
  * treats it as the ordinary window it is – and the extra row of pixels sits below the bottom edge of
  * the screen, where nothing is visible anyway.
  *
+ * <h2>Why a maximized window is restored first</h2>
+ * SDL does not move or resize a maximized window: the request is kept until the window leaves that
+ * state. The border goes and nothing else happens, so the player sees a window without a title bar
+ * that still stops at the taskbar. {@link #leaveMaximized} takes the window out of it before any
+ * geometry is set, and switching borderless off maximizes it again.
+ *
  * <p>Because "the window changed size on its own" can also come from the desktop environment (a
  * resolution or DPI change, a monitor waking up), {@link #onClientTick} re-asserts the rectangle
  * whenever it drifts. It deliberately does <b>not</b> un-minimise the window: a minimised game is
@@ -48,6 +57,8 @@ public final class BorderlessWindow {
     private static int restoreY;
     private static int restoreW;
     private static int restoreH;
+    /** Whether the window was maximized when borderless took it over. */
+    private static boolean restoreMaximized;
 
     /** The rectangle borderless mode last asked for – what {@link #onClientTick} holds the window to. */
     private static int targetX;
@@ -91,6 +102,10 @@ public final class BorderlessWindow {
                 if (monitor == null) {
                     return;
                 }
+                restoreMaximized = leaveMaximized(handle);
+                if (restoreMaximized) {
+                    readRestoreRectangle(handle);
+                }
                 targetX = monitor.x();
                 targetY = monitor.y();
                 targetW = monitor.w();
@@ -104,6 +119,9 @@ public final class BorderlessWindow {
                 SDLVideo.SDL_SetWindowBordered(handle, true);
                 SDLVideo.SDL_SetWindowPosition(handle, restoreX, restoreY);
                 SDLVideo.SDL_SetWindowSize(handle, Math.max(320, restoreW), Math.max(240, restoreH));
+                if (restoreMaximized) {
+                    SDLVideo.SDL_MaximizeWindow(handle);
+                }
                 applied = false;
                 // The decorations are back, so there is a title bar to paint again - and the frame
                 // Windows just rebuilt is not guaranteed to have kept our caption colours.
@@ -136,10 +154,43 @@ public final class BorderlessWindow {
                     && window.getWidth() == targetW && window.getHeight() == targetH) {
                 return;
             }
+            leaveMaximized(handle);
             SDLVideo.SDL_SetWindowPosition(handle, targetX, targetY);
             SDLVideo.SDL_SetWindowSize(handle, targetW, targetH);
         } catch (Throwable t) {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS] borderless window re-apply failed", t);
+        }
+    }
+
+    /**
+     * Takes the window out of the maximized state, in which SDL holds back every size and position
+     * request. Waits for the window system, so the caller's next call acts on a normal window.
+     *
+     * @return whether the window was maximized
+     */
+    private static boolean leaveMaximized(long handle) {
+        if ((SDLVideo.SDL_GetWindowFlags(handle) & SDLVideo.SDL_WINDOW_MAXIMIZED) == 0) {
+            return false;
+        }
+        SDLVideo.SDL_RestoreWindow(handle);
+        SDLVideo.SDL_SyncWindow(handle);
+        return true;
+    }
+
+    /** The normal rectangle a just un-maximized window went back to. Read from SDL: the game's own
+     * copy is only updated once the window events are processed. */
+    private static void readRestoreRectangle(long handle) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer a = stack.mallocInt(1);
+            IntBuffer b = stack.mallocInt(1);
+            if (SDLVideo.SDL_GetWindowPosition(handle, a, b)) {
+                restoreX = a.get(0);
+                restoreY = b.get(0);
+            }
+            if (SDLVideo.SDL_GetWindowSize(handle, a, b)) {
+                restoreW = a.get(0);
+                restoreH = b.get(0);
+            }
         }
     }
 

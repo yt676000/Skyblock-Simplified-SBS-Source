@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -11,6 +11,7 @@ package sbs.modid.client.economy.recipe.model;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Locale;
+import sbs.modid.client.core.util.NumberDisplay;
 import sbs.modid.client.economy.recipe.logic.SkyBlockItemIcons;
 
 /**
@@ -44,6 +45,11 @@ public final class ItemRef {
             return skyblockId;
         }
         return material == null ? "" : material.toUpperCase(Locale.ROOT);
+    }
+
+    /** The count for {@code itemDecorations}: short once it no longer fits a slot, else vanilla's own. */
+    public String countText() {
+        return count > 999 ? NumberDisplay.shorten(count) : null;
     }
 
     /**

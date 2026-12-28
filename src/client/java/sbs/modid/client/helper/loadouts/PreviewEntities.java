@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -29,12 +29,16 @@ public final class PreviewEntities {
     /** The Player Viewer's loadout and wardrobe cards: the viewed player, never you. */
     public static final int VIEWER_PLAYER_ID = -0x5B5F;
 
+    /** The model in the wardrobe screen: you, trying on wings or a cape. */
+    public static final int WARDROBE_PLAYER_ID = -0x5B60;
+
     private PreviewEntities() {
     }
 
     /** Whether this id belongs to one of the GUI preview entities. */
     public static boolean isPreviewId(int id) {
-        return id == LOADOUT_PLAYER_ID || id == ARMOR_STAND_ID || id == VIEWER_PLAYER_ID;
+        return id == LOADOUT_PLAYER_ID || id == ARMOR_STAND_ID || id == VIEWER_PLAYER_ID
+                || id == WARDROBE_PLAYER_ID;
     }
 
     /** Whether this entity is a GUI preview model (never a real player). */

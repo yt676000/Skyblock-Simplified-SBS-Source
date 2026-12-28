@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -51,7 +51,7 @@ public final class WebBrowserManager {
 // ENDPOINT: USER-SUPPLIED. This is an embedded Chromium browser (MCEF), so the address it
 //   loads is whatever the user types or clicks - exactly like any browser. Defaults and
 //   shortcuts point at https://skyblocksimplified.info, https://sky.shiiyu.moe,
-//   https://wiki.hypixel.net and https://hypixelskyblock.minecraft.wiki; a typed bare host
+//   and https://hypixelskyblock.minecraft.wiki; a typed bare host
 //   gets https:// prefixed and a typed phrase becomes a Google search (see normalise()).
 // METHOD: Whatever the loaded page performs. Chromium is a full browser engine.
 // PURPOSE: Read prices, wikis and stats pages without leaving the game.

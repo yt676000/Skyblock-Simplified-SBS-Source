@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -319,6 +319,14 @@ public final class SBSCommands {
                 Minecraft minecraft = Minecraft.getInstance();
                 minecraft.execute(() -> minecraft.setScreenAndShow(
                         new sbs.modid.client.core.keybind.KeyboardOverviewScreen(null)));
+                return true;
+            }
+
+            // /sbs wardrobe - what your player wears on the back, with a preview.
+            if (sub[0].equalsIgnoreCase("wardrobe")) {
+                Minecraft minecraft = Minecraft.getInstance();
+                minecraft.execute(() -> minecraft.setScreenAndShow(
+                        new sbs.modid.client.helper.wings.ui.WardrobeScreen(null)));
                 return true;
             }
 

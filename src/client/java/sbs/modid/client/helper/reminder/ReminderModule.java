@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -16,6 +16,7 @@ import sbs.modid.client.core.module.SbsModule;
 import sbs.modid.client.helper.reminder.logic.HollowsLobbyReminder;
 import sbs.modid.client.helper.reminder.logic.HollowsLobbyWatch;
 import sbs.modid.client.helper.reminder.logic.KatUpgradeWatch;
+import sbs.modid.client.helper.reminder.logic.KingTalismanWatch;
 import sbs.modid.client.helper.reminder.logic.ReminderTracker;
 import sbs.modid.client.helper.reminder.model.ReminderChore;
 import sbs.modid.client.ui.settings.SettingRow;
@@ -86,6 +87,7 @@ public final class ReminderModule implements SbsModule {
 
         addChoreRows(rows);
         addKatRows(rows);
+        addKingRows(rows);
         addHollowsLobbyRows(rows);
 
         rows.add(SettingRow.soundToggle("Sound", () -> cfg().sound,
@@ -142,12 +144,28 @@ public final class ReminderModule implements SbsModule {
         rows.add(SettingRow.toggle("Kat Upgrade Done", () -> cfg().katUpgrade,
                 () -> { cfg().katUpgrade = !cfg().katUpgrade; save(); })
                 .describe("Pings when Kat has finished upgrading your pet, so it does not sit with "
-                        + "her for days. The finish time is read from Kat's menu, so open it once "
-                        + "after handing her a pet. Repeats like the chores until her menu shows "
-                        + "the pet collected. Per SkyBlock profile. Default: on."));
+                        + "her for days. The finish time is the one Kat names in chat when you hand "
+                        + "her a pet; if she already has one, talk to her once. Repeats like the "
+                        + "chores until you collect the pet. Per SkyBlock profile. Default: on."));
         rows.add(SettingRow.label("Kat: " + KatUpgradeWatch.getInstance().status()));
         rows.add(SettingRow.button("Kat: forget the upgrade", () -> KatUpgradeWatch.getInstance().clear())
-                .describe("Stops the Kat reminder until her menu shows a new upgrade."));
+                .describe("Stops the Kat reminder until she names a new time."));
+    }
+
+    /** The King Talisman: its toggle, the tally, and the two buttons that correct it. */
+    private static void addKingRows(List<SettingRow> rows) {
+        rows.add(SettingRow.toggle("King Talisman", () -> cfg().kingTalisman,
+                () -> { cfg().kingTalisman = !cfg().kingTalisman; save(); })
+                .describe("Seven kings take turns in the Royal Palace, one per SkyBlock day (20 "
+                        + "minutes). Speaking to all seven gives the King Talisman. Pings once on "
+                        + "each day whose king you have not spoken to yet, and stays quiet once you "
+                        + "own the talisman - open your Accessory Bag once so it can tell. "
+                        + "Per SkyBlock profile. Default: off."));
+        rows.add(SettingRow.label("King Talisman: " + KingTalismanWatch.getInstance().status()));
+        rows.add(SettingRow.button("I spoke to today's king", () -> KingTalismanWatch.getInstance().markToday())
+                .describe("Counts today's king by hand, in case the visit was not noticed."));
+        rows.add(SettingRow.button("King Talisman: start over", () -> KingTalismanWatch.getInstance().clear())
+                .describe("Forgets which kings you have spoken to."));
     }
 
     /**

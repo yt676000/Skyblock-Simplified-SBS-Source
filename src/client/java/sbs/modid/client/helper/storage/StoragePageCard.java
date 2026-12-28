@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -49,6 +49,48 @@ public final class StoragePageCard {
     /** Whether page values are shown at all (the storage "Show Storage Value" setting). */
     public static boolean showValue() {
         return ConfigManager.getInstance().get().storageSearch.showStorageValue;
+    }
+
+    /**
+     * Slots drawn on the card of a page that has never been opened: a full Ender Chest page, or
+     * {@code 0} for no grid. The number is a neutral default, not something read from the page: five
+     * rows, the six-row menu less its navigation row. A Backpack gets none, because its size depends
+     * on the backpack and a guessed grid would claim one.
+     */
+    static int unloadedCells(String pageId, boolean showGrid) {
+        return showGrid && pageId.startsWith("ender_chest:") ? (MAX_ROWS - 1) * GRID_COLS : 0;
+    }
+
+    /**
+     * Slots drawn on the card of a page whose contents are known: its real size when that was kept,
+     * else five rows for an Ender Chest page and, for a Backpack, the rows its items reach.
+     */
+    static int loadedCells(String pageId, int savedSlots, int itemCount) {
+        int cells = savedSlots > 0 ? savedSlots
+                : pageId.startsWith("ender_chest:") ? (MAX_ROWS - 1) * GRID_COLS
+                : rowsFor(itemCount) * GRID_COLS;
+        return Math.min(MAX_ROWS * GRID_COLS, Math.max(cells, itemCount));
+    }
+
+    /**
+     * The backgrounds of the first {@code cells} slots of a card at {@code x, y}, in the colours a
+     * reskinned menu gives its slots. One plate per row in the frame colour with the slots set into
+     * it: the look of single framed cells at a third of the draws, with whole pages of them on screen.
+     */
+    public static void slots(GuiGraphicsExtractor g, int x, int y, int cells, int clipTop, int clipBottom) {
+        for (int first = 0; first < cells; first += GRID_COLS) {
+            int cy = cellY(y, first);
+            if (cy + MINI < clipTop || cy > clipBottom) {
+                continue;
+            }
+            int inRow = Math.min(GRID_COLS, cells - first);
+            int left = cellX(x, first);
+            g.fill(left - 1, cy - 1, left - 1 + inRow * MINI, cy - 1 + MINI, SBSTheme.CARD_BORDER);
+            for (int i = 0; i < inRow; i++) {
+                int cx = left + i * MINI;
+                g.fill(cx, cy, cx + MINI - 2, cy + MINI - 2, SBSTheme.SLOT_BG);
+            }
+        }
     }
 
     /** Height of a card whose grid has {@code rows} item rows. */

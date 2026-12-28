@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -69,7 +69,7 @@ public final class SacrificeAltarModule implements SbsModule {
                         () -> { cfg().enabled = !cfg().enabled; save(); })
                         .describe("A card in The End with your Sacrifice Altar results: sacrifices, Dragon "
                                 + "Essence, bonus loot, what the items you gave up were worth and the net. "
-                                + "Only your own sacrifices count. Default: on."),
+                                + "Only your own sacrifices count. Default: off."),
                 SettingRow.toggle("Show All-Time", () -> cfg().showAllTime,
                         () -> { cfg().showAllTime = !cfg().showAllTime; save(); })
                         .describe("Shows this profile's totals since tracking began instead of this "

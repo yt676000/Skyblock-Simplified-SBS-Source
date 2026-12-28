@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "ArmorStandRenderCullMixin",
+    "AvatarRenderStateMixin",
     "BlockBreakParticleMixin",
     "CameraFovMixin",
     "DarkModeClockMixin",
@@ -23,6 +24,8 @@
     "GameRendererBobAccessor",
     "GhostSwirlDimMixin",
     "HeldItemScaleMixin",
+    "HoverLeanMixin",
+    "HoverLeanStateMixin",
     "ItemEntityScaleMixin",
     "ItemModelReloadMixin",
     "LightmapFullbrightMixin",
@@ -31,6 +34,7 @@
     "PlayerNoteNametagMixin",
     "SbsBadgeMixin",
     "SbsCapeMixin",
+    "CyberWingsMixin",
     "PreviewNametagMixin",
     "SelfNametagMixin",
     "TranslucentRenderTypesMixin",
@@ -38,10 +42,13 @@
     "SingleQuadParticleAccessor",
     "StarredMobOutlineMixin",
     "StreamerNametagMixin",
+    "TeleportGlideCameraMixin",
+    "TeleportGlideMoveMixin",
     "SwingStateAccessor",
     "SwingSpeedMixin",
     "ThirdPersonCrosshairMixin",
-    "ThirdPersonItemMixin"
+    "ThirdPersonItemMixin",
+    "WardrobeArmorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

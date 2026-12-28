@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -76,7 +76,7 @@ public final class MuseumHelperModule implements SbsModule {
                                 + "points out the items still missing. A category only counts once "
                                 + "you have opened every one of its pages, so nothing claims an "
                                 + "item is missing from half a look. Stored per SkyBlock profile. "
-                                + "Default: on."),
+                                + "Default: off."),
                 SettingRow.label("Visit every page of a Museum category once to fill it in"),
                 SettingRow.button("Open Missing Donations", MissingDonationsScreen::open)
                         .describe("Every donation still missing from the categories you have seen, "

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -238,6 +238,19 @@ public final class PriceBrowserManager {
             w.getBrowser().setFocused(false);
         }
         return false;
+    }
+
+    /** Whether any browser window is painted at this point; see {@code ScreenForeground.windowCovers}. */
+    public boolean covers(Screen screen, double mx, double my) {
+        if (windows.isEmpty()) {
+            return false;
+        }
+        for (PriceHistoryOverlay w : windows) {
+            if (w.covers(mx, my)) {
+                return true;
+            }
+        }
+        return inCloseAllButton(screen, mx, my);
     }
 
     /** Routes a drag to the topmost window that is currently dragging or resizing. */

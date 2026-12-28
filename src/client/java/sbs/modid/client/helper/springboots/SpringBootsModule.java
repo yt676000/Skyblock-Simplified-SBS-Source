@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -73,7 +73,7 @@ public final class SpringBootsModule implements SbsModule {
                         () -> { cfg().enabled = !cfg().enabled; save(); })
                 .describe("While you sneak wearing Spring Boots, a small meter shows how far the "
                         + "To the Moon! jump is charged, for example Charge 4/6. It turns green at full "
-                        + "charge and disappears when you stop sneaking. Default: on.")
+                        + "charge and disappears when you stop sneaking. Default: off.")
                 .anchor("spring_boots_enabled"));
         rows.add(SettingRow.label("§8The step count is §eestimated§8 from how long you sneak ("
                 + SpringBootsCharge.MAX_STEPS + " steps of " + SpringBootsCharge.TICKS_PER_STEP

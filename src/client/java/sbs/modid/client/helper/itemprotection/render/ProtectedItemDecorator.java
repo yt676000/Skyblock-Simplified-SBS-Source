@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -55,13 +55,10 @@ public final class ProtectedItemDecorator implements SlotDecorator {
     public void decorate(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g,
                          int mouseX, int mouseY) {
         SBSConfig.ItemProtectionSettings cfg = ConfigManager.getInstance().get().itemProtection;
-        if (!cfg.indicator || !ItemProtection.enabled()) {
+        if (!active()) {
             return;
         }
         ProtectedItems store = ProtectedItems.getInstance();
-        if (store.isEmpty()) {
-            return;
-        }
         IndicatorStyle style = cfg.indicatorStyle == null ? IndicatorStyle.BOTH : cfg.indicatorStyle;
         int color = color(cfg);
 
@@ -78,17 +75,38 @@ public final class ProtectedItemDecorator implements SlotDecorator {
             if (protection.kind() == ItemProtection.Kind.ITEM) {
                 store.seen(protection.key(), SkyblockItem.id(stack), protection.displayName());
             }
-            if (style.drawsBorder()) {
-                SlotDecorations.box(g, slot, 0, color);
-            }
-            if (style.drawsIcon()) {
-                ProtectedItemIcon.draw(g, slot.x, slot.y, color);
-            }
+            mark(g, slot.x, slot.y, style, color);
+        }
+    }
+
+    /** Whether any marker can be drawn now: switched on, on SkyBlock, and something is protected. */
+    public static boolean active() {
+        return ConfigManager.getInstance().get().itemProtection.indicator && ItemProtection.enabled()
+                && !ProtectedItems.getInstance().isEmpty();
+    }
+
+    /**
+     * The marker for a surface that draws its own item cells instead of a menu's slots, such as the
+     * storage workspace. Ask {@link #active} once per frame first.
+     */
+    public static void markIfProtected(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
+        if (ItemProtection.isProtected(stack)) {
+            SBSConfig.ItemProtectionSettings cfg = ConfigManager.getInstance().get().itemProtection;
+            mark(g, x, y, cfg.indicatorStyle == null ? IndicatorStyle.BOTH : cfg.indicatorStyle, color(cfg));
+        }
+    }
+
+    private static void mark(GuiGraphicsExtractor g, int x, int y, IndicatorStyle style, int color) {
+        if (style.drawsBorder()) {
+            SlotDecorations.box(g, x, y, 0, color);
+        }
+        if (style.drawsIcon()) {
+            ProtectedItemIcon.draw(g, x, y, color);
         }
     }
 
     /** The configured colour as opaque ARGB, falling back to the amber default. */
-    private static int color(SBSConfig.ItemProtectionSettings cfg) {
+    static int color(SBSConfig.ItemProtectionSettings cfg) {
         Integer rgb = OverlayColor.parseHex(cfg.indicatorColorHex);
         int value = rgb == null
                 ? SBSConfig.ItemProtectionSettings.DEFAULT_INDICATOR_COLOR : rgb;

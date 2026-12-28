@@ -1,12 +1,15 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
  */
 
 package sbs.modid.client.combat.mobhighlight.model;
+
+import sbs.modid.client.combat.carry.model.SlayerBoss;
+import sbs.modid.client.combat.slayer.model.SlayerData;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -187,6 +190,13 @@ public final class SkyblockMobCatalog {
         // Lotus Atoll
         area("Lotus Atoll", "Atoll Croaker", "Drowned Captain", "Flipflopper", "Frog Prince", "Lotum",
                 "Lotus Guardian", "Lotusfish", "Puddle Jumper", "Seashine", "Tewtil", "gorF");
+        // Slayers: the names the Slayer module already recognises, bosses and minibosses.
+        for (SlayerBoss boss : SlayerBoss.values()) {
+            String area = boss.displayName().split(" ")[0] + " Slayer";
+            area(area, boss.displayName());
+            area(area, boss.altNames());
+            area(area, SlayerData.MINIBOSSES.getOrDefault(boss, List.of()).toArray(new String[0]));
+        }
         // Fishing - sea creatures. The wiki Bestiary "Fishing" list, then every sea creature the
         // fishing tracker already knows (lava, winter and spooky ones the Bestiary section omits).
         area("Sea Creature", "Abyssal Miner", "Agarimoo", "Blue Ringed Octopus", "Carrot King",

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -195,6 +195,12 @@ public final class Glfw {
     /** The SDL scancode behind a stored key code; {@code 0} (SDL's "unknown") when there is none. */
     public static int toSdl(int glfwKey) {
         return glfwKey > 0 && glfwKey <= LAST ? TO_SDL[glfwKey] : 0;
+    }
+
+    /** The stored code of the key labelled {@code letter} on the current layout, or the US position. */
+    public static int ofLetter(char letter) {
+        int code = fromSdl(org.lwjgl.sdl.SDLKeyboard.SDL_GetScancodeFromKey(Character.toLowerCase(letter), null));
+        return code == GLFW_KEY_UNKNOWN ? GLFW_KEY_A + Character.toUpperCase(letter) - 'A' : code;
     }
 
     /** The stored key code for an SDL scancode, or {@link #GLFW_KEY_UNKNOWN}. */

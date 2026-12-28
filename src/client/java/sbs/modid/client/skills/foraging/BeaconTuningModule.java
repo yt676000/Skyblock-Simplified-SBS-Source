@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -54,7 +54,7 @@ public final class BeaconTuningModule implements SbsModule {
 
     @Override
     public String description() {
-        return "Marks the colour, speed and pitch matching the beat at the Moonglade and Torrhus beacons";
+        return "Shows the beat to match beside your own in the beacon's tuning menu, and which dial to turn";
     }
 
     @Override
@@ -84,28 +84,22 @@ public final class BeaconTuningModule implements SbsModule {
         return List.of(
                 SettingRow.toggle("Beacon Tuning", () -> cfg().enabled,
                                 () -> { cfg().enabled = !cfg().enabled; save(); })
-                        .describe("Rings the option matching the beat in the beacon menus on "
-                                + "Galatea, so tuning a panel is reading three rings instead of "
-                                + "guessing at a beat you only hear once. It only ever marks - the "
-                                + "clicks stay yours.")
+                        .describe("In the Tune Frequency menu, a card shows colour, speed and pitch "
+                                + "of the beat to match beside your own, and says what to click. "
+                                + "The speed takes one or two steps of the beat to measure, the "
+                                + "pitch needs the menu's sound to be on. It never clicks for you.")
                         .inDevelopment(),
-                SettingRow.label("§8Marks the matching colour, speed and pitch - never clicks for you"),
+                SettingRow.label("§8A bright ring marks a dial you still have to turn"),
 
                 SettingRow.toggle("Mark What Already Matches", () -> cfg().markMatching,
                                 () -> { cfg().markMatching = !cfg().markMatching; save(); })
-                        .describe("Also draws a thin ring around the traits the beacon is already "
-                                + "set to, so you can see at a glance that they are right rather "
-                                + "than wondering whether they were missed."),
-                SettingRow.label("§8Thin ring on traits that are already correct"),
+                        .describe("Also draws a thin ring around the dials that are already right."),
 
                 SettingRow.toggle("Only on Galatea", () -> foraging().islandLock,
                                 () -> { foraging().islandLock = !foraging().islandLock; save(); })
                         .describe("Keeps the helper to the islands the beacons stand on. Off, it "
                                 + "reads any menu whose name mentions a beacon - only useful if "
                                 + "Hypixel puts one somewhere new."),
-                SettingRow.label("§8" + SkillIslands.describe(SkillIslands.FORAGING_ISLANDS)),
-
-                SettingRow.label("§8The menu wording is not confirmed yet: if nothing is marked, run"),
-                SettingRow.label("§8§f/sbs probe§8 at the beacon and send the captured file back"));
+                SettingRow.label("§8" + SkillIslands.describe(SkillIslands.FORAGING_ISLANDS)));
     }
 }

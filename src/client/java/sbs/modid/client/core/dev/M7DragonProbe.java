@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -188,6 +188,10 @@ public final class M7DragonProbe {
         if (!DevMode.ACTIVE) { // DEV-ONLY: defence in depth behind the command gate
             return;
         }
+        ProbeGuard.run("M7 dragon probe", () -> ARMED = false, () -> runCommand(argument));
+    }
+
+    private void runCommand(String argument) {
         switch (argument == null ? "" : argument.trim().toLowerCase(Locale.ROOT)) {
             case "arm", "on", "watch" -> arm();
             case "off", "stop", "disarm" -> disarm();
@@ -250,7 +254,14 @@ public final class M7DragonProbe {
      * needs to be thread-safe.
      */
     public void onParticlePacket(ClientboundLevelParticlesPacket packet) {
-        if (!ARMED || packet == null || expired()) {
+        if (!ARMED || packet == null) {
+            return;
+        }
+        ProbeGuard.run("M7 dragon probe", () -> ARMED = false, () -> captureParticle(packet));
+    }
+
+    private void captureParticle(ClientboundLevelParticlesPacket packet) {
+        if (expired()) {
             return;
         }
         particlePackets++;
@@ -297,7 +308,14 @@ public final class M7DragonProbe {
 
     /** One entity spawn packet. Dragons are called out; everything else is tallied by type. */
     public void onAddEntity(ClientboundAddEntityPacket packet) {
-        if (!ARMED || packet == null || expired()) {
+        if (!ARMED || packet == null) {
+            return;
+        }
+        ProbeGuard.run("M7 dragon probe", () -> ARMED = false, () -> captureSpawn(packet));
+    }
+
+    private void captureSpawn(ClientboundAddEntityPacket packet) {
+        if (expired()) {
             return;
         }
         spawnPackets++;
@@ -322,7 +340,14 @@ public final class M7DragonProbe {
      * dragon that came up before the probe was armed.
      */
     public void onEntityData(ClientboundSetEntityDataPacket packet) {
-        if (!ARMED || packet == null || expired()) {
+        if (!ARMED || packet == null) {
+            return;
+        }
+        ProbeGuard.run("M7 dragon probe", () -> ARMED = false, () -> captureData(packet));
+    }
+
+    private void captureData(ClientboundSetEntityDataPacket packet) {
+        if (expired()) {
             return;
         }
         if (!dragonIds.contains(packet.id()) && !isDragonEntity(packet.id())) {

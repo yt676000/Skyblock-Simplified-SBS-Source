@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -33,7 +33,7 @@ public enum FontSlot {
     HUD("HUD Font", "The trackers and cards drawn over the world"),
 
     /** Text SBS writes into or on top of the chat area. */
-    CHAT_OVERLAY("Chat Font", "SBS lines in chat and the chat overlays"),
+    CHAT_OVERLAY("Chat Font", "Your chat messages, the chat tabs and the other chat overlays"),
 
     /** Item tooltips SBS draws or extends. */
     TOOLTIP("Tooltip Font", "The tooltip lines SBS adds to items");

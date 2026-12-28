@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -18,9 +18,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The Craft Helper's favourites: which items the player starred, how many of each they want, which
@@ -49,6 +51,8 @@ public final class CraftPins implements ProfileScopedStore {
         String shown;
         /** Item id -> index of the recipe the player picked. */
         LinkedHashMap<String, Integer> recipeChoices = new LinkedHashMap<>();
+        /** Item id of a tree's root -> the rows taken out of that tree ({@link CraftTree#childKey}). */
+        LinkedHashMap<String, LinkedHashSet<String>> removed = new LinkedHashMap<>();
     }
 
     private volatile Persisted state = new Persisted();
@@ -103,7 +107,39 @@ public final class CraftPins implements ProfileScopedStore {
         return Map.copyOf(state.recipeChoices);
     }
 
+    /** The rows taken out of {@code rootId}'s tree, oldest removal first; a copy. */
+    public synchronized List<String> removed(String rootId) {
+        ensureLoaded();
+        Set<String> keys = rootId == null ? null : state.removed.get(key(rootId));
+        return keys == null ? List.of() : List.copyOf(keys);
+    }
+
     // ------------------------------------------------------------------ edits
+
+    /** Takes one row, and with it everything below it, out of {@code rootId}'s tree. */
+    public synchronized void removeRow(String rootId, String itemKey) {
+        if (itemKey == null || itemKey.isEmpty()) {
+            return;     // the root itself stays
+        }
+        ensureLoaded();
+        if (state.removed.computeIfAbsent(key(rootId), k -> new LinkedHashSet<>()).add(itemKey)) {
+            changed();
+        }
+    }
+
+    /** Puts one removed row back, or all of them when {@code itemKey} is {@code null}. */
+    public synchronized void restoreRow(String rootId, String itemKey) {
+        ensureLoaded();
+        String root = key(rootId);
+        Set<String> keys = state.removed.get(root);
+        if (keys == null || itemKey != null && !keys.remove(itemKey)) {
+            return;
+        }
+        if (itemKey == null || keys.isEmpty()) {
+            state.removed.remove(root);
+        }
+        changed();
+    }
 
     /** Stars or un-stars {@code id}. Un-starring the shown item closes the panel. */
     public synchronized void togglePin(String id) {
@@ -118,6 +154,30 @@ public final class CraftPins implements ProfileScopedStore {
             state.shown = null;
         }
         changed();
+    }
+
+    /**
+     * Takes {@code id} off the favourites and off the HUD card. When it was the one shown, the card
+     * moves on to the favourite beside it and only closes once none is left.
+     */
+    public synchronized void removePin(String id) {
+        ensureLoaded();
+        String key = key(id);
+        String next = key.equals(state.shown) ? neighbour(List.copyOf(state.pins.keySet()), key) : state.shown;
+        if (state.pins.remove(key) == null) {
+            return;
+        }
+        state.shown = next;
+        changed();
+    }
+
+    /** The entry after {@code id}, else the one before it, else {@code null}. */
+    static String neighbour(List<String> ids, String id) {
+        int at = ids.indexOf(id);
+        if (at < 0 || ids.size() < 2) {
+            return null;
+        }
+        return ids.get(at + 1 < ids.size() ? at + 1 : at - 1);
     }
 
     /** Shows {@code id} on the HUD, starring it first if needed; {@code null} closes the panel. */
@@ -201,6 +261,17 @@ public final class CraftPins implements ProfileScopedStore {
                             parsed.recipeChoices.forEach((id, index) -> {
                                 if (id != null && index != null && index > 0) {
                                     read.recipeChoices.put(key(id), index);
+                                }
+                            });
+                        }
+                        if (parsed.removed != null) {
+                            parsed.removed.forEach((id, keys) -> {
+                                if (id != null && keys != null) {
+                                    LinkedHashSet<String> valid = new LinkedHashSet<>(keys);
+                                    valid.removeIf(row -> row == null || row.isEmpty());
+                                    if (!valid.isEmpty()) {
+                                        read.removed.put(key(id), valid);
+                                    }
                                 }
                             });
                         }

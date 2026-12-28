@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -530,12 +530,6 @@ public enum HudElement {
         @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(gw - 170f, 166, 150, 56); }
     },
 
-    // Beacon Tuner card: the beat's pitch and measured speed. Only ever drawn in the beacon's own
-    // zone, so it shares the left column rather than competing for the crowded right edge.
-    BEACON_TUNER("beacon_tuner", "Beacon Tuner") {
-        @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(6, 120, 150, 62); }
-    },
-
     // Sprayonator card: the running spray with its icon and countdown, plus the one before it.
     // Garden-only, so it continues the pest column under the status card. Self-measuring.
     SPRAYONATOR("sprayonator", "Sprayonator") {
@@ -854,7 +848,6 @@ public enum HudElement {
                     "mining_helpers";
             case GARDEN_LEVEL, PEST_TIMER, PEST_ALERT, PEST_COOLDOWN -> "garden";
             case PEST_STATUS -> "pest_status";
-            case BEACON_TUNER -> "beacon_tuner";
             case SPRAYONATOR -> "sprayonator";
             case LOOKING_AT -> "looking_at";
             case MILESTONE -> "milestone";

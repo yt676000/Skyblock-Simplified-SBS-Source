@@ -10,9 +10,12 @@
 	"contact": {
 		"homepage": "https://skyblocksimplified.de",
 		"discord": "https://discord.gg/qS99Q2zHVb",
-		"sources": "https://github.com/yt676000/Skyblock-Simplified-SBS"
+		"sources": "https://github.com/yt676000/Skyblock-Simplified-SBS-Source"
 	},
-	"license": "GPL-3.0-or-later",
+	"license": [
+		"GPL-3.0-or-later",
+		"LicenseRef-All-Rights-Reserved-Skins"
+	],
 	"icon": "assets/skyblock-simplified-sbs/icon.png",
 	"environment": "*",
 	"entrypoints": {

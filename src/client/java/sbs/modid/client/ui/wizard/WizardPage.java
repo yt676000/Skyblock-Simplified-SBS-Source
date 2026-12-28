@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -73,6 +73,15 @@ public interface WizardPage {
      */
     default boolean available() {
         return true;
+    }
+
+    /**
+     * Whether an {@link WizardMode#ONBOARDING} page also goes, once and on its own, to players who
+     * finished the setup before the page existed. Closing it in any way counts as having seen it,
+     * Escape included: an invitation that comes back every launch is a nuisance.
+     */
+    default boolean announced() {
+        return false;
     }
 
     /**

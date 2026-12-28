@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -303,11 +303,6 @@ public final class StorageSearchScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        // A hovered, screen-overflowing item tooltip scrolls its own lore first (plain Screen, not
-        // covered by the container-side tooltip scroll routing).
-        if (sbs.modid.client.helper.tooltip.ScrollableTooltips.getInstance().onMouseScroll(scrollY)) {
-            return true;
-        }
         if (scrollY != 0) {
             scrollRows = clamp(scrollRows - (int) Math.signum(scrollY), 0, scrollMax);
             return true;
@@ -446,7 +441,7 @@ public final class StorageSearchScreen extends Screen {
             tip.add(Component.literal(" "));
             boolean openable = false;
             for (StorageIndex.Located located : entry.locations()) {
-                tip.add(Component.literal("§8• §7" + located.source().displayName()
+                tip.add(Component.literal("§8• §7" + StorageNames.getInstance().label(located.source())
                         + " §f" + sbs.modid.client.core.util.NumberDisplay.format(located.count())));
                 openable |= located.source().canOpen();
             }

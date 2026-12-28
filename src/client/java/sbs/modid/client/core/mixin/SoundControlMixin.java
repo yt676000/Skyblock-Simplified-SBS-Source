@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -40,8 +40,14 @@ import sbs.modid.client.core.sound.SoundControl;
 @Mixin(SoundEngine.class)
 public abstract class SoundControlMixin {
 
-    /** Drops a muted sound, or one copy too many of a burst, before the engine does any work for it. */
-    @Inject(method = "play", at = @At("HEAD"), cancellable = true)
+    /**
+     * Drops a muted sound, or one copy too many of a burst, before it takes a channel.
+     *
+     * <p>At {@code getSound()} rather than HEAD so it runs after {@link SoundProbeMixin}, which has to
+     * wait for the sound to be resolved: a muted sound must still reach the features that listen.
+     */
+    @Inject(method = "play", cancellable = true, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/resources/sounds/SoundInstance;getSound()Lnet/minecraft/client/resources/sounds/Sound;"))
     private void skyblockSimplified$muteSound(SoundInstance instance,
                                               CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
         if (!SoundControl.enabled() || instance == null) {

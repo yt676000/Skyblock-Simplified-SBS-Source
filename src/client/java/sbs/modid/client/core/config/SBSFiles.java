@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -347,6 +347,15 @@ public final class SBSFiles {
      */
     public static Path playerNotesFile() {
         return dataDir().resolve("player_notes.json");
+    }
+
+    /**
+     * {@code config/sbs/data/best_friends.json} – the best friends Party Commands saw being added, per
+     * Minecraft account. Its own file for the reason the notes have one: names of real people must
+     * stay out of anything that exports the config.
+     */
+    public static Path bestFriendsFile() {
+        return dataDir().resolve("best_friends.json");
     }
 
     /**

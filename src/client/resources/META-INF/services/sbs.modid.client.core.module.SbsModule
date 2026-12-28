@@ -72,6 +72,7 @@ sbs.modid.client.helper.performance.PerformanceModule
 sbs.modid.client.helper.ping.PingModule
 sbs.modid.client.helper.quest.QuestGuideModule
 sbs.modid.client.helper.rejoin.RejoinTimerModule
+sbs.modid.client.helper.relics.SpiderRelicsModule
 sbs.modid.client.helper.reminder.ReminderModule
 sbs.modid.client.helper.rift.EnigmaSoulsModule
 sbs.modid.client.helper.rift.RiftTimeModule
@@ -89,6 +90,10 @@ sbs.modid.client.helper.terrain.FarTerrainModule
 sbs.modid.client.helper.timers.TimersModule
 sbs.modid.client.helper.visual.DarkModeModule
 sbs.modid.client.helper.visual.FullbrightModule
+sbs.modid.client.helper.wings.ArmorModule
+sbs.modid.client.helper.wings.AuraModule
+sbs.modid.client.helper.wings.WornModule
+sbs.modid.client.helper.wings.WingsModule
 sbs.modid.client.helper.yearofthepig.YearOfThePigModule
 sbs.modid.client.skills.collection.CollectionTrackerModule
 sbs.modid.client.skills.fishing.FishingShareModule
@@ -97,7 +102,6 @@ sbs.modid.client.skills.foraging.BeaconTuningModule
 sbs.modid.client.skills.foraging.ForagingSweepModule
 sbs.modid.client.skills.foraging.GalateaWaypointsModule
 sbs.modid.client.skills.foraging.HoneyTimerModule
-sbs.modid.client.skills.foraging.beacon.BeaconTunerModule
 sbs.modid.client.skills.garden.GardenBlueprintModule
 sbs.modid.client.skills.garden.GardenHelpersModule
 sbs.modid.client.skills.garden.GardenModule
@@ -109,6 +113,7 @@ sbs.modid.client.skills.hunting.CritterWaypointsModule
 sbs.modid.client.skills.hunting.PeltTrackerModule
 sbs.modid.client.skills.hunting.SafariSummaryModule
 sbs.modid.client.skills.hunting.hideyho.HideyhoModule
+sbs.modid.client.skills.hunting.marsh.MarshCritterModule
 sbs.modid.client.skills.mining.FrozenCorpseModule
 sbs.modid.client.skills.mining.GemstoneProfitModule
 sbs.modid.client.skills.mining.MiningHelpersModule

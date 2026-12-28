@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -147,6 +147,35 @@ public final class EtherWarp {
         }
         BlockPos pos = hit.getBlockPos();
         return new Target(pos, fits(level, pos));
+    }
+
+    /**
+     * The cell Instant Transmission would put the player's feet in right now, or {@code null} when no
+     * Aspect is held, Ether Warp is armed instead, or a wall is right in front.
+     */
+    public static InstantLanding.Cell resolveInstant(float partialTick) {
+        Player player = Minecraft.getInstance().player;
+        return player == null ? null : resolveInstant(player.getEyePosition(partialTick), partialTick);
+    }
+
+    /** The same from {@code eye}, for a hop that starts where an earlier one has yet to land. */
+    public static InstantLanding.Cell resolveInstant(Vec3 eye, float partialTick) {
+        Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        Level level = minecraft.level;
+        if (player == null || level == null || armed()) {
+            return null;
+        }
+        int range = instantRange(player.getMainHandItem());
+        if (range <= 0) {
+            return null;
+        }
+        Vec3 look = player.getViewVector(partialTick);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        return InstantLanding.resolve(eye.x, eye.y, eye.z, look.x, look.y, look.z, range, (x, y, z) -> {
+            cursor.set(x, y, z);
+            return level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty();
+        });
     }
 
     /** Whether the player would fit standing on {@code ground} (its headroom is clear). */

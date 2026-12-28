@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -63,6 +63,16 @@ public final class FloorDropAreas {
     /** Whether the player is somewhere floor drops exist, by the live location. */
     public static boolean live() {
         return matches(SkyBlockLocation.zone(), SkyBlockLocation.island());
+    }
+
+    /** Whether the player is on Galatea itself, where one drop is made of several displays. */
+    static boolean onGalatea() {
+        return named(SkyBlockLocation.island()) || named(SkyBlockLocation.zone());
+    }
+
+    private static boolean named(String half) {
+        String island = half == null ? null : IslandCatalog.islandForArea(half.trim());
+        return "Moonglade Marsh".equals(island) || "Galatea".equals(island);
     }
 
     /**

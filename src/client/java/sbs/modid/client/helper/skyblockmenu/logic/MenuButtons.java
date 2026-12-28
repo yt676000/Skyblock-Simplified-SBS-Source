@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -110,6 +110,27 @@ public final class MenuButtons {
         }
     }
 
+    /**
+     * The button {@code preset} already made, switched on again, or {@code null} when the preset has
+     * to add a new one. Only a built-in preset exists once; the others may be added repeatedly.
+     *
+     * <p>Switched on, because that is what a click on a preset asks for. The Chocolate Factory button
+     * can arrive switched off from the old setting, and its preset then answered "already in the
+     * list" and left it off.
+     */
+    public static MenuButton reuse(List<MenuButton> all, Preset preset) {
+        if (preset.builtin().isEmpty()) {
+            return null;
+        }
+        for (MenuButton button : all) {
+            if (button != null && preset.builtin().equals(button.builtin)) {
+                button.enabled = true;
+                return button;
+            }
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ slots
 
     /** Whether {@code slot} is a filler slot of the menu, i.e. one a button may take at all. */
@@ -159,6 +180,24 @@ public final class MenuButtons {
                 return button;
             }
         }
+        return null;
+    }
+
+    /**
+     * Moves {@code button} to {@code slot}. A button already there goes to the slot this one leaves,
+     * so no two ever end up on one slot.
+     *
+     * @return why it cannot be moved there, or {@code null} when it was
+     */
+    public static String drop(List<MenuButton> all, MenuButton button, int slot) {
+        if (!isFreeSlot(slot)) {
+            return "That slot is Hypixel's own - not moved";
+        }
+        MenuButton there = at(all, slot, button);
+        if (there != null) {
+            there.slot = button.slot;
+        }
+        button.slot = slot;
         return null;
     }
 

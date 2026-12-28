@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -568,7 +568,8 @@ public final class FishingData {
      *       (Yeti Rod, Squid Boots) are always chat-announced and book from that line instead;</li>
      *   <li>minions and sack items – a Fishing Minion or a Fishing Sack contains "FISH" and matched
      *       the loot fragments, but neither is ever fished up (the Ink Sack, which IS fished, stays
-     *       loot).</li>
+     *       loot);</li>
+     *   <li>the Hotspot Radar – a tool the player carries while fishing.</li>
      * </ul>
      *
      * <p>The chat channel ("RARE DROP!" lines) deliberately bypasses this: an announced drop is
@@ -579,7 +580,7 @@ public final class FishingData {
             return false;
         }
         String id = itemId.toUpperCase(Locale.ROOT);
-        return isBait(id) || "SKYBLOCK_MENU".equals(id)
+        return isBait(id) || "SKYBLOCK_MENU".equals(id) || "HOTSPOT_RADAR".equals(id)
                 || isRod(id) || isWearable(id)
                 || id.endsWith("_MINION")
                 || (id.endsWith("_SACK") && !id.contains("INK"));

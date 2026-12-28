@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -56,7 +56,7 @@ public abstract class EndBlockShadeMixin {
     private void skyblockSimplified$endShading(BlockQuadOutput output, float x, float y, float z,
                                                BlockAndTintGetter level, BlockState state, BlockPos pos,
                                                BakedQuad quad, CallbackInfo ci) {
-        // The precedence chain, identical in EndBlockShadeFabricMixin: the location-gated effects get
+        // The precedence chain, identical in BlockShading: the location-gated effects get
         // first refusal and each says whether it claimed the quad, then Dark Mode darkens whatever is
         // left. That is what makes The End and The Mist overrides - on their island their own look
         // wins, everywhere else the world-wide setting applies. A future effect of this kind joins

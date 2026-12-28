@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -38,12 +38,19 @@ public final class EtherWarpRenderer {
     /** Box colour for a target the player could not actually stand on. */
     private static final int INVALID_RGB = 0xFF2020;
 
+    /** A standing player's box. */
+    private static final double HALF_WIDTH = 0.3;
+    private static final double HEIGHT = 1.8;
+
     private EtherWarpRenderer() {
     }
 
     /** Called from the HUD render hook once per frame. */
     public static void render(GuiGraphicsExtractor g, float partialTick) {
         SBSConfig.EtherWarpSettings cfg = ConfigManager.getInstance().get().etherWarp;
+        if (cfg.landingPreview) {
+            renderLanding(g, partialTick, cfg);
+        }
         if (!cfg.targetHighlight || !EtherWarp.armed()) {
             return;
         }
@@ -60,13 +67,32 @@ public final class EtherWarpRenderer {
         Matrix4fc viewProjection = FrameCamera.viewProjection();
 
         int rgb = !target.valid() && cfg.markInvalid ? INVALID_RGB : cfg.highlightColor.rgb();
-        int alpha = clamp(cfg.highlightOpacity, 10, 100) * 255 / 100;
-        int color = (alpha << 24) | (rgb & 0xFFFFFF);
+        int color = withOpacity(rgb, cfg);
 
         AABB box = shapeOf(level, target.pos());
         WorldRender.boxEdges(g, viewProjection, camera.position(),
                 box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ,
                 color, clamp(cfg.lineWidth, 1, 5));
+    }
+
+    /** The landing preview: a player-sized box where a normal teleport would put you. */
+    private static void renderLanding(GuiGraphicsExtractor g, float partialTick,
+                                      SBSConfig.EtherWarpSettings cfg) {
+        InstantLanding.Cell cell = EtherWarp.resolveInstant(partialTick);
+        if (cell == null) {
+            return;
+        }
+        double x = cell.x() + 0.5;
+        double z = cell.z() + 0.5;
+        WorldRender.boxEdges(g, FrameCamera.viewProjection(),
+                Minecraft.getInstance().gameRenderer.mainCamera().position(),
+                x - HALF_WIDTH, cell.y(), z - HALF_WIDTH, x + HALF_WIDTH, cell.y() + HEIGHT, z + HALF_WIDTH,
+                withOpacity(cfg.highlightColor.rgb(), cfg), clamp(cfg.lineWidth, 1, 5));
+    }
+
+    private static int withOpacity(int rgb, SBSConfig.EtherWarpSettings cfg) {
+        int alpha = clamp(cfg.highlightOpacity, 10, 100) * 255 / 100;
+        return (alpha << 24) | (rgb & 0xFFFFFF);
     }
 
     /** The target block's real bounds in world space, falling back to the full cube. */

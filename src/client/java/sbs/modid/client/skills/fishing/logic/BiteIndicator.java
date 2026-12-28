@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -83,7 +83,7 @@ public final class BiteIndicator {
         if (now && !biting) {
             bitingSince = System.currentTimeMillis();
             FishingTracker.getInstance().onBite();
-            if (cfg.alertSound && anyPart(cfg)) {
+            if (cfg.biteSound() && anyPart(cfg)) {
                 SbsSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f, 2.0f);
             }
         } else if (!now && biting) {

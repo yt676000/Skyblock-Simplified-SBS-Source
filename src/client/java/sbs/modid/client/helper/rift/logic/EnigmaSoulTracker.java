@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -57,6 +57,9 @@ public final class EnigmaSoulTracker {
      */
     private static final double ATTRIBUTION_RADIUS = 12.0;
 
+    /** How close the soul marked by hand has to be, in blocks. */
+    public static final int MARK_RADIUS = 6;
+
     private volatile boolean registered;
 
     private EnigmaSoulTracker() {
@@ -105,6 +108,24 @@ public final class EnigmaSoulTracker {
             SkyblockSimplifiedSBS.LOGGER.info("[SBS][Rift] recorded {} ({}/{})",
                     soul.summary(), found, total);
         }
+    }
+
+    /** Flips the record of the nearest catalogued soul in reach by hand, and says which one it was. */
+    public void toggleNearest() {
+        Player player = Minecraft.getInstance().player;
+        EnigmaSoul soul = player == null || !RiftState.getInstance().inRift() ? null
+                : EnigmaSoulDatabase.nearest(player.getX(), player.getY(), player.getZ(), MARK_RADIUS);
+        if (soul == null) {
+            say("No Enigma Soul within " + MARK_RADIUS + " blocks.");
+            return;
+        }
+        EnigmaSoulStore store = EnigmaSoulStore.getInstance();
+        boolean found = !store.unmarkCollected(soul.id) && store.markCollected(soul.id);
+        say(soul.label() + (found ? " is marked as found." : " is marked as not found."));
+    }
+
+    private static void say(String text) {
+        SBSChat.send(net.minecraft.network.chat.Component.literal(" " + text).withColor(SBSChat.WHITE));
     }
 
     /** The one catalogued soul the player is standing at, or {@code null} when it is not unambiguous. */

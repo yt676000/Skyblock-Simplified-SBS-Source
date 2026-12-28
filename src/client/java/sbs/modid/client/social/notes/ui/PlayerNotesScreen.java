@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import sbs.modid.client.social.notes.logic.PlayerLookup;
@@ -21,6 +22,7 @@ import sbs.modid.client.social.notes.model.NoteTag;
 import sbs.modid.client.social.notes.model.PlayerNote;
 import sbs.modid.client.social.notes.model.PlayerNoteBook;
 import sbs.modid.client.ui.component.SciFiButton;
+import sbs.modid.client.ui.component.SciFiRangeSlider;
 import sbs.modid.client.ui.component.SciFiSegmentedSwitch;
 import sbs.modid.client.ui.render.RowText;
 import sbs.modid.client.ui.render.SciFiRender;
@@ -294,6 +296,12 @@ public final class PlayerNotesScreen extends Screen {
     }
 
     // ------------------------------------------------------------------ input
+
+    /** A number being typed into a slider row gets the keys first: Escape drops it, not the screen. */
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        return SciFiRangeSlider.claimKey(this, event) || super.keyPressed(event);
+    }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {

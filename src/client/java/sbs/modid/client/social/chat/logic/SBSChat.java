@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -62,6 +62,16 @@ public final class SBSChat {
      */
     public static boolean ownLineInFlight() {
         return OWN_LINE.get();
+    }
+
+    /**
+     * Whether a chat line is SBS's own, by the tag they all start with. The message's source cannot
+     * tell: {@code sendSystemMessage} files our lines as {@code SYSTEM_SERVER} (seen in game
+     * 2026-12-27). A player's line starts with their level, rank or name, so typing {@code [SBS]} does
+     * not qualify.
+     */
+    public static boolean isOwnLine(String plain) {
+        return plain.startsWith("[SBS]") || plain.startsWith("[IRC]");
     }
 
     /** The {@code [SBS]} prefix in the accent color. */

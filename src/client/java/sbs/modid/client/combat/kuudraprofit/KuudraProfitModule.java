@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -80,7 +80,7 @@ public final class KuudraProfitModule implements SbsModule {
                         () -> { cfg().enabled = !cfg().enabled; save(); })
                         .describe("Adds up what each Kuudra run earned - everything in the chests you "
                                 + "claimed, essence included - less the key the paid chest used. A lost run "
-                                + "counts as a run with no profit. Reads chat; sends nothing. On by default."),
+                                + "counts as a run with no profit. Reads chat; sends nothing. Off by default."),
                 SettingRow.button("Open Run History", () -> open(new KuudraProfitScreen(current())))
                         .describe("Every stored run with its profit, a summary per tier, and the session "
                                 + "reset. Also /sbs kuudraprofit."),

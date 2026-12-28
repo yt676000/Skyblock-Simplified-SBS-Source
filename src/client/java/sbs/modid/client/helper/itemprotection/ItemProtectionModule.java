@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -136,6 +136,22 @@ public final class ItemProtectionModule implements SbsModule {
                 .anchor("item_protection_indicator")
                 .describe("Mark protected slots in every inventory, so you can see what is "
                         + "protected without hovering it."));
+
+        rows.add(SettingRow.toggle("Show On Hotbar", () -> cfg().hotbarIndicator,
+                        () -> { cfg().hotbarIndicator = !cfg().hotbarIndicator; save(); })
+                .anchor("item_protection_hotbar_indicator")
+                .disabledWhile(() -> !cfg().indicator, "Switch on Show Indicator first")
+                .describe("Mark protected items on the hotbar too, so you see which ones the drop "
+                        + "key leaves alone without opening your inventory. Default: on."));
+
+        rows.add(SettingRow.rangeSlider("Hotbar Marker Size", 50, 100, () -> cfg().hotbarIndicatorSize,
+                        value -> { cfg().hotbarIndicatorSize = value; save(); }, "%")
+                .anchor("item_protection_hotbar_size")
+                .disabledWhile(() -> !cfg().indicator || !cfg().hotbarIndicator,
+                        "Switch on Show On Hotbar first")
+                .describe("How big the marker is on the hotbar. Below 100% the shield shrinks and "
+                        + "the frame is drawn as four corners. At 100% it looks the same as in your "
+                        + "inventory, which always keeps its size. Default: 75%."));
 
         rows.add(SettingRow.segmented("Indicator Style",
                         List.of(IndicatorStyle.BORDER.displayName(), IndicatorStyle.ICON.displayName(),

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -20,6 +20,7 @@ import sbs.modid.client.economy.recipe.logic.RecipeRegistry;
 import sbs.modid.client.economy.recipe.logic.SkyBlockItemCatalog;
 import sbs.modid.client.economy.recipe.model.ItemRef;
 import sbs.modid.client.economy.recipe.model.SbsRecipe;
+import sbs.modid.client.helper.sacks.logic.SackStock;
 import sbs.modid.client.ui.theme.SBSTheme;
 
 import java.util.ArrayList;
@@ -70,10 +71,17 @@ public final class CraftHelper {
     /**
      * A tree ready to draw.
      *
+     * @param removedText the line that offers the removed rows back, {@code null} when none is removed
+     * @param note    a hint under the tree about counts that cannot be right yet, or {@code null}
      * @param version changes whenever anything drawn changes, so a surface can tell
      */
     public record Model(String id, ItemRef icon, Component title, int titleColor, int quantity,
-                        CraftNode root, List<RenderRow> rows, int width, long version) {
+                        CraftNode root, List<RenderRow> rows, int width, Component removedText, Component note, long version) {
+
+        /** Lines under the rows: the restore line and the note. */
+        public int footerLines() {
+            return (removedText != null ? 1 : 0) + (note != null ? 1 : 0);
+        }
     }
 
     private final CraftCounts counts = new CraftCounts();
@@ -200,7 +208,7 @@ public final class CraftHelper {
 
     /** The usable recipes for {@code id}, in the order the tree numbers them. */
     public List<SbsRecipe> candidates(String id) {
-        return CraftTree.candidates(id, inputs(cfg()));
+        return CraftTree.candidates(id, inputs(cfg(), Set.of()));
     }
 
     /** Flips the collapse state of one row of {@code rootId}'s tree. */
@@ -214,17 +222,17 @@ public final class CraftHelper {
 
     // ------------------------------------------------------------------ build
 
-    private CraftTree.Inputs inputs(SBSConfig.CraftHelperSettings cfg) {
+    private CraftTree.Inputs inputs(SBSConfig.CraftHelperSettings cfg, Set<String> removed) {
         RecipeRegistry registry = RecipeRegistry.getInstance();
         RecipeCostResolver resolver = RecipeCostResolver.getInstance();
         return new CraftTree.Inputs(registry::recipesFor, available, CraftPins.getInstance().recipeChoices(),
-                Math.max(1, cfg.maxDepth), resolver::unitCost);
+                Math.max(1, cfg.maxDepth), removed, resolver::unitCost);
     }
 
     private Model build(String id, int quantity, SBSConfig.CraftHelperSettings cfg) {
-        SkyBlockItemCatalog.Entry entry = SkyBlockItemCatalog.getInstance().byId(id);
-        String name = entry != null && entry.name != null ? entry.name : id;
-        CraftNode root = CraftTree.build(id, name, quantity, inputs(cfg));
+        String name = itemName(id);
+        List<String> removed = CraftPins.getInstance().removed(id);
+        CraftNode root = CraftTree.build(id, name, quantity, inputs(cfg, Set.copyOf(removed)));
         List<CraftRows.Row> rows = CraftRows.flatten(root,
                 toggled.getOrDefault(id, Set.of()), cfg.collapseCompleted);
 
@@ -236,10 +244,38 @@ public final class CraftHelper {
             out.add(rendered);
             width = Math.max(width, rendered.width());
         }
-        ItemRef icon = new ItemRef(id, entry != null ? entry.material : null, name, 1);
+        ItemRef icon = itemRef(id, name);
+        // A sack that was never opened is invisible to the mod, which reads as "sacks do not count".
+        Component note = cfg.countSacks && !SackStock.getInstance().anySackRead()
+                ? Component.literal("Open each sack once to count it") : null;
+        if (note != null) {
+            width = Math.max(width, font.width(note));
+        }
         Component title = Component.literal(name);
         return new Model(id, icon, title, rarityColor(id), quantity, root, List.copyOf(out), width,
-                ++modelVersion);
+                removed.isEmpty() ? null : Component.literal(removed.size() + " removed - restore..."),
+                note, ++modelVersion);
+    }
+
+    /** How a removed row reads in the restore list: its name, and the ingredient it sat under. */
+    public static String removedName(String itemKey) {
+        int cut = itemKey.lastIndexOf('/');
+        String name = itemName(itemKey.substring(cut + 1));
+        if (cut < 0) {
+            return name;
+        }
+        return name + " (in " + itemName(itemKey.substring(itemKey.lastIndexOf('/', cut - 1) + 1, cut)) + ")";
+    }
+
+    /** The item as the recipe views take it, with its icon material when the catalogue knows it. */
+    public static ItemRef itemRef(String id, String name) {
+        SkyBlockItemCatalog.Entry entry = SkyBlockItemCatalog.getInstance().byId(id);
+        return new ItemRef(id, entry != null ? entry.material : null, name, 1);
+    }
+
+    private static String itemName(String id) {
+        SkyBlockItemCatalog.Entry entry = SkyBlockItemCatalog.getInstance().byId(id);
+        return entry != null && entry.name != null ? entry.name : id;
     }
 
     private static RenderRow render(Font font, CraftRows.Row row) {

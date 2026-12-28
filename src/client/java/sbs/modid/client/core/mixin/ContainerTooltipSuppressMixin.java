@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -60,13 +60,13 @@ public abstract class ContainerTooltipSuppressMixin {
         if (RecipeOverlay.getInstance().coversForTooltip(screen, mouseX, mouseY)) {
             return "Recipe Viewer";
         }
-        if (sbs.modid.client.economy.calculator.CalculatorOverlay.getInstance()
-                .coversForTooltip(screen, mouseX, mouseY)) {
-            return "Calculator";
+        // Any window in front of the menu: the tooltip is drawn above them, so it must not come
+        // from a slot one of them hides.
+        if (sbs.modid.client.core.render.ScreenForeground.windowCovers(screen, mouseX, mouseY)) {
+            return "floating window";
         }
-        if (sbs.modid.client.skills.garden.ui.GardenPlotsOverlay.getInstance()
-                .coversForTooltip(screen, mouseX, mouseY)) {
-            return "Garden Plots";
+        if (sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().coversForTooltip(mouseX, mouseY)) {
+            return "Craft Helper";
         }
         if (sbs.modid.client.dungeons.terminal.TerminalBoardOverlay.getInstance()
                 .coversForTooltip(screen, mouseX, mouseY)) {

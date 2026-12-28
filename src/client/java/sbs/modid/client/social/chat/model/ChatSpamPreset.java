@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -56,11 +56,31 @@ public enum ChatSpamPreset {
             "This ability is on cooldown for \\d+s\\."),
     ABILITY_READY("abilityReady", "Ability Ready",
             "'<Ability> is ready to use! Press DROP to activate it!'",
-            ".+ is ready to use! Press DROP to activate it!");
+            ".+ is ready to use! Press DROP to activate it!"),
+    STASH("stash", "Stash Reminder",
+            "'You have 5 items stashed away!' and the 'CLICK HERE to pick them up' line under it."
+                    + " The notice that something was just put into your stash stays visible.",
+            "You have [\\d,]+ (?:items?|materials?) stashed away!?(?:\\s.*)?"
+                    + "|\\(This totals [\\d,]+ types? of (?:items?|materials?) stashed!?\\)(?:\\s.*)?"
+                    + "|>+ CLICK HERE to pick (?:it|them) up! <+"),
+    GUILD_XP("guildXp", "Guild & Event XP",
+            "'You earned 90 GEXP + 10 Event EXP from playing SkyBlock!'",
+            "You earned [\\d,]+ (?:GEXP|Event EXP)(?: \\+ [\\d,]+ (?:GEXP|Event EXP))* from playing .+"),
+    PROFILE_ID("profileId", "Profile ID",
+            "The 'Profile ID: ...' line on joining SkyBlock.",
+            "Profile ID: [0-9a-fA-F-]{32,36}"),
+    FIRE_SALE("fireSale", "Fire Sales",
+            "The FIRE SALE box that offers an item for a limited time.",
+            // One message with line breaks; the rows after the title start with the same sign.
+            "(?s:(?:\\S )?FIRE SALE(?: \\S)?(?:\\s+♨ .*)?)"
+                    + "|♨ .*(?:Fire Sales?|Community Shop|limited quantity|And \\d+ others?).*");
 
-    /** {@code [rank] name: }, {@code Party > }, {@code From }, … - a line somebody typed. */
+    /**
+     * {@code [rank] name: }, {@code Party > }, {@code From }, … - a line somebody typed.
+     * The game's own {@code Profile ID: <uuid>} has the shape of a name with a short tag, so it is excepted.
+     */
     private static final Pattern PLAYER_CHAT = Pattern.compile(
-            "^(?:(?:Party|Guild|Officer|Co-op) > |(?:From|To) |(?:\\[[^]]+] )*[A-Za-z0-9_]{1,16}(?: [^\\s:]{1,4})?: )");
+            "^(?!Profile ID: [0-9a-fA-F-]{32,36}$)(?:(?:Party|Guild|Officer|Co-op) > |(?:From|To) |(?:\\[[^]]+] )*[A-Za-z0-9_]{1,16}(?: [^\\s:]{1,4})?: )");
 
     /** The stacking counter a chat mod (or Better Chat itself) appends: {@code (3)} / {@code (x3)}. */
     private static final Pattern STACK_SUFFIX = Pattern.compile("\\s*\\(x?\\d+\\)$");

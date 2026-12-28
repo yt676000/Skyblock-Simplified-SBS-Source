@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -25,6 +25,7 @@ import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.api.GuiStateManager;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
+import sbs.modid.client.core.item.ItemAnalysis;
 import sbs.modid.client.core.item.SkyblockItem;
 import sbs.modid.client.core.location.SkyBlockLocation;
 import sbs.modid.client.core.util.PlainText;
@@ -175,9 +176,14 @@ public final class ItemProtection {
         return null;
     }
 
-    /** Whether a stack is protected either way. The per-frame decorator's question. */
+    /**
+     * Whether a stack is protected either way: {@link #protectionOf} without the name, from the cached
+     * item analysis, for surfaces that ask about hundreds of stacks per frame.
+     */
     public static boolean isProtected(ItemStack stack) {
-        return protectionOf(stack) != null;
+        ItemAnalysis item = ItemAnalysis.of(stack);
+        ProtectedItems store = ProtectedItems.getInstance();
+        return store.isProtectedUuid(item.uuid()) || store.isProtectedType(item.id());
     }
 
     /** The stack's display name with formatting stripped - for messages and for the store. */

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -89,7 +89,7 @@ public final class GardenHelpersModule implements SbsModule {
                         .describe("On the Garden, a visitor whose offer includes a rare reward (the "
                                 + "same list the Refuse-Guard uses) glows gold with \"★ Name · reward\" "
                                 + "above them. Only offers you have opened are known - a reward is "
-                                + "never guessed. Drawing only; nothing is clicked. Default: on."),
+                                + "never guessed. Drawing only; nothing is clicked. Default: off."),
                 SettingRow.toggle("Mark Unchecked Visitors", () -> cfg().visitorHighlightUnknown,
                         () -> { cfg().visitorHighlightUnknown = !cfg().visitorHighlightUnknown; save(); })
                         .describe("A small grey \"? Name · open to check\" over a visitor whose menu "
@@ -119,7 +119,7 @@ public final class GardenHelpersModule implements SbsModule {
                                 + "wants (\"Bazaar: Enchanted Hay Bale ×2\"). Clicking one opens that "
                                 + "item on the Bazaar with /bz - one command, only when you click, "
                                 + "nothing clicked for you after that. If the Bazaar refuses because "
-                                + "you have no Cookie Buff, a chat line says so. Default: on."),
+                                + "you have no Cookie Buff, a chat line says so. Default: off."),
                 SettingRow.toggle("Show Cost On Visitor Buttons", () -> cfg().visitorBazaarPrice,
                         () -> { cfg().visitorBazaarPrice = !cfg().visitorBazaarPrice; save(); })
                         .describe("Adds what buying the amount would cost right now (\"≈ 1.2M\", "
@@ -134,7 +134,7 @@ public final class GardenHelpersModule implements SbsModule {
                                 + "the coins per copper. A visitor whose menu you never opened says "
                                 + "so instead of being guessed. /sbs visitors prints it in chat with "
                                 + "each item a /bz link. Counts your inventory only - sacks are not "
-                                + "read yet. Default: on."),
+                                + "read yet. Default: off."),
                 SettingRow.toggle("Visitor Shopping Card", () -> cfg().visitorShoppingHud,
                         () -> { cfg().visitorShoppingHud = !cfg().visitorShoppingHud; save(); })
                         .describe("Shows the shopping list as a movable card while you are on the "

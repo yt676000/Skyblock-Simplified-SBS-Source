@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -17,12 +17,15 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.location.SkyBlockLocation;
+import sbs.modid.client.core.render.PackTexture;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
@@ -54,9 +57,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * MapColor#QUARTZ}, which is end stone, end stone bricks, sand, sandstone, birch and quartz alike -
  * without shipping or downloading any texture, and without touching the pack the player actually
  * uses. Two things happen while the toggle is on. The yellow cast is <i>always</i> removed: a vertex
- * colour can only multiply, so saturation is cancelled by multiplying with the cast's complement -
- * {@link #DESAT_R}/{@link #DESAT_G}/{@link #DESAT_B}, computed from the real texture averages so end
- * stone lands within a few points of neutral grey. And the slider is reverse brightness on top of
+ * colour can only multiply, so saturation is cancelled by multiplying with the cast's complement
+ * ({@link #neutralTint}), computed from the textures of the loaded resource packs so end stone lands
+ * within a few points of neutral grey whatever pack draws it. And the slider is reverse brightness on top of
  * that: 0% leaves the blocks their natural brightness (just grey instead of yellow), 100% is pitch
  * black.
  *
@@ -79,18 +82,27 @@ public final class EndVisuals {
     private static final String END_ISLAND = "The End";
 
     /**
-     * The multiply colour that cancels the pale family's yellow cast at full brightness.
-     *
-     * <p>Sampled, not guessed: the four defining textures average end stone (220,223,158), end stone
-     * bricks (218,224,162), sand (219,207,163) and birch planks (192,175,121) - family mean
-     * (212,207,151). Dividing each channel by the mean and normalising to the smallest (blue) gives
-     * this tint; multiplied on, end stone renders (157,163,158) - neutral grey at its own natural
-     * brightness, which is what "saturation zero, brightness untouched" means for a multiply-only
-     * channel.
+     * The multiply colour that cancels the pale family's yellow cast at full brightness, in vanilla's
+     * art. Its end stone, end stone bricks, sand and birch planks average (212,207,151); each channel
+     * divided by that and normalised to the smallest gives this tint. Used where a texture cannot be read.
      */
-    private static final int DESAT_R = 182;
-    private static final int DESAT_G = 186;
-    private static final int DESAT_B = 255;
+    private static final int VANILLA_NEUTRAL = 0xB6BAFF;
+    /** A strongly coloured texture is not taken all the way to grey: that would make it near black. */
+    private static final int MIN_CHANNEL = 96;
+
+    /** The textures each half of the pale family is judged by. */
+    private static final String[] END_STONE_TEXTURES = {"end_stone", "end_stone_bricks"};
+    private static final String[] OTHER_PALE_TEXTURES = {"sand", "birch_planks"};
+
+    /**
+     * {@link #neutralTint} of both halves in the loaded packs, and the resource revision they were read
+     * at. Read from the pack, not fixed: on end stone a pack paints blue, vanilla's tint, which is a
+     * strong blue, turned "grey" into more blue. End stone on its own, because packs repaint it and
+     * leave the sand alone. Client thread only.
+     */
+    private static int endStoneNeutral = VANILLA_NEUTRAL;
+    private static int otherNeutral = VANILLA_NEUTRAL;
+    private static int neutralsReadAt;
 
     /** The colour a glowing block is multiplied by at 100% intensity - pure magenta, full depth. */
     private static final int GLOW_R = 255;
@@ -111,8 +123,13 @@ public final class EndVisuals {
      * @param flatten  how far their vertex colours are pulled to white, 0..1 (1 = no shading left)
      * @param glowTint ARGB colour they are then multiplied by (white = leave the colour alone)
      * @param darkTint ARGB colour the pale blocks are multiplied by (0 = leave them alone)
+     * @param endStoneTint the same for end stone and what is made of it
      */
-    public record Shading(float emission, float flatten, int glowTint, int darkTint) {
+    public record Shading(float emission, float flatten, int glowTint, int darkTint, int endStoneTint) {
+
+        int darkTintOf(BlockState state) {
+            return isEndStone(state.getBlock()) ? endStoneTint : darkTint;
+        }
     }
 
     /** Published by the client thread, read by every chunk-build worker. */
@@ -137,6 +154,11 @@ public final class EndVisuals {
 
     // ------------------------------------------------------------------ the mesher's side
 
+    /** Whether a quad could be changed at all now. */
+    static boolean active() {
+        return shading != null;
+    }
+
     /**
      * Applies the End effects to one block quad, called for every quad the chunk mesher builds.
      *
@@ -155,7 +177,7 @@ public final class EndVisuals {
         // A plain field read on the state - the whole decision for both effects is this one lookup.
         MapColor color = state.getMapColor(level, pos);
         if (active.darkTint() != 0 && isPale(color)) {
-            quad.multiplyColor(active.darkTint());
+            quad.multiplyColor(active.darkTintOf(state));
             DARKENED_QUADS.incrementAndGet();
             return true;
         }
@@ -189,8 +211,9 @@ public final class EndVisuals {
         }
         MapColor color = state.getMapColor(level, pos);
         if (active.darkTint() != 0 && isPale(color)) {
+            int tint = active.darkTintOf(state);
             for (int vertex = 0; vertex < 4; vertex++) {
-                quad.color(vertex, ARGB.multiply(quad.color(vertex), active.darkTint()));
+                quad.color(vertex, ARGB.multiply(quad.color(vertex), tint));
             }
             DARKENED_QUADS_FABRIC.incrementAndGet();
             return true;
@@ -218,6 +241,12 @@ public final class EndVisuals {
      */
     private static boolean isPale(MapColor color) {
         return color == MapColor.SAND || color == MapColor.QUARTZ;
+    }
+
+    private static boolean isEndStone(Block block) {
+        return block == Blocks.END_STONE || block == Blocks.END_STONE_BRICKS
+                || block == Blocks.END_STONE_BRICK_SLAB || block == Blocks.END_STONE_BRICK_STAIRS
+                || block == Blocks.END_STONE_BRICK_WALL;
     }
 
     /**
@@ -302,10 +331,11 @@ public final class EndVisuals {
                     + " at " + pos.toShortString();
         }
         SkyblockSimplifiedSBS.LOGGER.info(
-                "[SBS][End] shading ON: emission={} flatten={} glowTint=#{} darkTint=#{} (light: {};"
+                "[SBS][End] shading ON: emission={} flatten={} glowTint=#{} darkTint=#{} endStoneTint=#{} (light: {};"
                         + " 15s mean the emission half has no headroom, the colour half always shows)",
                 String.format("%.2f", next.emission()), String.format("%.2f", next.flatten()),
-                Integer.toHexString(next.glowTint()), Integer.toHexString(next.darkTint()), light);
+                Integer.toHexString(next.glowTint()), Integer.toHexString(next.darkTint()),
+                Integer.toHexString(next.endStoneTint()), light);
     }
 
     /** The snapshot the settings and the current location add up to, or {@code null} for "off". */
@@ -317,8 +347,13 @@ public final class EndVisuals {
             return null;
         }
         float intensity = glow ? percent(cfg.endGlowIntensity) : 0f;
+        if (!dark) {
+            return new Shading(intensity, intensity, glowTint(intensity), 0, 0);
+        }
+        readNeutrals();
+        float strength = percent(cfg.darkEndStrength);
         return new Shading(intensity, intensity, glowTint(intensity),
-                dark ? darkTint(percent(cfg.darkEndStrength)) : 0);
+                darkTint(otherNeutral, strength), darkTint(endStoneNeutral, strength));
     }
 
     /** A stored percentage as a 0..1 fraction, tolerating an out-of-range value in an edited config. */
@@ -326,17 +361,53 @@ public final class EndVisuals {
         return Math.max(0, Math.min(100, stored)) / 100f;
     }
 
+    /** Reads the pale textures of the loaded packs once per resource reload. */
+    private static void readNeutrals() {
+        int revision = PackTexture.revision();
+        if (revision == neutralsReadAt) {
+            return;
+        }
+        neutralsReadAt = revision;
+        endStoneNeutral = neutralOf(END_STONE_TEXTURES);
+        otherNeutral = neutralOf(OTHER_PALE_TEXTURES);
+    }
+
+    private static int neutralOf(String[] textures) {
+        int red = 0;
+        int green = 0;
+        int blue = 0;
+        for (String texture : textures) {
+            int average = PackTexture.averageBlock(texture);
+            if (average < 0) {
+                return VANILLA_NEUTRAL;
+            }
+            red += ARGB.red(average);
+            green += ARGB.green(average);
+            blue += ARGB.blue(average);
+        }
+        return neutralTint(red, green, blue);
+    }
+
+    /**
+     * The colour that makes a texture of this average neutral grey when multiplied on: each channel is
+     * pulled down to the weakest one. Packed RGB; white for a texture that is black or grey already.
+     */
+    static int neutralTint(int red, int green, int blue) {
+        int weakest = Math.min(red, Math.min(green, blue));
+        return pulledTo(weakest, red) << 16 | pulledTo(weakest, green) << 8 | pulledTo(weakest, blue);
+    }
+
+    private static int pulledTo(int weakest, int channel) {
+        return channel == 0 ? 255 : Math.max(MIN_CHANNEL, Math.round(255f * weakest / channel));
+    }
+
     /**
      * The multiply colour for the requested darkness: the de-saturating tint scaled by reverse
-     * brightness - full grey brightness at 0, pitch black at 1. The yellow cast is gone at every
-     * setting; the slider only chooses how dark the grey is.
+     * brightness - full grey brightness at 0, pitch black at 1. The cast is gone at every setting; the
+     * slider only chooses how dark the grey is.
      */
-    private static int darkTint(float strength) {
-        float brightness = 1f - strength;
-        return ARGB.color(255,
-                Math.round(DESAT_R * brightness),
-                Math.round(DESAT_G * brightness),
-                Math.round(DESAT_B * brightness));
+    private static int darkTint(int neutral, float strength) {
+        return ARGB.scaleRGB(0xFF000000 | neutral, 1f - strength);
     }
 
     /** The multiply colour for the requested glow: white at 0 (untouched), the hot magenta at 1. */

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -64,7 +64,9 @@ public abstract class OverlayRenderMixin {
                                                         float partialTick, CallbackInfo ci) {
         Object self = this;
         if (self instanceof AbstractContainerScreen<?> container
-                && sbs.modid.client.ui.window.FloatingWindows.isContainerRaised()) {
+                && sbs.modid.client.ui.window.FloatingWindows.isContainerRaised()
+                && !sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance()
+                        .isWorkspaceActive(container)) {
             ScreenForeground.renderWindows(container, g, mouseX, mouseY);
         }
     }
@@ -106,6 +108,11 @@ public abstract class OverlayRenderMixin {
                     RenderTier.when(!sbs.modid.client.helper.sacks.SackOverlay.getInstance()
                             .suppressesContainerValue(container)),
                     () -> sbs.modid.client.economy.itemvalue.ContainerValueOverlay.getInstance().render(container, g));
+            // Sack Overlay: everything in the open sack, priced, in a panel BESIDE the menu. Here and
+            // not in ScreenForeground, so the hovered item's tooltip is flushed on top of the panel.
+            MenuRenderPriority.run("sacks.overlay",
+                    RenderTier.when(sbs.modid.client.helper.sacks.SackOverlay.getInstance().isActive(container)),
+                    () -> sbs.modid.client.helper.sacks.SackOverlay.getInstance().render(container, g, mouseX, mouseY));
             // Fishing profit tracker: full scrollable list over the inventory (cheaper catches too).
             MenuRenderPriority.run("fishing.hud", RenderTier.RELEVANT,
                     () -> sbs.modid.client.skills.fishing.render.FishingHud.renderInContainer(container, g, mouseX, mouseY));
@@ -141,7 +148,7 @@ public abstract class OverlayRenderMixin {
             // Dungeon terminal solver: green outline on the slots to click (display only, never clicks).
             MenuRenderPriority.run("dungeon.terminal_solver", RenderTier.RELEVANT,
                     () -> sbs.modid.client.dungeons.terminal.TerminalSolver.getInstance().render(container, g, mouseX, mouseY));
-            // Beacon Tuning: rings the colour / speed / pitch matching the beat (display only).
+            // Beacon Tuning: target and own beat side by side, a ring on each dial (display only).
             MenuRenderPriority.run("foraging.beacon_tuning", RenderTier.RELEVANT,
                     () -> sbs.modid.client.skills.foraging.logic.BeaconTuning.getInstance().render(container, g, mouseX, mouseY));
             // Leap Menu: class-colour outlines + letters on the Spirit Leap teammate slots.
@@ -158,6 +165,8 @@ public abstract class OverlayRenderMixin {
                             .render(container, g, mouseX, mouseY));
             MenuRenderPriority.run("inventory.buttons", RenderTier.RELEVANT,
                     () -> sbs.modid.client.helper.inventorybuttons.ui.InventoryButtonsOverlay.render(container, g, mouseX, mouseY));
+            // Last, so every tooltip queued above is in: it moves over the windows drawn after it.
+            ScreenForeground.holdTooltip(container, g);
         }
     }
 

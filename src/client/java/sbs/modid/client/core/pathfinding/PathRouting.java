@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -123,11 +123,11 @@ public final class PathRouting {
 
     /** The visible list's inputs while drawing is on. */
     private static Inputs inputs() {
-        boolean commissions = commissionRouting();
+        boolean commissions = commissionMarking();
         // With "mark all" off only the commission actually being routed to is drawn. The whole set is
         // still published - the multi-goal search needs every candidate to be able to say which is
         // nearest by route - so this is a drawing decision made here rather than a smaller set.
-        boolean onlyRouted = commissions && !cfg().miningHelpers.commissionRouteMarkAll;
+        boolean onlyRouted = commissions && !cfg().miningHelpers.commissionSpots;
         Waypoint routedCommission = onlyRouted
                 ? PathfindingManager.getInstance().target(RouteSource.COMMISSIONS) : null;
         // DEV-ONLY: personal dev waypoints/routes; player sources have their own terms
@@ -184,6 +184,12 @@ public final class PathRouting {
         return mining.enabled && mining.commissions && mining.commissionRoute;
     }
 
+    /** Whether commission places are marked at all: as highlighted spots, as the route's target, or both. */
+    public static boolean commissionMarking() {
+        var mining = cfg().miningHelpers;
+        return mining.enabled && mining.commissions && (mining.commissionSpots || mining.commissionRoute);
+    }
+
     /**
      * Whether the Hideyho finder wants a route to the next hiding spot it has published.
      *
@@ -206,7 +212,7 @@ public final class PathRouting {
     public static boolean drawingWaypoints() {
         // DEV-ONLY: personal dev waypoints/routes; player sources have their own terms
         return (DevMode.ACTIVE && cfg().pathfinding.renderWaypoints) || questRouting()
-                || objectiveMarking() || mapMarking() || commissionRouting() || publishedMarking();
+                || objectiveMarking() || mapMarking() || commissionMarking() || publishedMarking();
     }
 
     /**
@@ -249,6 +255,11 @@ public final class PathRouting {
                 // The Fallen Star zone: only while its marker setting is on and an announced star is
                 // still live; cleared on time-out, with the module switched off, and on world change.
                 || WaypointStore.hasSource(Waypoint.SOURCE_FALLEN_STAR)
+                // Dwarven Mines helpers: the claim spot, the Gourmand's zone and the puzzle block each
+                // exist only while their setting is on and there is something to claim, mine or break.
+                || WaypointStore.hasSource(Waypoint.SOURCE_EMISSARY)
+                || WaypointStore.hasSource(Waypoint.SOURCE_GOURMAND)
+                || WaypointStore.hasSource(Waypoint.SOURCE_PUZZLER)
                 // Diana's three sets: published only while the toolkit is on, in the Hub, with the
                 // ritual awake - and cleared the moment any of that stops being true.
                 || WaypointStore.hasSource(Waypoint.SOURCE_DIANA_BURROW)
@@ -271,7 +282,8 @@ public final class PathRouting {
                 || waypoint.isHideyho() || waypoint.isTempleCheese()
                 || waypoint.isHollowsTarget() || waypoint.isDiana() || waypoint.isNpc()
                 || waypoint.isHollowsStructure() || waypoint.isM7Relic()
-                || waypoint.isMetalDetector() || waypoint.isFallenStar() || waypoint.isFishingHotspot();
+                || waypoint.isMetalDetector() || waypoint.isFallenStar() || waypoint.isFishingHotspot()
+                || waypoint.isDwarvenHelper();
     }
 
     /** Whether the NPC module wants its objective marker shown. */

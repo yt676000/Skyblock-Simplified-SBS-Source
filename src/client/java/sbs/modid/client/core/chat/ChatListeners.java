@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -20,6 +20,7 @@ import java.util.Locale;
 import static sbs.modid.client.core.chat.ChatDispatch.ANY_ISLAND;
 import static sbs.modid.client.core.chat.ChatDispatch.CRYSTAL_HOLLOWS;
 import static sbs.modid.client.core.chat.ChatDispatch.EVERY_LINE;
+import static sbs.modid.client.core.chat.ChatDispatch.SERVER_SYSTEM;
 import static sbs.modid.client.core.chat.ChatDispatch.any;
 import static sbs.modid.client.core.chat.ChatDispatch.anyIgnoreCase;
 import static sbs.modid.client.core.chat.ChatDispatch.or;
@@ -108,6 +109,11 @@ final class ChatListeners {
         // PARTY_LINE "Party > ", and the downtime announcement on a run-end line.
         add(l, "PartyChatCommands", ANY_ISLAND, any("Party > ", "> EXTRA STATS <", "KUUDRA DOWN!"), (p, r, m) ->
                 sbs.modid.client.social.chat.command.PartyChatCommands.getInstance().parseChat(r));
+        // BestFriendLine: both answers end in "a best friend!". BestFriendList: the header of its page.
+        add(l, "BestFriends", SERVER_SYSTEM, any(" a best friend!"), (p, r, m) ->
+                sbs.modid.client.social.chat.command.BestFriends.getInstance().onServerMessage(r));
+        add(l, "BestFriendList", SERVER_SYSTEM, any("Best Friends (Page "), (p, r, m) ->
+                sbs.modid.client.social.chat.command.BestFriends.getInstance().onListMessage(m));
         // RunEndDetector: the floor title, the summary lines and the two Kuudra end lines; plus the
         // server's "to re-queue into" offer and its "You have been re-queued!" confirmation.
         add(l, "AutoRequeue", ANY_ISLAND, any("Catacombs - ", "EXTRA STATS", "Team Score:", "KUUDRA DOWN!",
@@ -213,6 +219,9 @@ final class ChatListeners {
                         }
                     });
         });
+        // Craft Helper sack counts: startsWith("[Sacks]") on the stripped text.
+        add(l, "SackStock", ANY_ISLAND, any("[Sacks]"), (p, r, m) ->
+                sbs.modid.client.helper.sacks.logic.SackStock.getInstance().onChat(p.strip(), m));
         // startsWith("[Sacks]") on the raw text.
         add(l, "CollectionTracker", ANY_ISLAND, any("[Sacks]"), (p, r, m) ->
                 sbs.modid.client.skills.collection.CollectionTracker.getInstance().onChat(r, m));
@@ -248,6 +257,9 @@ final class ChatListeners {
         // CRASH: ^✯? ?A Fallen Star has crashed at ...
         add(l, "FallenStarTracker", ANY_ISLAND, any("A Fallen Star has crashed at"), (p, r, m) ->
                 sbs.modid.client.skills.mining.fallenstar.logic.FallenStarTracker.getInstance().onChat(r));
+        // Fetchur's riddle, the Puzzler's arrows, and the Mithril Gourmand's start, zone and end lines.
+        add(l, "DwarvenHelpers", ANY_ISLAND, any("[NPC]", "MITHRIL GOURMAND", "talk to Garry"), (p, r, m) ->
+                sbs.modid.client.skills.mining.dwarven.logic.DwarvenHelpers.getInstance().onChat(r));
         // WARP_LINE (?i): the warp / sending / evacuating / transfer / closed / full alternatives.
         // No island gate: it also reads the lines just after leaving the Hollows.
         add(l, "HollowsLobbyWatch", ANY_ISLAND, anyIgnoreCase("warp", "sending", "evacuating", "transfer",
@@ -291,6 +303,11 @@ final class ChatListeners {
         // Built from the chores' own triggers, so a new chore cannot be filtered out.
         add(l, "ReminderTracker", ANY_ISLAND, anyIgnoreCase(reminderTriggers()), (p, r, m) ->
                 sbs.modid.client.helper.reminder.logic.ReminderTracker.getInstance().onChat(r));
+        // Every pattern starts with "[NPC] Kat: ".
+        add(l, "KatUpgradeWatch", ANY_ISLAND, any("Kat: "), (p, r, m) ->
+                sbs.modid.client.helper.reminder.logic.KatUpgradeWatch.getInstance().onChat(r));
+        add(l, "KingTalismanWatch", ANY_ISLAND, any("[NPC]"), (p, r, m) ->
+                sbs.modid.client.helper.reminder.logic.KingTalismanWatch.getInstance().onChat(r));
         // DoorKeyChat: "... Key!", "Wither Key", "RIGHT CLICK on a ... door", "... door!", "BLOOD DOOR".
         add(l, "WitherDoorTracker", ANY_ISLAND, anyIgnoreCase("key", "door"), (p, r, m) ->
                 sbs.modid.client.dungeons.run.logic.WitherDoorTracker.getInstance().onChat(r));

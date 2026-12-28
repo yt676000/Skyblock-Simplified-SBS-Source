@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -217,6 +217,8 @@ public final class CommandRegistry {
         sbs(l, "keyboard", List.of(), "", "",
                 "Opens the Keyboard Overview: see which keys are free or taken, Minecraft's included, and change them.",
                 GENERAL);
+        sbs(l, "wardrobe", List.of(), "", "",
+                "Opens the wardrobe: put on wings, the SBS cape and an aura and set them up, with a preview.", QOL);
         sbs(l, "map", List.of(), "[place]", "<text>",
                 "Opens the island maps; with a place name, travels straight there.", QOL, "/sbs map bazaar");
         sbs(l, "chmap", List.of(), "[mark <label>|unmark [label]|share [structure|all] [pc|ac|gc|cc]]", "mark|unmark|share",

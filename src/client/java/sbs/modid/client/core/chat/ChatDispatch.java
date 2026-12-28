@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -64,11 +64,19 @@ public final class ChatDispatch {
     /** Island gates, each read at most once per line. */
     public static final Gate CRYSTAL_HOLLOWS = Line::crystalHollows;
 
+    /**
+     * Only what the server sent as a system message, not signed player chat and not a client message.
+     * On Hypixel that is no proof of who wrote it: player chat arrives as system messages too, so a
+     * listener that trusts a line has to match its whole shape as well.
+     */
+    public static final Gate SERVER_SYSTEM = line -> line.server;
+
     /** One chat line, as every prefilter sees it. */
     public static final class Line {
         String raw = "";
         String plain = "";
         boolean bypass;
+        boolean server;
         private byte hollows;   // 0 unknown, 1 yes, 2 no
 
         void set(String raw) {
@@ -188,8 +196,8 @@ public final class ChatDispatch {
         return listeners;
     }
 
-    /** One received chat line, from the chat mixin. */
-    public static void dispatch(Component message) {
+    /** One received chat line, from the chat mixin; {@code server} when it is a server system message. */
+    public static void dispatch(Component message, boolean server) {
         if (message == null) {
             return;
         }
@@ -197,6 +205,7 @@ public final class ChatDispatch {
             String raw = message.getString();
             Line line = depth == 0 ? SHARED : new Line();
             line.set(raw);
+            line.server = server;
             depth++;
             try {
                 run(listeners(), line, message);

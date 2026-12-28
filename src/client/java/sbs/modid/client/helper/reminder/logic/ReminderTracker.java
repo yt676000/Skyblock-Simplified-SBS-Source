@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -149,6 +149,10 @@ public final class ReminderTracker {
         String katPet = KatUpgradeWatch.getInstance().due(now, Math.max(0, cfg.repeatMinutes) * 60_000L);
         if (katPet != null) {
             ping(cfg, "Kat", katPet + " has finished upgrading - collect it from Kat");
+        }
+        String king = KingTalismanWatch.getInstance().due(now);
+        if (king != null) {
+            ping(cfg, "King", king);
         }
     }
 

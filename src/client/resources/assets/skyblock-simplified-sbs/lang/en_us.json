@@ -85,7 +85,7 @@
   "sbs.privacy.scope.carry_tickets.decline": "The carry board is unavailable.",
 
   "sbs.privacy.scope.profile_data.title": "Profile, item and stat lookups",
-  "sbs.privacy.scope.profile_data.data": "Your SkyBlock profile id, data derived from your inventory and collections, and any player name you look up with the profile viewer. Without a licence: a free token issued for your Minecraft UUID, after the game confirms your account with Mojang (the same check as joining a server).",
+  "sbs.privacy.scope.profile_data.data": "Your SkyBlock profile id, data derived from your inventory and collections, and any player name you look up with the profile viewer. With Party Spirit Pet switched on: the id of the party member who dies first in a dungeon run. Without a licence: a free token issued for your Minecraft UUID, after the game confirms your account with Mojang (the same check as joining a server).",
   "sbs.privacy.scope.profile_data.why": "So the server can work out your stats, value your items and calculate flips for you. Items sent for valuation have their unique item id and timestamp stripped first.",
   "sbs.privacy.scope.profile_data.recipients": "The SBS backend. It fetches from the Hypixel API on your behalf using its own key.",
   "sbs.privacy.scope.profile_data.retention": "Looked-up profiles are cached for 15 minutes. Item valuations are not stored against your account. A free token is valid for 30 days; its record (stored as a hash, with your UUID) is deleted 30 days after it expires. Hashed IP addresses for abuse limits are kept for 48 hours.",
@@ -115,6 +115,7 @@
   "sbs.api.failure.no_licence": "Local ranking. A licence unlocks the full server ranking.",
   "sbs.api.failure.no_licence.headline": "Local ranking, worked out on your machine. A licence unlocks the full server ranking.",
   "sbs.api.failure.free_access": "PlayerViewer is temporarily unavailable. Try again in a few minutes.",
+  "sbs.pv.profile": "Profile",
   "sbs.pv.refresh": "Refresh",
   "sbs.pv.refresh.cooldown": "Refresh (%ss)",
   "sbs.pv.updated.now": "Updated just now",

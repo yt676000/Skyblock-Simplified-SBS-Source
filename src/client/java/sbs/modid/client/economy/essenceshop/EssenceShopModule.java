@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -70,7 +70,7 @@ public final class EssenceShopModule implements SbsModule {
                                 + "costs to reach its top level, and the total for the whole shop "
                                 + "with maxed perks left out. The shop itself only ever states the "
                                 + "price of the next level, so this is not something the menu can "
-                                + "be read for. On by default; nothing is drawn anywhere else."),
+                                + "be read for. Off by default; nothing is drawn anywhere else."),
                 SettingRow.label(tableSummary()),
                 SettingRow.label("§8Drag the panel by its header; the '-' collapses it"),
 

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -9,6 +9,8 @@
 package sbs.modid.client.helper.floordrop;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import sbs.modid.client.core.api.GuiStateManager;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
@@ -18,11 +20,15 @@ import sbs.modid.client.core.module.SbsModule;
 import sbs.modid.client.core.render.OverlayColor;
 import sbs.modid.client.helper.floordrop.logic.FloorDropAreas;
 import sbs.modid.client.helper.floordrop.logic.FloorDropTracker;
+import sbs.modid.client.ui.screen.PickListScreen;
 import sbs.modid.client.ui.settings.SettingRow;
 import sbs.modid.client.ui.theme.ThemeColorPickerScreen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Floor Drops module (Skills): boxes the loot lying on the ground in Galatea, Torrhus Canyon and the
@@ -45,13 +51,14 @@ import java.util.List;
  *
  * <p><b>Off by default, and the page says why.</b> Three facts underneath this feature were named
  * rather than measured: that a floor drop arrives as an item display entity, that the item it is
- * built on is String, and that the particles around it are the ones configured here. All three are
+ * built on is String, and that the particles around it are the ones configured here. The first two
+ * held on Galatea (tester, 2026-12-28). All three are
  * logged as {@code [SBS][FloorDrop]} every few seconds while the feature is on, and the page prints
  * both what the last sweep walked past and the items it was made of - so one trip into Galatea
  * settles them without an update. See {@code docs/features/floor-drop-highlight.md}.
  *
  * <p><b>There is no draw-through-walls row, and its absence is deliberate.</b> A drop with terrain
- * in the way is not drawn at all. The page carries a label saying so, because a player who has set
+ * in the way is not drawn, unless the player saw it in the last seconds (Remember Seen Drops). The page carries a label saying so, because a player who has set
  * that row on the mod's other highlighters will look for it here and a missing row reads as a bug
  * until something says otherwise.
  */
@@ -88,7 +95,7 @@ public final class FloorDropModule implements SbsModule {
     @Override
     public String description() {
         return "Boxes the loot lying on the ground in Galatea, Torrhus Canyon and the Critter "
-                + "Safari, with a pointer line and the distance to it";
+                + "Safari, where Mudworm shards come from, with a pointer line and the distance";
     }
 
     @Override
@@ -118,8 +125,11 @@ public final class FloorDropModule implements SbsModule {
                 SettingRow.toggle("Floor Drops", () -> cfg().enabled,
                                 () -> { cfg().enabled = !cfg().enabled; save(); })
                         .anchor("floor_drops_enabled")
-                        .describe("Boxes the loot lying on the ground - the drops you have to walk "
-                                + "over to collect - with what it is above the box. Only ever runs "
+                        .describe("Boxes the loot lying on the ground - the drops you have to click "
+                                + "to collect - with what it is above the box. On Galatea they hold "
+                                + "Mudworm shards, logs and rarely an Invisibug shard; which one "
+                                + "shows only once you click. A drop made of several pieces gets one "
+                                + "box, on the block it lies in. Only ever runs "
                                 + "in " + FloorDropAreas.describe() + "; everywhere else it costs "
                                 + "nothing at all. Off by default; see the note at the bottom of "
                                 + "this page."),
@@ -141,14 +151,27 @@ public final class FloorDropModule implements SbsModule {
                         .describe("A line from your crosshair to the drop, so you know which way to "
                                 + "walk before the box is even on screen. On by default."),
 
+                SettingRow.toggle("Label Over The Box", () -> cfg().showLabel,
+                                () -> { cfg().showLabel = !cfg().showLabel; save(); })
+                        .anchor("floor_drops_label")
+                        .describe("The name of the drop over its box. Off draws only the box, and the "
+                                + "pointer line if that is on. On by default."),
+
                 SettingRow.toggle("Distance On Labels", () -> cfg().showDistance,
                                 () -> { cfg().showDistance = !cfg().showDistance; save(); })
                         .anchor("floor_drops_distance")
                         .describe("Adds how far away a drop is to its label (\"Enchanted Bone "
-                                + "§712m§r\"), measured from you rather than from the camera. On by "
-                                + "default."),
+                                + "§712m§r\"), measured from you rather than from the camera. Shows "
+                                + "nothing while the label is off. On by default."),
 
-                SettingRow.label("§8A drop behind terrain is not drawn - there is no row for it"),
+                SettingRow.rangeSlider("Remember Seen Drops", 0, 60, () -> cfg().rememberSeconds,
+                                value -> { cfg().rememberSeconds = value; save(); }, "s")
+                        .anchor("floor_drops_remember")
+                        .describe("How long a drop you have seen stays marked after it went out of "
+                                + "sight, with a thinner, fainter box that also shows behind "
+                                + "terrain. A drop picked up near you loses its box at once. "
+                                + "0 switches it off. Default: 10 seconds."),
+                SettingRow.label("§8A drop you have not seen yet is never drawn behind terrain"),
 
                 SettingRow.rangeSlider("Maximum Distance", 8, 128, () -> cfg().renderDistance,
                                 value -> { cfg().renderDistance = value; save(); }, "m")
@@ -169,7 +192,7 @@ public final class FloorDropModule implements SbsModule {
         List<SettingRow> rows = new ArrayList<>();
         rows.add(SettingRow.label("§8—— What Counts As A Drop ——"));
 
-        rows.add(SettingRow.text("Drop Item Types", DEFAULT_ITEM_TYPES, 96,
+        rows.add(SettingRow.text("Drop Item Types", DEFAULT_ITEM_TYPES, 1024,
                         () -> cfg().itemTypes == null ? "" : cfg().itemTypes,
                         value -> {
                             cfg().itemTypes = value == null ? "" : value.trim();
@@ -184,6 +207,12 @@ public final class FloorDropModule implements SbsModule {
                         + DEFAULT_ITEM_TYPES + ". The Accuracy rows below list what is actually "
                         + "standing around you, which is how this field gets a different value if "
                         + "some drop turns out to be built on something else."));
+        rows.add(SettingRow.button("Pick Item Types...", () -> pick("Select Item Types", "Search items...",
+                        BuiltInRegistries.ITEM.keySet(), () -> cfg().itemTypes,
+                        value -> { cfg().itemTypes = value; save(); }))
+                .anchor("floor_drops_item_types_pick")
+                .describe("Opens a searchable list of every item in the game to tick instead of "
+                        + "typing. It fills in the field above."));
 
         rows.add(SettingRow.rangeSlider("Ground Within", 0, 8, () -> cfg().groundWithin,
                         value -> { cfg().groundWithin = value; save(); }, "m")
@@ -215,7 +244,7 @@ public final class FloorDropModule implements SbsModule {
                         + "particle itself has not been confirmed. Switch it on if decoration is "
                         + "being boxed."));
 
-        rows.add(SettingRow.text("Particle Types", DEFAULT_PARTICLES, 96,
+        rows.add(SettingRow.text("Particle Types", DEFAULT_PARTICLES, 1024,
                         () -> cfg().particleTypes == null ? "" : cfg().particleTypes,
                         value -> {
                             cfg().particleTypes = value == null ? "" : value.trim();
@@ -226,6 +255,12 @@ public final class FloorDropModule implements SbsModule {
                         + "the game names them. A bare name is enough - \"happy_villager\" works. "
                         + "Default: " + DEFAULT_PARTICLES + ". The log line lists the ones actually "
                         + "arriving around you, which is how this field gets the right value."));
+        rows.add(SettingRow.button("Pick Particles...", () -> pick("Select Particles", "Search particles...",
+                        BuiltInRegistries.PARTICLE_TYPE.keySet(), () -> cfg().particleTypes,
+                        value -> { cfg().particleTypes = value; save(); }))
+                .anchor("floor_drops_particle_types_pick")
+                .describe("Opens a searchable list of every particle in the game to tick instead of "
+                        + "typing. It fills in the field above."));
 
         rows.add(SettingRow.text("Only These Drops", "any drop", 96,
                         () -> cfg().itemFilter == null ? "" : cfg().itemFilter,
@@ -255,11 +290,9 @@ public final class FloorDropModule implements SbsModule {
         rows.add(SettingRow.label("§8Now: " + FloorDropTracker.getInstance().status()));
         rows.add(SettingRow.label("§8Items around you: " + FloorDropTracker.getInstance().typesLine()));
         rows.add(SettingRow.label("§8You are: " + SkyBlockLocation.describe()));
-        rows.add(SettingRow.label("§eNo floor drop has been captured in game yet."));
-        rows.add(SettingRow.label("§8Three things were named rather than measured: that a drop is"));
-        rows.add(SettingRow.label("§8an \"item display\" entity, that it is the String item, and"));
-        rows.add(SettingRow.label("§8that its particles are the ones set above. That is why this is"));
-        rows.add(SettingRow.label("§8off by default. All three are written to the log as"));
+        rows.add(SettingRow.label("§8Seen working on Galatea. Torrhus Canyon and the Critter Safari are"));
+        rows.add(SettingRow.label("§8unchecked, and so are the particles set above. That is why this is"));
+        rows.add(SettingRow.label("§8off by default. What the scan sees is written to the log as"));
         rows.add(SettingRow.label("§8[SBS][FloorDrop], and the row above lists the items in range,"));
         rows.add(SettingRow.label("§8so one trip fixes any of them from the rows above."));
         return rows;
@@ -275,5 +308,15 @@ public final class FloorDropModule implements SbsModule {
                 "Floor Drops  •  Highlight", current,
                 value -> { cfg().colorHex = value; save(); },
                 state.getCurrentScreen()));
+    }
+
+    /** Opens the tick list over a game registry; it writes the same field the text row does. */
+    private static void pick(String title, String hint, Set<Identifier> ids, Supplier<String> getter,
+                             Consumer<String> setter) {
+        List<PickListScreen.Entry> entries = ids.stream().sorted()
+                .map(id -> new PickListScreen.Entry(id.getPath(), id.getNamespace())).toList();
+        Minecraft.getInstance().setScreenAndShow(new PickListScreen(
+                GuiStateManager.getInstance().getCurrentScreen(),
+                PickListScreen.Source.commaSeparated(title, hint, entries, getter, setter)));
     }
 }

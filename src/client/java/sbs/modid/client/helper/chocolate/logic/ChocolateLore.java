@@ -1,12 +1,14 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
  */
 
 package sbs.modid.client.helper.chocolate.logic;
+
+import sbs.modid.client.helper.chocolate.model.FactoryUpgrade;
 
 import java.util.List;
 import java.util.Locale;
@@ -16,9 +18,10 @@ import java.util.regex.Pattern;
 /**
  * Pulls numbers out of Chocolate Factory lore, structurally rather than by remembered wording.
  *
- * <p><b>Nothing in here is {@code CONFIRMED}.</b> No session has opened the factory with
- * {@code /sbs probe} armed, so the keyword defaults are {@code ESTIMATED} and live in config where
- * one visit can correct them. What keeps that honest is the shape of the failure: a line that does
+ * <p><b>Captured 2026-12-27</b> with {@code /sbs probe}, a factory of the first prestige: the balance,
+ * the seven rabbits, the barn, a maxed upgrade and the locked slots ({@code ChocolateMenuTest}). Not
+ * captured: a running Time Tower, stray rabbits and the upgrades of later prestiges. The keywords stay
+ * in config for those. What keeps that honest is the shape of the failure: a line that does
  * not match yields "unknown", the slot is dropped from the ranking, and the panel shows fewer
  * entries. It can never invent a cost or a gain, so the recommendation is either right or absent.
  *
@@ -52,17 +55,30 @@ public final class ChocolateLore {
      * <p>The suffix may not be followed by a letter, and that guard is the whole reason it is
      * written out: without it {@code 3 boosts} parses as three billion, and {@code 2 tiers} as two
      * trillion. Every one of {@code k m b t} starts an ordinary English word.
+     *
+     * <p>The digits are possessive so that {@code 0.2x}, a multiplier, is no figure at all. Allowed
+     * to back off, it reads as {@code 0}, and {@code 12x} reads as {@code 1}.
      */
+    private static final String FIGURE =
+            "(?<![\\d.,])(\\d[\\d,]*+(?:\\.\\d+)?+)(?:\\s*([kKmMbBtT])(?![A-Za-z]))?+(?![A-Za-z])";
+
     private static final Pattern NUMBER =
-            Pattern.compile("(\\d[\\d,]*(?:\\.\\d+)?)(?:\\s*([kKmMbBtT]))?(?![A-Za-z])");
+            Pattern.compile(FIGURE);
 
     /** The same, but requiring the {@code +} that distinguishes "this adds" from "this is". */
     private static final Pattern ADDED =
-            Pattern.compile("\\+\\s*(\\d[\\d,]*(?:\\.\\d+)?)(?:\\s*([kKmMbBtT]))?(?![A-Za-z])");
+            Pattern.compile("\\+\\s*" + FIGURE);
+
+    /** Points from what an upgrade is now to what it becomes: "UPGRADE ➜ Rabbit Barn II". */
+    private static final char BECOMES = '\u279C';
+
+    private static final Pattern NOT_LETTERS = Pattern.compile("[^\\p{L}]+");
 
     /** A capacity pair: "123/150". */
     private static final Pattern CAPACITY =
             Pattern.compile("(\\d[\\d,]*)\\s*/\\s*(\\d[\\d,]*)");
+
+    private static final Pattern BALANCE = Pattern.compile(FIGURE + "\\s+Chocolate");
 
     /** What every reader returns when the lore did not yield the value. */
     public static final double UNKNOWN = -1;
@@ -82,11 +98,42 @@ public final class ChocolateLore {
     /**
      * The cost stated somewhere in {@code lore}, or {@link #UNKNOWN}.
      *
+     * <p>The factory writes the word as a heading and the figure under it - "Cost", then
+     * "500 Chocolate" - so a line that is nothing but a cost word hands over to the next line. Only
+     * such a line does: "Reduces the cost of your upgrades" is a sentence, and the number after it
+     * is not a price.
+     *
      * @param costWords comma-separated keywords that mark a line as a price line
      */
     public static double cost(List<String> lore, String costWords) {
-        String line = lineWith(lore, costWords);
-        return line == null ? UNKNOWN : number(line);
+        if (lore == null) {
+            return UNKNOWN;
+        }
+        for (int i = 0; i < lore.size(); i++) {
+            String line = lore.get(i);
+            if (line == null || !containsAny(line.toLowerCase(Locale.ROOT), costWords)) {
+                continue;
+            }
+            double here = number(line);
+            if (here != UNKNOWN) {
+                return here;
+            }
+            if (i + 1 < lore.size() && isOneOf(line, costWords)) {
+                return number(lore.get(i + 1));
+            }
+        }
+        return UNKNOWN;
+    }
+
+    /** Whether a line consists of one of the words and nothing else but punctuation. */
+    private static boolean isOneOf(String line, String words) {
+        String bare = NOT_LETTERS.matcher(line).replaceAll(" ").trim();
+        for (String word : words.split(",")) {
+            if (!word.isBlank() && bare.equalsIgnoreCase(word.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -96,17 +143,86 @@ public final class ChocolateLore {
      * upgrade produces in total, or what the factory already makes, carries a rate word too - the
      * plus sign is what distinguishes "this adds" from "this is", and reading the second as the
      * first would put an already-owned figure into a payback division.
+     *
+     * <p><b>A hired rabbit states two figures</b>, both with a plus: what it produces today, in its
+     * description, and what the upgrade offers, under the {@code ➜} line. Only the second is about
+     * the purchase, and it is the new total ("+24" for a rabbit that makes +23), so the gain is the
+     * difference. An offer that is not above today's figure can only be a step and is taken as it is.
      */
     public static double addedPerSecond(List<String> lore, String rateWords) {
-        String line = lineWith(lore, rateWords);
+        if (lore == null) {
+            return UNKNOWN;
+        }
+        int becomes = 0;
+        while (becomes < lore.size()
+                && (lore.get(becomes) == null || lore.get(becomes).indexOf(BECOMES) < 0)) {
+            becomes++;
+        }
+        if (becomes == lore.size()) {
+            return added(lineWith(lore, rateWords));
+        }
+        double offered = added(lineWith(lore.subList(becomes, lore.size()), rateWords));
+        double today = producedToday(lore.subList(0, becomes), rateWords);
+        return offered != UNKNOWN && today != UNKNOWN && offered > today ? offered - today : offered;
+    }
+
+    /**
+     * What a slot sells, or {@code null} for one without a price: a maxed upgrade, a locked "???", the
+     * prestige item, a plain button. A slot that has a price and adds no chocolate per second, like
+     * the barn, keeps the price and an unknown gain, which leaves it out of the ranking.
+     */
+    public static FactoryUpgrade upgrade(int slot, String name, List<String> lore, String costWords,
+                                         String rateWords) {
+        double cost = cost(lore, costWords);
+        if (cost == UNKNOWN) {
+            return null;
+        }
+        double gain = addedPerSecond(lore, rateWords);
+        return new FactoryUpgrade(slot, name, (long) cost, gain == UNKNOWN ? FactoryUpgrade.UNKNOWN : gain);
+    }
+
+    /**
+     * The {@code +N} of a description, whose sentence wraps wherever the line is full: "produce +235
+     * Chocolate" can have its "per second" on the next line. The figure is the last one before the
+     * rate word.
+     */
+    private static double producedToday(List<String> description, String rateWords) {
+        StringBuilder sentence = new StringBuilder();
+        for (String line : description) {
+            if (line != null) {
+                sentence.append(line.trim()).append(' ');
+            }
+        }
+        String text = sentence.toString();
+        int rate = indexOfAny(text.toLowerCase(Locale.ROOT), rateWords);
+        if (rate < 0) {
+            return UNKNOWN;
+        }
+        double last = UNKNOWN;
+        Matcher figure = ADDED.matcher(text.substring(0, rate));
+        while (figure.find()) {
+            last = scale(parse(figure.group(1)), figure.group(2));
+        }
+        return last;
+    }
+
+    private static double added(String line) {
         if (line == null) {
             return UNKNOWN;
         }
         Matcher added = ADDED.matcher(line);
-        if (!added.find()) {
-            return UNKNOWN;
-        }
-        return scale(parse(added.group(1)), added.group(2));
+        return added.find() ? scale(parse(added.group(1)), added.group(2)) : UNKNOWN;
+    }
+
+    /**
+     * Chocolate in hand, from the name of the item that shows it: "1,234,567 Chocolate".
+     *
+     * @return the amount, or {@link #UNKNOWN} for any other name
+     */
+    public static double balance(String name) {
+        Matcher match = name == null ? null : BALANCE.matcher(name.trim());
+        return match != null && match.matches()
+                ? scale(parse(match.group(1)), match.group(2)) : UNKNOWN;
     }
 
     /**
@@ -154,16 +270,23 @@ public final class ChocolateLore {
     }
 
     private static boolean containsAny(String lowerLine, String words) {
+        return indexOfAny(lowerLine, words) >= 0;
+    }
+
+    /** Where the first of the words stands in the line, or {@code -1}. */
+    private static int indexOfAny(String lowerLine, String words) {
+        int first = -1;
         if (words == null) {
-            return false;
+            return first;
         }
         for (String raw : words.split(",")) {
             String word = raw.trim().toLowerCase(Locale.ROOT);
-            if (!word.isEmpty() && lowerLine.contains(word)) {
-                return true;
+            int at = word.isEmpty() ? -1 : lowerLine.indexOf(word);
+            if (at >= 0 && (first < 0 || at < first)) {
+                first = at;
             }
         }
-        return false;
+        return first;
     }
 
     private static double parse(String digits) {

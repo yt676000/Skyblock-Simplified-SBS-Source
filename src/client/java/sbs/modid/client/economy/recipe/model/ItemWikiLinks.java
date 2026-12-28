@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -14,9 +14,9 @@ import sbs.modid.client.core.item.SkyblockItem;
 import java.util.Locale;
 
 /**
- * Builds Hypixel SkyBlock wiki page URLs from item display names – for the official wiki
- * ({@code wiki.hypixel.net}) and the community SkyBlock wiki
- * ({@code hypixelskyblock.minecraft.wiki}, a community wiki.gg wiki).
+ * Builds Hypixel SkyBlock wiki page URLs from item display names, for the community wiki
+ * ({@code hypixelskyblock.minecraft.wiki}). The official one ({@code wiki.hypixel.net}) was closed
+ * in July 2026 and only forwards to the forum post saying so.
  *
  * <p>Reforges are <b>not</b> part of the item name, so decorated live-stack names
  * ("Sharp Aspect of the End ✪✪", "[Lvl 80] Bat") must be cleaned before they become a page title.
@@ -27,21 +27,13 @@ import java.util.Locale;
  */
 public final class ItemWikiLinks {
 
-    /** The official Hypixel wiki; item pages are {@code /<Item_Name>}. */
-    public static final String OFFICIAL_BASE = "https://wiki.hypixel.net/";
-
-    /** The community SkyBlock wiki (wiki.gg); item pages are {@code /w/<Item_Name>}. */
+    /** The community SkyBlock wiki; item pages are {@code /w/<Item_Name>}. */
     public static final String SKYBLOCK_WIKI_BASE = "https://hypixelskyblock.minecraft.wiki/w/";
 
     private ItemWikiLinks() {
     }
 
-    /** Official-wiki URL for the (possibly decorated) display name. */
-    public static String officialUrl(String displayName) {
-        return OFFICIAL_BASE + pageTitle(displayName);
-    }
-
-    /** Community SkyBlock-wiki ({@code hypixelskyblock.minecraft.wiki}) URL for the display name. */
+    /** Wiki URL for the (possibly decorated) display name. */
     public static String skyblockWikiUrl(String displayName) {
         return SKYBLOCK_WIKI_BASE + pageTitle(displayName);
     }

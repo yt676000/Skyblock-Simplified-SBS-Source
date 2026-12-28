@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -637,7 +637,31 @@ public final class SkyblockNpcs {
         add("Birdwatcher Tim", "Critter Safari", "Critter Safari", 7.5, 88, 46.5);
         // ---------------------------------------------------------------- The Garden (item repo)
         add("Pesthunter Phillip", "The Garden", "The Garden", -25.5, 72, -13.5);
+        // ---------------------------------------------------------------- Shop NPCs (item repo, 2026-12-28)
+        add("Angler Marvin", "Hub", "Hub", 102.5, 68, -36.5);
+        add("Pig Shop", "Hub", "Hub", 15.5, 71, -8.5);
+        add("Vargul", "Hub", "Hub", -117.5, 62, 103.5);
+        add("Cultist Callum", "Dwarven Mines", "Dwarven Mines", -56.5, 108, -502.5);
+        add("Librarian Lynn", "Dwarven Mines", "Dwarven Mines", -4.5, 42, -432.5);
+        add("Old Man Duke", "Dwarven Mines", "Dwarven Mines", -15.5, 40, -424.5);
+        add("Golemsmith Gertrude", "Gold Mine", "Gold Mine", 9.5, 68, -292.5);
+        add("Old Man Limestone", "Gold Mine", "Gold Mine", 23.5, 67, -282.5);
+        add("Thomas Pickson Jr.", "Gold Mine", "Gold Mine", -3.5, 68, -264.5);
+        add("Husbandry Merchant", "The Farming Islands", "The Farming Islands", 116.5, 73, -255.5);
+        add("Old Election Box", "The Rift", "The Rift", -67.5, 57, -149.5);
+        add("SkyMart", "The Garden", "The Garden", -5.5, 73, -24.5);
     }
+
+    /** Shop NPCs without a fixed spot, or only there for an event (item repo descriptions, 2026-12-28). */
+    private static final Map<String, String> PLACE_NOTES = Map.of(
+            "duncan", "The Catacombs",
+            "trinity", "The Catacombs",
+            "zodd", "The Catacombs",
+            "golden dragon egg", "Dragon's Lair, Crystal Hollows",
+            "jade dragon", "Dragon's Lair, Galatea",
+            "sanger", "Torrhus Canyon",
+            "pig shop", "only in the Year of the Pig",
+            "vargul", "only during the Great Spook");
 
     private SkyblockNpcs() {
     }
@@ -674,6 +698,30 @@ public final class SkyblockNpcs {
             }
         }
         return entries.getFirst();
+    }
+
+    /**
+     * Where an NPC stands in words, longest wording first, so a caller can take the first that fits:
+     * zone, island and coordinates, then island and coordinates. A name in several places gives the
+     * one {@link #find} picks. Empty when nothing is known.
+     */
+    public static List<String> placeTexts(String displayName) {
+        String note = displayName == null ? null : PLACE_NOTES.get(key(displayName));
+        Npc npc = find(displayName);
+        if (npc == null) {
+            return note == null ? List.of() : List.of(note);
+        }
+        String spot = npc.island() + " (" + (int) Math.floor(npc.x()) + ", " + (int) Math.floor(npc.y())
+                + ", " + (int) Math.floor(npc.z()) + ")";
+        List<String> out = new ArrayList<>(3);
+        if (note != null) {
+            out.add(spot + ", " + note);
+        }
+        if (!npc.area().equals(npc.island())) {
+            out.add(npc.area() + ", " + spot);
+        }
+        out.add(spot);
+        return out;
     }
 
     /** Every NPC sharing a name, in table order (empty when the name is not catalogued). */

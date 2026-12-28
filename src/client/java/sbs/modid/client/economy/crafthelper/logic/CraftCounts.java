@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.item.ItemAnalysis;
-import sbs.modid.client.helper.sacks.logic.SackContents;
+import sbs.modid.client.helper.sacks.logic.SackStock;
 import sbs.modid.client.helper.storage.StorageIndex;
 import sbs.modid.client.helper.storage.StorageSource;
 
@@ -29,12 +29,10 @@ import java.util.Map;
  * Those snapshots are only as fresh as the last time each storage was open, and only exist for the
  * kinds the Storage Search settings index - a storage never opened counts as empty.
  *
- * <p>A sack slot's amount is in its lore, not its stack size, so it goes through
- * {@link SackContents#storedAmount}; when that lore is not understood the slot counts as its stack
- * size rather than as a confident zero.
+ * <p>Sacks go through {@link SackStock}: the last opened state plus what chat reported since.
  *
  * <p>Client thread only (live stacks). The stored part is cached against
- * {@link StorageIndex#revision()}, so a rebuild with no storage change walks the 36 inventory slots
+ * {@link SackStock#revision()}, which covers {@link StorageIndex#revision()}, so a rebuild with no storage change walks the 36 inventory slots
  * and nothing else.
  */
 final class CraftCounts {
@@ -77,18 +75,13 @@ final class CraftCounts {
             return Map.of();
         }
         StorageIndex index = StorageIndex.getInstance();
-        int revision = index.revision();
+        int revision = SackStock.getInstance().revision();
         if (revision == storedRevision && storedSacks == cfg.countSacks && storedStorage == cfg.countStorage) {
             return stored;
         }
         Map<String, Long> out = new HashMap<>();
         if (cfg.countSacks) {
-            for (StorageIndex.Snapshot snapshot : index.snapshotsOf(StorageSource.Kind.SACKS)) {
-                for (ItemStack stack : snapshot.items()) {
-                    long amount = SackContents.storedAmount(stack);
-                    add(out, stack, amount == SackContents.UNKNOWN ? (stack == null ? 0 : stack.getCount()) : amount);
-                }
-            }
+            out.putAll(SackStock.getInstance().amounts());
         }
         if (cfg.countStorage) {
             for (StorageIndex.Snapshot snapshot : index.snapshotsOf(STORAGE_KINDS)) {

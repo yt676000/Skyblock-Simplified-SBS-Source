@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -65,8 +65,9 @@ public abstract class ContainerSearchBarMixin implements ContainerEventHandler {
             cir.setReturnValue(true);
             return;
         }
-        // Craft Helper card: drawn after the floating windows (ScreenForeground), so it is asked before them.
-        if (sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().handleClick(self, event)) {
+        // Craft Helper card: drawn under the floating windows (ScreenForeground), so not where one covers it.
+        if (!sbs.modid.client.core.render.ScreenForeground.windowCovers(self, event.x(), event.y())
+                && sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().handleClick(self, event)) {
             cir.setReturnValue(true);
             return;
         }
@@ -101,7 +102,7 @@ public abstract class ContainerSearchBarMixin implements ContainerEventHandler {
         // The storage workspace is exclusive: it takes every click before any floating window, so
         // no half-usable window can sit on top of the full UI.
         if (sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance().isWorkspaceActive(self)) {
-            sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance().handleClick(self, event);
+            sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance().handleClick(self, event, doubled);
             cir.setReturnValue(true);
             return;
         }
@@ -122,7 +123,7 @@ public abstract class ContainerSearchBarMixin implements ContainerEventHandler {
         // The overlays painted over the menu: Loadouts / Pets cover it whole (their grids map clicks
         // onto the real slots), the storage overview does the same for Hypixel's Storage menu, and
         // the Recipe Viewer's static panel sits beside it.
-        if (sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance().handleClick(self, event)) {
+        if (sbs.modid.client.helper.storage.StorageOverviewOverlay.getInstance().handleClick(self, event, doubled)) {
             cir.setReturnValue(true);
             return;
         }
@@ -401,8 +402,9 @@ public abstract class ContainerSearchBarMixin implements ContainerEventHandler {
         // container's - asking the container first is what made the Ender Chest rows stop scrolling
         // as soon as the menu had been clicked once: the raised container claimed the wheel for its
         // whole rectangle, overlay on top or not.
-        // The Craft Helper card scrolls only under the cursor.
-        if (sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().handleScroll(mouseX, mouseY, scrollY)) {
+        // The Craft Helper card scrolls only under the cursor, and not under a window.
+        if (!sbs.modid.client.core.render.ScreenForeground.windowCovers(self, mouseX, mouseY)
+                && sbs.modid.client.economy.crafthelper.ui.CraftHelperHud.getInstance().handleScroll(mouseX, mouseY, scrollY)) {
             cir.setReturnValue(true);
             return;
         }

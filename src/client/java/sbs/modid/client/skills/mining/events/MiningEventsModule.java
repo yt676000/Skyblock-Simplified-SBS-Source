@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -83,7 +83,7 @@ public final class MiningEventsModule implements SbsModule {
                         () -> { cfg().enabled = !cfg().enabled; save(); })
                 .describe("Follows the lobby events of the Dwarven Mines and the Crystal Hollows (2x Powder, "
                         + "Gone with the Wind, Better Together, Goblin Raid, Raffle, Mithril Gourmand) from "
-                        + "their chat lines. Default: on."));
+                        + "their chat lines. Default: off."));
         rows.add(SettingRow.toggle("Mining Events HUD", () -> cfg().hud,
                         () -> { cfg().hud = !cfg().hud; save(); })
                 .describe("A card with the running event and its time left, and when the next one starts. "

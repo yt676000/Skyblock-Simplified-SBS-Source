@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.economy.prices.BazaarPriceCache;
+import sbs.modid.client.core.item.ItemAnalysis;
 import sbs.modid.client.core.item.SkyblockItem;
 import sbs.modid.client.economy.recipe.logic.SkyBlockItemCatalog;
 import sbs.modid.client.skills.fishing.model.FishingData;
@@ -49,7 +50,8 @@ import java.util.regex.Pattern;
  *       ({@link FishingData#isNeverLoot}) – is refused on this channel entirely: it is carried and
  *       worn, never fished up, and the held rod or worn suit streaming back in after a lobby swap
  *       used to book as a catch. Announced equipment <b>drops</b> (Yeti Rod, Squid Boots) still
- *       count via their "RARE DROP!" chat line.</li>
+ *       count via their "RARE DROP!" chat line. A single item the player carried before
+ *       ({@link CarriedItems}) is never a gain, whatever its id.</li>
  *   <li><b>Sack items</b> never touch the inventory – with sacks, most of a fishing session goes
  *       straight past the diff, which is why the tracker looked dead for sack owners. The
  *       "[Sacks] +N items" chat line carries the per-item breakdown in its <i>hover text</i>
@@ -303,6 +305,8 @@ public final class FishingTracker {
     private boolean noLandLogged;
     /** Throttle on the unexplained-pickup log. */
     private long lastUnexplainedLogAt;
+    /** Throttle on the returned-item log. */
+    private long lastReturnedLogAt;
 
     /** Until this moment inventory gains are a stash withdrawal, never loot. */
     private long stashSettleUntil;
@@ -430,6 +434,12 @@ public final class FishingTracker {
     private Map<String, Integer> lastCounts = new HashMap<>();
     /** The other half of the double buffer {@link #countInventory} fills, so a diff allocates no map. */
     private Map<String, Integer> scratchCounts = new HashMap<>();
+    /**
+     * Which single items the player has already carried, so a tool that leaves and comes back is not a
+     * catch. Survives {@link #reset()} and world changes on purpose: owning an item is not session data,
+     * and a lobby swap re-sending the inventory is one of the moments it is needed.
+     */
+    private final CarriedItems carriedItems = new CarriedItems();
     private boolean baselineReady;
     /** {@link sbs.modid.client.core.tick.InventoryChanges#revision} the baseline was read at. */
     private int countedRevision = -1;
@@ -1666,6 +1676,16 @@ public final class FishingTracker {
                 continue;
             }
             String gainedId = entry.getKey();
+            // An item carried before is the same item coming back (a swapped slot, a re-sent
+            // inventory, something dropped and picked up again), whatever was caught just before.
+            int returned = Math.min(gained, carriedItems.returned(gainedId));
+            if (returned > 0) {
+                gained -= returned;
+                logReturnedItem(gainedId, now);
+                if (gained == 0) {
+                    continue;
+                }
+            }
             if (sbs.modid.client.skills.fishing.model.SeaCreatureDropTable.isRareDrop(gainedId)) {
                 // A rare drop is judged by the kill behind it, not by the bite window: the Magma Lord
                 // Fragment of 2026-10-08 was picked up 35s after the last spawn line, mid-fight with
@@ -1760,6 +1780,16 @@ public final class FishingTracker {
         }
     }
 
+    /** An item the player already had came back and was not booked. Throttled: a slot swap can repeat. */
+    private void logReturnedItem(String itemId, long now) {
+        if (now - lastReturnedLogAt < 10_000L) {
+            return;
+        }
+        lastReturnedLogAt = now;
+        sbs.modid.SkyblockSimplifiedSBS.LOGGER.info(
+                "[SBS][Fishing][Drop] {} was carried before and came back - not booked", itemId);
+    }
+
     /** Makes {@code current} (the scratch map) the baseline; the old baseline becomes the scratch. */
     private void swapBaseline(Map<String, Integer> current) {
         scratchCounts = lastCounts;
@@ -1770,6 +1800,7 @@ public final class FishingTracker {
     private Map<String, Integer> countInventory(Player player) {
         Map<String, Integer> counts = scratchCounts;
         counts.clear();
+        carriedItems.beginScan();
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
@@ -1779,6 +1810,7 @@ public final class FishingTracker {
             String id = SkyblockItem.id(stack);
             if (id != null) {
                 counts.merge(id, stack.getCount(), Integer::sum);
+                carriedItems.see(id, ItemAnalysis.of(stack).uuid());
             }
         }
         return counts;

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import sbs.modid.client.economy.crafthelper.logic.CraftHelper;
 import sbs.modid.client.economy.crafthelper.logic.CraftPins;
+import sbs.modid.client.economy.crafthelper.logic.CraftTree;
 import sbs.modid.client.economy.crafthelper.model.CraftNode;
 import sbs.modid.client.economy.recipe.model.ItemRef;
 import sbs.modid.client.economy.recipe.model.SbsRecipe;
@@ -23,17 +24,21 @@ import sbs.modid.client.ui.theme.SBSTheme;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * One Craft Helper tree on screen: a header (icon, name, {@code - n +}, an action on the right), the
  * rows with their tree lines, a draggable scrollbar, and the recipe list a row opens when its item has
- * several recipes. The HUD card and the Recipe Viewer's Tree view each own one, in their own
+ * several recipes. Clicking an item's name opens its recipe, clicking left of it folds the row. Each
+ * row's cross, or a right-click anywhere on it, takes it out of the tree; while any row
+ * is removed, a line under the tree opens the list to put them back. The HUD card and the Recipe Viewer's Tree view each own one, in their own
  * coordinate space - the HUD maps the mouse through its transform before calling in.
  *
  * <p>Everything a frame draws comes from {@link CraftHelper.Model}, built on change; this class only
  * positions and draws it. The header's few widths are measured once per model version.
  *
- * <p>The recipe list follows the popup checklist in {@code ui/AGENTS.md}: drawn after the rows, offered
+ * <p>Both lists are one popup and follow the popup checklist in {@code ui/AGENTS.md}: drawn after the rows, offered
  * every click first, opaque, and the host suppresses its own hover tooltips while it is open.
  */
 public final class CraftTreePanel {
@@ -45,6 +50,9 @@ public final class CraftTreePanel {
     private static final Component MINUS = Component.literal("−");
     private static final Component PLUS = Component.literal("+");
     private static final Component CLOSE = Component.literal("✖");
+    /** Not the ✖ of a missing ingredient: on a row that already means "not held". */
+    static final Component REMOVE = Component.literal("×");
+    private static final Component ALL_REMOVED = Component.literal("Every ingredient is removed.");
 
     /** What the right end of the header does. */
     public enum Action {
@@ -55,6 +63,8 @@ public final class CraftTreePanel {
     }
 
     private final Action action;
+    /** Opens an item's recipe: beside the menu for the card, in place for the viewer. */
+    private final Consumer<ItemRef> openRecipe;
     private final SciFiScrollbar bar = new SciFiScrollbar();
     private int scroll;
 
@@ -78,29 +88,33 @@ public final class CraftTreePanel {
     private int actionW;
     private int minusW;
     private int plusW;
+    private int removeW;
     private Component actionText;
     private boolean actionOn;
 
-    // Recipe list popup.
-    private CraftNode menuNode;
+    // The popup: the recipes of a row, or the removed rows.
+    private boolean menuOpen;
+    private int menuCurrent;
+    private IntConsumer menuPick = index -> { };
     private List<Component> menuLines = List.of();
     private int menuX;
     private int menuY;
     private int menuW;
 
-    public CraftTreePanel(Action action) {
+    public CraftTreePanel(Action action, Consumer<ItemRef> openRecipe) {
         this.action = action;
+        this.openRecipe = openRecipe;
     }
 
     /** Whether the recipe list is open; the host suppresses its tooltips while it is. */
     public boolean popupOpen() {
-        return menuNode != null;
+        return menuOpen;
     }
 
     /** Back to the top and the list closed - on a new item. */
     public void reset() {
         scroll = 0;
-        menuNode = null;
+        menuOpen = false;
     }
 
     /** Height the panel wants for {@code rows} visible rows. */
@@ -127,7 +141,8 @@ public final class CraftTreePanel {
         this.h = h;
         this.lineH = font.lineHeight + 2;
         this.rowsTop = y + HEADER + PAD;
-        this.visibleRows = Math.max(1, (y + h - PAD - rowsTop) / lineH);
+        boolean restoreLine = model != null && model.removedText() != null;
+        this.visibleRows = Math.max(1, (y + h - PAD - rowsTop) / lineH - (model == null ? 0 : model.footerLines()));
         if (model == null) {
             return;
         }
@@ -141,37 +156,79 @@ public final class CraftTreePanel {
         bar.set(barX, rowsTop, visibleRows * lineH, rows.size(), visibleRows);
 
         if (rows.size() == 1 && model.root().children().isEmpty()) {
-            g.text(font, Component.literal(model.root().emptyReason()), x + PAD,
+            boolean allRemoved = restoreLine && model.root().stop() == CraftNode.Stop.NONE;
+            g.text(font, allRemoved ? ALL_REMOVED : Component.literal(model.root().emptyReason()), x + PAD,
                     rowsTop + lineH, SBSTheme.TEXT_MUTED);
         }
         int left = x + PAD;
         int right = x + w - PAD - GUTTER;
+        // The crosses have their own column, so a long name never runs into one.
+        int textRight = interactive ? removeLeft() : right;
         g.enableScissor(left, rowsTop, right, rowsTop + visibleRows * lineH);
         int end = Math.min(rows.size(), scroll + visibleRows);
         for (int i = scroll; i < end; i++) {
             CraftHelper.RenderRow row = rows.get(i);
             int ry = rowsTop + (i - scroll) * lineH;
-            if (interactive && menuNode == null && mouseX >= left && mouseX < right
-                    && mouseY >= ry && mouseY < ry + lineH) {
+            boolean hovered = interactive && !menuOpen && mouseX >= left && mouseX < right
+                    && mouseY >= ry && mouseY < ry + lineH;
+            if (hovered) {
                 g.fill(left, ry, right, ry + lineH, SBSTheme.CARD_BG_HOVER);
             }
             int ty = ry + 1;
+            if (interactive && removable(row)) {
+                g.text(font, REMOVE, textRight + 3, ty, hovered && mouseX >= textRight ? SBSTheme.ACCENT_BRIGHT
+                        : hovered ? CraftHelper.MISSING : SBSTheme.TEXT_MUTED);
+            }
+            g.enableScissor(left, ry, textRight, ry + lineH);
             g.text(font, row.connectors(), left, ty, SBSTheme.TEXT_MUTED);
             g.text(font, row.marker(), left + row.markerX(), ty, SBSTheme.ACCENT);
             g.text(font, row.mark(), left + row.markX(), ty, row.markColor());
             g.text(font, row.counts(), left + row.countsX(), ty, row.countsColor());
-            g.text(font, row.name(), left + row.nameX(), ty, row.nameColor());
+            g.text(font, row.name(), left + row.nameX(), ty,
+                    hovered && onName(row, mouseX - left) ? SBSTheme.ACCENT_BRIGHT : row.nameColor());
             if (row.recipeTag() != null) {
                 g.text(font, row.recipeTag(), left + row.recipeTagX(), ty,
                         row.row().node().recipeCount() > 1 ? SBSTheme.ACCENT : SBSTheme.TEXT_MUTED);
             }
+            g.disableScissor();
         }
         g.disableScissor();
+        if (restoreLine) {
+            int ry = rowsTop + visibleRows * lineH;
+            boolean hovered = interactive && !menuOpen && mouseX >= left && mouseX < right
+                    && mouseY >= ry && mouseY < ry + lineH;
+            g.text(font, model.removedText(), left, ry + 1, hovered ? SBSTheme.ACCENT_BRIGHT
+                    : interactive ? SBSTheme.ACCENT : SBSTheme.TEXT_MUTED);
+        }
+        if (model.note() != null) {
+            g.text(font, model.note(), left, rowsTop + (visibleRows + model.footerLines() - 1) * lineH + 1,
+                    SBSTheme.TEXT_MUTED);
+        }
         bar.render(g, scroll, interactive ? mouseX : Integer.MIN_VALUE, interactive ? mouseY : Integer.MIN_VALUE);
 
-        if (interactive && menuNode != null) {
+        if (interactive && menuOpen) {
             drawMenu(g, font, mouseX, mouseY);
         }
+    }
+
+    /**
+     * Every row but the top one can be taken out of the tree. On the HUD card the top row's cross
+     * takes the item itself off the card, finished or not.
+     */
+    private boolean removable(CraftHelper.RenderRow row) {
+        return row.row().depth() > 0 || action == Action.CLOSE;
+    }
+
+    /** Whether a point this far into the row is on the item's name, which opens its recipe. */
+    private boolean onName(CraftHelper.RenderRow row, double localX) {
+        return localX >= row.nameX() && localX < removeLeft() - (x + PAD)
+                && (row.recipeTag() == null || localX < row.recipeTagX())
+                && !CraftTree.COINS.equals(row.row().node().id());
+    }
+
+    /** Where the column of remove crosses starts; it ends where the rows do. */
+    private int removeLeft() {
+        return x + w - PAD - GUTTER - removeW - 6;
     }
 
     private void layoutHeader(Font font, CraftHelper.Model model) {
@@ -188,6 +245,7 @@ public final class CraftTreePanel {
         // Right to left, relative to the panel's right edge: action, gap, +, quantity, -.
         minusW = font.width(MINUS);
         plusW = font.width(PLUS);
+        removeW = font.width(REMOVE);
         actionX = actionW + PAD;
         plusX = actionX + 10 + plusW;
         quantityX = plusX + 4 + font.width(quantityText);
@@ -222,14 +280,13 @@ public final class CraftTreePanel {
         int menuH = menuLines.size() * lineH + 4;
         SciFiRender.roundedRectWithBorder(g, menuX, menuY, menuW, menuH, SBSTheme.CORNER_RADIUS,
                 SBSTheme.CARD_BG | 0xFF000000, SBSTheme.ACCENT);
-        int current = menuNode.recipeIndex();
         for (int i = 0; i < menuLines.size(); i++) {
             int ly = menuY + 2 + i * lineH;
             boolean hover = mouseX >= menuX && mouseX < menuX + menuW && mouseY >= ly && mouseY < ly + lineH;
             if (hover) {
                 g.fill(menuX + 1, ly, menuX + menuW - 1, ly + lineH, SBSTheme.CARD_BG_HOVER | 0xFF000000);
             }
-            g.text(font, menuLines.get(i), menuX + 4, ly + 1, i == current ? CraftHelper.DONE : SBSTheme.TEXT);
+            g.text(font, menuLines.get(i), menuX + 4, ly + 1, i == menuCurrent ? CraftHelper.DONE : SBSTheme.TEXT);
         }
     }
 
@@ -240,12 +297,19 @@ public final class CraftTreePanel {
         if (model == null) {
             return false;
         }
-        if (menuNode != null) {
+        if (menuOpen) {
             pickFromMenu(mx, my);
             return true;    // a click outside the open list closes it and does nothing else
         }
         if (mx < x || mx >= x + w || my < y || my >= y + h) {
             return false;
+        }
+        if (button == 1) {
+            CraftHelper.RenderRow row = rowAt(my);
+            if (row != null && removable(row)) {
+                remove(row);
+            }
+            return true;
         }
         if (button != 0) {
             return true;
@@ -257,11 +321,30 @@ public final class CraftTreePanel {
             headerClick(mx);
             return true;
         }
-        int index = scroll + (int) ((my - rowsTop) / lineH);
-        if (my >= rowsTop && index >= 0 && index < model.rows().size() && index < scroll + visibleRows) {
-            rowClick(model.rows().get(index), mx - (x + PAD), rowsTop + (index - scroll) * lineH);
+        int restoreTop = rowsTop + visibleRows * lineH;
+        if (model.removedText() != null && my >= restoreTop && my < restoreTop + lineH) {
+            openRestoreMenu(restoreTop);
+            return true;
+        }
+        CraftHelper.RenderRow row = rowAt(my);
+        if (row != null) {
+            rowClick(row, mx - (x + PAD), rowsTop + (int) ((my - rowsTop) / lineH) * lineH);
         }
         return true;
+    }
+
+    private CraftHelper.RenderRow rowAt(double my) {
+        int index = scroll + (int) ((my - rowsTop) / lineH);
+        return my >= rowsTop && index < model.rows().size() && index < scroll + visibleRows
+                ? model.rows().get(index) : null;
+    }
+
+    private void remove(CraftHelper.RenderRow row) {
+        if (row.row().depth() == 0) {
+            CraftPins.getInstance().removePin(model.id());
+        } else {
+            CraftPins.getInstance().removeRow(model.id(), row.row().itemKey());
+        }
     }
 
     private void headerClick(double mx) {
@@ -293,8 +376,17 @@ public final class CraftTreePanel {
 
     private void rowClick(CraftHelper.RenderRow row, double localX, int rowY) {
         CraftNode node = row.row().node();
+        double right = w - PAD * 2 - GUTTER;
+        if (removable(row) && localX >= removeLeft() - (x + PAD) && localX < right) {
+            remove(row);
+            return;
+        }
         if (row.recipeTag() != null && node.recipeCount() > 1 && localX >= row.recipeTagX()) {
-            openMenu(node, rowY);
+            openRecipeMenu(node, rowY);
+            return;
+        }
+        if (onName(row, localX)) {
+            openRecipe.accept(CraftHelper.itemRef(node.id(), node.name()));
             return;
         }
         if (row.row().expandable()) {
@@ -302,11 +394,9 @@ public final class CraftTreePanel {
         }
     }
 
-    private void openMenu(CraftNode node, int rowY) {
-        Font font = Minecraft.getInstance().font;
+    private void openRecipeMenu(CraftNode node, int rowY) {
         List<SbsRecipe> recipes = CraftHelper.getInstance().candidates(node.id());
-        List<Component> lines = new ArrayList<>(recipes.size());
-        int width = 0;
+        List<String> lines = new ArrayList<>(recipes.size());
         for (int i = 0; i < recipes.size(); i++) {
             StringBuilder text = new StringBuilder().append(i + 1).append(": ");
             List<ItemRef> ingredients = recipes.get(i).ingredients;
@@ -314,14 +404,42 @@ public final class CraftTreePanel {
                 ItemRef ingredient = ingredients.get(j);
                 text.append(j == 0 ? "" : ", ").append(ingredient.count).append("x ").append(ingredient.name);
             }
-            String line = font.plainSubstrByWidth(text.toString(), Math.max(60, w - 12));
+            lines.add(text.toString());
+        }
+        openMenu(lines, node.recipeIndex(), rowY,
+                index -> CraftPins.getInstance().chooseRecipe(node.id(), index));
+    }
+
+    /** "Restore All", then the removed rows, newest first, as many as the panel has room for. */
+    private void openRestoreMenu(int rowY) {
+        String rootId = model.id();
+        List<String> keys = CraftPins.getInstance().removed(rootId).reversed();
+        int room = Math.max(1, (h - 4) / lineH - 1);
+        List<String> lines = new ArrayList<>();
+        lines.add("Restore All");
+        for (int i = 0; i < Math.min(room, keys.size()); i++) {
+            lines.add(CraftHelper.removedName(keys.get(i)));
+        }
+        openMenu(lines, -1, rowY, index ->
+                CraftPins.getInstance().restoreRow(rootId, index == 0 ? null : keys.get(index - 1)));
+    }
+
+    /** Opens the popup beside the row at {@code rowY}; {@code pick} gets the index of a chosen line. */
+    private void openMenu(List<String> texts, int current, int rowY, IntConsumer pick) {
+        if (texts.isEmpty()) {
+            return;
+        }
+        Font font = Minecraft.getInstance().font;
+        List<Component> lines = new ArrayList<>(texts.size());
+        int width = 0;
+        for (String text : texts) {
+            String line = font.plainSubstrByWidth(text, Math.max(60, w - 12));
             lines.add(Component.literal(line));
             width = Math.max(width, font.width(line));
         }
-        if (lines.isEmpty()) {
-            return;
-        }
-        menuNode = node;
+        menuOpen = true;
+        menuCurrent = current;
+        menuPick = pick;
         menuLines = List.copyOf(lines);
         menuW = Math.min(width + 8, w - 4);
         menuX = x + w - menuW - 2;
@@ -336,10 +454,10 @@ public final class CraftTreePanel {
         if (mx >= menuX && mx < menuX + menuW && my >= menuY + 2) {
             int index = (int) ((my - menuY - 2) / lineH);
             if (index >= 0 && index < menuLines.size()) {
-                CraftPins.getInstance().chooseRecipe(menuNode.id(), index);
+                menuPick.accept(index);
             }
         }
-        menuNode = null;
+        menuOpen = false;
     }
 
     /** Wheel over the panel scrolls it. */
@@ -347,7 +465,7 @@ public final class CraftTreePanel {
         if (model == null || mx < x || mx >= x + w || my < y || my >= y + h) {
             return false;
         }
-        if (menuNode == null) {
+        if (!menuOpen) {
             int max = Math.max(0, model.rows().size() - visibleRows);
             scroll = Math.max(0, Math.min(max, scroll - (int) Math.signum(amount) * 3));
         }
@@ -364,10 +482,10 @@ public final class CraftTreePanel {
 
     /** Escape closes the recipe list first; returns whether it did. */
     public boolean escape() {
-        if (menuNode == null) {
+        if (!menuOpen) {
             return false;
         }
-        menuNode = null;
+        menuOpen = false;
         return true;
     }
 }

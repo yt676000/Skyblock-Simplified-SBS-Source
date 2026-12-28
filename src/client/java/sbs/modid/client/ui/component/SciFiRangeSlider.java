@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -11,12 +11,19 @@ package sbs.modid.client.ui.component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import sbs.modid.client.ui.render.RowText;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.theme.SBSTheme;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntConsumer;
 
 /**
@@ -37,6 +44,12 @@ import java.util.function.IntConsumer;
  * row to read its tooltip has silently changed the setting, and there is no undo. Only clicks and
  * drags inside the track move anything here. Arrow keys still work through
  * {@link AbstractSliderButton} once the row has focus.
+ *
+ * <p><b>The value box takes typing.</b> A click on it, or Enter while the row has focus, turns the
+ * number into a small input field. Enter or losing focus applies what was typed, clamped to the range;
+ * Escape drops it. A screen closes itself on Escape before any widget sees the key, and a click on
+ * empty space moves no focus, so a host asks {@link #claimKey} and {@link #commitOnOutsideClick} (or
+ * {@link #commitFocusedOnOutsideClick}) first; {@code SettingRowList} already does the latter.
  *
  * <p>The track shrinks before it would collide with the label, and its width is reserved from the
  * widest value the range can produce, so nothing on the row shifts while dragging.
@@ -70,6 +83,7 @@ public class SciFiRangeSlider extends AbstractSliderButton {
     private final int max;
     private final String unit;
     private final IntConsumer onChange;
+    private boolean halves;
 
     /** True while a drag that STARTED inside the track is in progress. */
     private boolean draggingTrack;
@@ -85,6 +99,9 @@ public class SciFiRangeSlider extends AbstractSliderButton {
      */
     private int lastReported = Integer.MIN_VALUE;
 
+    /** The input field over the value box while a number is being typed, else {@code null}. */
+    private EditBox editor;
+
     public SciFiRangeSlider(int x, int y, int width, int height, Component label,
                             int min, int max, int initial, String unit, IntConsumer onChange) {
         super(x, y, width, height, label,
@@ -94,6 +111,16 @@ public class SciFiRangeSlider extends AbstractSliderButton {
         this.max = max;
         this.unit = unit;
         this.onChange = onChange;
+    }
+
+    /** Makes one step half a unit: the range, the value and {@code onChange} then count halves. */
+    public SciFiRangeSlider inHalves() {
+        halves = true;
+        return this;
+    }
+
+    private String shown(int number) {
+        return halves ? TypedNumber.half(number) : String.valueOf(number);
     }
 
     private int intValue() {
@@ -107,7 +134,8 @@ public class SciFiRangeSlider extends AbstractSliderButton {
     /** Reserved from the widest value the range can produce, so nothing shifts as the number changes. */
     private int valueBoxWidth() {
         var font = Minecraft.getInstance().font;
-        int widest = Math.max(font.width(min + unit), font.width(max + unit));
+        int widest = Math.max(font.width(shown(halves ? min | 1 : min) + unit),
+                font.width(shown(halves ? max - 1 | 1 : max) + unit));
         return Math.max(VALUE_BOX_MIN_W, widest + VALUE_BOX_PAD * 2);
     }
 
@@ -160,12 +188,154 @@ public class SciFiRangeSlider extends AbstractSliderButton {
         setValue((mouseX - (trackX() + HANDLE_W / 2.0)) / usable);
     }
 
+    private boolean inValueBox(double mx, double my) {
+        int bx = valueBoxX();
+        return mx >= bx && mx <= bx + valueBoxWidth()
+                && my >= getY() + INSET_Y && my <= getY() + getHeight() - INSET_Y;
+    }
+
     // ------------------------------------------------------------------
-    // Input – restricted to the bounded track
+    // Typing a number
+    // ------------------------------------------------------------------
+
+    /** Whether a number is being typed right now, in which case every key belongs to this row. */
+    public boolean isEditing() {
+        return editor != null;
+    }
+
+    private void startEditing() {
+        var font = Minecraft.getInstance().font;
+        EditBox box = new EditBox(font, valueBoxX() + VALUE_BOX_PAD, getY() + (getHeight() - font.lineHeight) / 2,
+                valueBoxWidth() - VALUE_BOX_PAD * 2, font.lineHeight, label);
+        box.setBordered(false);
+        box.setTextColor(SBSTheme.TEXT);
+        box.setMaxLength(halves ? shown(max).length() + 2 : TypedNumber.maxLength(min, max));
+        box.setValue(shown(intValue()));
+        // Pasting does not come through charTyped, so what it brings along is taken out here.
+        box.setResponder(text -> {
+            String cleaned = halves ? text.replaceAll("[^0-9.,]", "") : TypedNumber.clean(text, min);
+            if (!cleaned.equals(text)) {
+                box.setValue(cleaned);
+            }
+        });
+        // All selected: the first digit replaces the old number.
+        box.moveCursorToEnd(false);
+        box.setHighlightPos(0);
+        box.setFocused(true);
+        editor = box;
+    }
+
+    /** Applies the typed number and closes the field; does nothing when none is open. */
+    public void commitEditing() {
+        EditBox box = editor;
+        if (box == null) {
+            return;
+        }
+        // Closed first: the setter may rebuild the list this row is in, which comes back here.
+        stopEditing();
+        Integer typed = halves ? TypedNumber.parseHalf(box.getValue(), min, max)
+                : TypedNumber.parse(box.getValue(), min, max);
+        if (typed != null && typed != intValue()) {
+            setValue((typed - min) / (double) (max - min));
+        }
+    }
+
+    private void stopEditing() {
+        EditBox box = editor;
+        editor = null;
+        if (box != null) {
+            box.setFocused(false);
+        }
+    }
+
+    @Override
+    public void setFocused(boolean focused) {
+        super.setFocused(focused);
+        if (!focused) {
+            commitEditing();
+        }
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (editor == null) {
+            if (this.active && event.isConfirmation()) {
+                startEditing();
+                return true;
+            }
+            return super.keyPressed(event);
+        }
+        if (event.isCycleFocus()) {
+            return false;   // the screen moves the focus on, which applies the number
+        }
+        if (event.isEscape()) {
+            stopEditing();
+        } else if (event.isConfirmation()) {
+            commitEditing();
+        } else {
+            editor.keyPressed(event);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (editor == null) {
+            return super.charTyped(event);
+        }
+        if (TypedNumber.allows(event.codepoint(), min)
+                || halves && (event.codepoint() == '.' || event.codepoint() == ',')) {
+            editor.charTyped(event);
+        }
+        return true;
+    }
+
+    /**
+     * Gives a key press to the slider of {@code screen} that is being typed into. A host with sliders
+     * asks this first in its {@code keyPressed}, before its own shortcuts and before vanilla closes it.
+     *
+     * @return true when the key was used and the host should stop
+     */
+    public static boolean claimKey(Screen screen, KeyEvent event) {
+        return screen.getFocused() instanceof SciFiRangeSlider slider && slider.isEditing()
+                && slider.keyPressed(event);
+    }
+
+    /** Applies a number being typed in one of {@code widgets} when the click lands outside its field. */
+    public static void commitOnOutsideClick(Iterable<? extends GuiEventListener> widgets, double x, double y) {
+        List<SciFiRangeSlider> open = new ArrayList<>(1);
+        for (GuiEventListener widget : widgets) {
+            if (widget instanceof SciFiRangeSlider slider && slider.isEditing() && !slider.inValueBox(x, y)) {
+                open.add(slider);
+            }
+        }
+        // After the walk: applying a number may rebuild the list it walks over.
+        open.forEach(SciFiRangeSlider::commitEditing);
+    }
+
+    /** {@link #commitOnOutsideClick} for a screen that holds its sliders directly. */
+    public static void commitFocusedOnOutsideClick(Screen screen, double x, double y) {
+        if (screen.getFocused() instanceof SciFiRangeSlider slider) {
+            commitOnOutsideClick(List.of(slider), x, y);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Input – restricted to the bounded track and the value box
     // ------------------------------------------------------------------
 
     @Override
     public void onClick(MouseButtonEvent event, boolean doubled) {
+        if (inValueBox(event.x(), event.y())) {
+            draggingTrack = false;
+            if (editor == null) {
+                startEditing();
+            } else {
+                editor.onClick(event, doubled);
+            }
+            return;
+        }
+        commitEditing();
         draggingTrack = inTrack(event.x(), event.y());
         if (draggingTrack) {
             setValueFromTrack(event.x());
@@ -252,9 +422,18 @@ public class SciFiRangeSlider extends AbstractSliderButton {
         // The value box, in the same column and at the same height as a toggle row's ON/OFF pill.
         int boxW = valueBoxWidth();
         int boxX = valueBoxX();
+        if (editor != null && !this.active) {
+            stopEditing();   // another setting switched this row off meanwhile
+        }
+        // Lights up under the cursor as well: that is what says the number can be clicked.
+        boolean boxHot = hot || editor != null || this.active && inValueBox(mouseX, mouseY);
         SciFiRender.roundedRectWithBorder(g, boxX, y + INSET_Y, boxW, h - INSET_Y * 2, 3,
-                SBSTheme.CARD_BG_DISABLED, hot ? SBSTheme.ACCENT_BRIGHT : SBSTheme.CARD_BORDER);
-        g.centeredText(font, Component.literal(intValue() + unit), boxX + boxW / 2, textY,
+                SBSTheme.CARD_BG_DISABLED, boxHot ? SBSTheme.ACCENT_BRIGHT : SBSTheme.CARD_BORDER);
+        if (editor != null) {
+            editor.extractRenderState(g, mouseX, mouseY, partialTick);
+            return;
+        }
+        g.centeredText(font, Component.literal(shown(intValue()) + unit), boxX + boxW / 2, textY,
                 this.active ? SBSTheme.ACCENT : SBSTheme.TEXT_MUTED);
     }
 }

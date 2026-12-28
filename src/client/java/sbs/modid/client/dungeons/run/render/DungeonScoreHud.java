@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.dungeons.run.logic.DungeonStateManager;
+import sbs.modid.client.dungeons.run.logic.PartySpiritPet;
 import sbs.modid.client.dungeons.run.model.DungeonBlessings;
 import sbs.modid.client.dungeons.run.model.DungeonScore;
 import sbs.modid.client.ui.hud.render.HudCard;
@@ -43,7 +44,31 @@ public final class DungeonScoreHud {
     private static final int LINE_GAP = 3;
     private static final int MIN_W = 150;
 
+    /** How often the owned pets are asked again; a pet is not bought in the middle of a run. */
+    private static final long SPIRIT_CHECK_MS = 10_000L;
+    private static long spiritCheckedAt;
+    private static boolean spiritOwned;
+
     private DungeonScoreHud() {
+    }
+
+    /** Whether the first death is counted as 1 point: set by hand, or by the pet that decides it. */
+    private static boolean spiritPet() {
+        var cfg = ConfigManager.getInstance().get().dungeons;
+        return cfg.spiritPetForScore || PartySpiritPet.getInstance().reduced(ownSpiritPet(cfg.spiritPetDetect));
+    }
+
+    /** Whether the Pets menu showed a legendary Spirit pet of the player's own. */
+    private static boolean ownSpiritPet(boolean detect) {
+        if (!detect) {
+            return false;
+        }
+        long now = System.currentTimeMillis();
+        if (now - spiritCheckedAt > SPIRIT_CHECK_MS) {
+            spiritCheckedAt = now;
+            spiritOwned = sbs.modid.client.helper.loadouts.LoadoutsOverlay.getInstance().ownsLegendaryPet("Spirit");
+        }
+        return spiritOwned;
     }
 
     /** Called from the HUD render hook once per frame. */
@@ -66,7 +91,7 @@ public final class DungeonScoreHud {
     private static void draw(GuiGraphicsExtractor g, DungeonStateManager state, int x, int y) {
         Font font = Minecraft.getInstance().font;
 
-        boolean spiritPet = ConfigManager.getInstance().get().dungeons.spiritPetForScore;
+        boolean spiritPet = spiritPet();
         DungeonScore.Result score = DungeonScore.compute(new DungeonScore.Inputs(
                 state.roomClearPct(), state.secretPct(), state.deaths(), state.crypts(),
                 state.elapsedSeconds(), spiritPet, false,

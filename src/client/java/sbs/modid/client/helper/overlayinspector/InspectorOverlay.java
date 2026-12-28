@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -22,8 +22,8 @@ import java.util.List;
 
 /**
  * What the Overlay Inspector puts on screen: the outline around the element under the pointer, the
- * card naming the mod that drew it, the optional list of every mod drawing this frame, and the
- * pointer itself.
+ * card naming the mod that drew it and the optional list of every mod drawing this frame. The pointer
+ * is the system cursor, which nothing here draws.
  *
  * <p>Drawn from the very end of the HUD pass and one stratum up, so it sits above everything it is
  * describing. Its own rectangles are excluded from the capture while it draws – otherwise the
@@ -34,28 +34,6 @@ public final class InspectorOverlay {
     private static final int PAD = 5;
     private static final int OUTLINE = 2;
     private static final int POINTER_GAP = 12;
-
-    /** Cursor art: {@code X} outline, {@code .} fill, space transparent. */
-    private static final String[] POINTER = {
-            "X        ",
-            "XX       ",
-            "X.X      ",
-            "X..X     ",
-            "X...X    ",
-            "X....X   ",
-            "X.....X  ",
-            "X......X ",
-            "X.......X",
-            "X....XXXX",
-            "X..X.X   ",
-            "X.X X.X  ",
-            "XX  X.X  ",
-            "X    X.X ",
-            "     XXX ",
-    };
-
-    private static final int POINTER_OUTLINE = 0xFF000000;
-    private static final int POINTER_FILL = 0xFFFFFFFF;
 
     private InspectorOverlay() {
     }
@@ -77,6 +55,7 @@ public final class InspectorOverlay {
             inspector.deactivate();
             return;
         }
+        inspector.holdPointer();
 
         int width = g.guiWidth();
         int height = g.guiHeight();
@@ -95,7 +74,6 @@ public final class InspectorOverlay {
                 drawModList(g, contributors);
             }
             drawCard(g, hovered, width, height);
-            drawPointer(g, (int) inspector.cursorX(), (int) inspector.cursorY());
         } finally {
             inspector.endSelfDraw();
             inspector.endFrame();
@@ -228,20 +206,5 @@ public final class InspectorOverlay {
         SciFiRender.roundedRect(g, x, y, width, height, SBSTheme.HUD_CORNER, SBSTheme.PANEL_BORDER);
         SciFiRender.roundedRectGradient(g, x + 1, y + 1, width - 2, height - 2,
                 SBSTheme.HUD_CORNER - 1, SBSTheme.PANEL_FILL_TOP, SBSTheme.PANEL_FILL_BOTTOM);
-    }
-
-    /** The pointer, drawn a pixel at a time so it reads as a cursor at any GUI scale. */
-    private static void drawPointer(GuiGraphicsExtractor g, int x, int y) {
-        for (int row = 0; row < POINTER.length; row++) {
-            String line = POINTER[row];
-            for (int column = 0; column < line.length(); column++) {
-                char pixel = line.charAt(column);
-                if (pixel == ' ') {
-                    continue;
-                }
-                int color = pixel == 'X' ? POINTER_OUTLINE : POINTER_FILL;
-                g.fill(x + column, y + row, x + column + 1, y + row + 1, color);
-            }
-        }
     }
 }

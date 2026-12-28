@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -93,8 +93,10 @@ public final class IslandCatalog {
                 "Crimson Fields", "The Wasteland", "Dragontail", "Scarleton", "Burning Desert",
                 "Blazing Volcano", "Mystic Marsh", "Barbarian Outpost", "Mage Outpost", "Dojo",
                 "The Bastion", "Belly of the Beast", "Ruins of Ashfang", "Stronghold");
+        // Hypixel rebuilt the Gold Mine as the Golemforge on 2026-12-08. The mod keeps the old name as
+        // the island's name - saved keybind filters and island lists use it - and answers to both.
         seed("Gold Mine",
-                "Gold Mine");
+                "Gold Mine", "Golemforge");
         seed("Deep Caverns",
                 "Deep Caverns", "Gunpowder Mines", "Lapis Quarry", "Pigmen's Den", "Slimehill",
                 "Diamond Reserve", "Obsidian Sanctuary");

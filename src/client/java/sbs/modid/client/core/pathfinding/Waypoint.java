@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -217,6 +217,12 @@ public final class Waypoint {
      * <p>Left {@link #routable}, for the reason {@link #SOURCE_METAL_DETECTOR} is.
      */
     public static final String SOURCE_FALLEN_STAR = "fallen_star";
+    /** Where a finished commission is claimed: the nearest Emissary, or the King. */
+    public static final String SOURCE_EMISSARY = "emissary";
+    /** The Mithril Gourmand's requested zone and Don Expresso, while the event runs. */
+    public static final String SOURCE_GOURMAND = "mithril_gourmand";
+    /** The block that solves the Puzzler's daily puzzle. */
+    public static final String SOURCE_PUZZLER = "puzzler";
 
     /**
      * {@link #source} value for the point the Hotspot Radar's readings cross at. Published with
@@ -357,6 +363,15 @@ public final class Waypoint {
     public MarkerLabelSize labelSize = MarkerLabelSize.NORMAL;
 
     /**
+     * Draw the label like a player's nametag: white on a dark plate, right above the box, instead of
+     * in the marker's colour on top of the beam.
+     */
+    public boolean nametag;
+
+    /** How many blocks below {@link #pos()} the box and nametag are drawn, for a position in the air. */
+    public int boxDrop;
+
+    /**
      * The 0..1 factor every alpha this marker is drawn with gets multiplied by: {@link #opacity},
      * further reduced by the near-fade once the camera is inside {@link #fadeWithin} blocks.
      *
@@ -449,6 +464,11 @@ public final class Waypoint {
     /** Whether this is the Fallen Star's approximate crash zone. */
     public boolean isFallenStar() {
         return SOURCE_FALLEN_STAR.equals(source);
+    }
+
+    /** Whether the Dwarven Mines helpers placed this: a claim spot, the Gourmand's zone or the puzzle block. */
+    public boolean isDwarvenHelper() {
+        return SOURCE_EMISSARY.equals(source) || SOURCE_GOURMAND.equals(source) || SOURCE_PUZZLER.equals(source);
     }
 
     /** Whether the Hotspot Radar Helper placed this waypoint - a radar estimate or a seen hotspot. */

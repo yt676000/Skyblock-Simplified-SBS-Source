@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -35,6 +35,7 @@ public class SciFiToggleButton extends AbstractButton {
     private final Component label;
     private final BooleanSupplier state;
     private final Runnable onToggle;
+    private String inactiveOn = "ON";
 
     public SciFiToggleButton(int x, int y, int width, int height,
                              Component label, BooleanSupplier state, Runnable onToggle) {
@@ -42,6 +43,20 @@ public class SciFiToggleButton extends AbstractButton {
         this.label = label;
         this.state = state;
         this.onToggle = onToggle;
+    }
+
+    /**
+     * What the pill says while this switch is on but greyed out by another setting. Without it such a
+     * switch says "ON", which reads as "working".
+     */
+    public SciFiToggleButton whileInactive(String word) {
+        this.inactiveOn = word;
+        return this;
+    }
+
+    /** The word on the pill for a switch in this state. Pure. */
+    static String pillWord(boolean on, boolean active, String inactiveOn) {
+        return !on ? "OFF" : active ? "ON" : inactiveOn;
     }
 
     @Override
@@ -66,17 +81,19 @@ public class SciFiToggleButton extends AbstractButton {
         SciFiRender.roundedRectWithBorder(g, x, y, w, h, SBSTheme.CORNER_RADIUS, bg, border);
 
         boolean on = state != null && state.getAsBoolean();
-        Component pill = Component.literal(on ? "ON" : "OFF");
-        int pillW = 28;
+        String word = pillWord(on, this.active, inactiveOn);
+        boolean lit = on && this.active;
+        int pillW = Math.max(28, font.width(word) + 10);
         int pillH = h - 6;
         int pillX = x + w - pillW - 6;
         int pillY = y + 3;
         // The label stops before the ON/OFF pill instead of running underneath it.
-        g.text(font, RowText.fit(font, label, pillX - (x + 8) - 6), x + 8, textY, SBSTheme.TEXT);
-        int pillFrame = on ? SBSTheme.TOGGLE_ON : SBSTheme.CARD_BORDER;
-        int pillText = on ? SBSTheme.TOGGLE_ON : SBSTheme.TEXT_MUTED;
+        g.text(font, RowText.fit(font, label, pillX - (x + 8) - 6), x + 8, textY,
+                this.active ? SBSTheme.TEXT : SBSTheme.TEXT_MUTED);
+        int pillFrame = lit ? SBSTheme.TOGGLE_ON : SBSTheme.CARD_BORDER;
+        int pillText = lit ? SBSTheme.TOGGLE_ON : SBSTheme.TEXT_MUTED;
         SciFiRender.roundedRectWithBorder(g, pillX, pillY, pillW, pillH, 3, SBSTheme.CARD_BG_DISABLED, pillFrame);
-        g.centeredText(font, pill, pillX + pillW / 2, textY, pillText);
+        g.centeredText(font, word, pillX + pillW / 2, textY, pillText);
     }
 
     @Override

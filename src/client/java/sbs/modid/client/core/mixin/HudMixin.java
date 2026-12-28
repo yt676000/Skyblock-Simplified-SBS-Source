@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -209,9 +209,9 @@ public class HudMixin {
     private void skyblockSimplified$hotbarHead(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotbarHead")) {
             if (!sbs$beginOrHide(g, HudElement.HOTBAR, ci)) {
-                // SBS hotbar theme + rarity tint: painted before the items so both sit UNDER the icons.
+                // SBS hotbar theme: painted before the items so it sits UNDER the icons. The rarity
+                // tint follows from hotbarSprites, once the background is down.
                 SBSHudRenderer.renderHotbarTheme(g);
-                RarityOverlay.renderHotbar(g);
             }
         }
     }
@@ -222,6 +222,9 @@ public class HudMixin {
      * {@code renderHotbarTheme} – dark rounded slot cells with an accent ring on the selected slot –
      * IS the hotbar instead of just a box glued behind the vanilla texture. Item icons are untouched
      * (they render through {@code extractSlot}, not through these sprites).
+     *
+     * <p>The rarity tint is drawn here too, right after the hotbar's background sprite: at HEAD that
+     * sprite was painted over it, so the tint only ever showed with the SBS hotbar on.
      */
     @org.spongepowered.asm.mixin.injection.Redirect(method = "extractItemHotbar",
             at = @At(value = "INVOKE",
@@ -232,6 +235,21 @@ public class HudMixin {
                                                   int x, int y, int width, int height) {
         if (!ConfigManager.getInstance().get().minecraftOverlay.enabled) {
             g.blitSprite(pipeline, sprite, x, y, width, height);
+        }
+        if (width == sbs$HOTBAR_WIDTH) {
+            RarityOverlay.renderHotbar(g);
+        }
+    }
+
+    /** Width of the hotbar's background sprite, which no other sprite in {@code extractItemHotbar} shares. */
+    @org.spongepowered.asm.mixin.Unique
+    private static final int sbs$HOTBAR_WIDTH = 182;
+
+    /** Item Protection's marker on the live hotbar, over the item icons. */
+    @Inject(method = "extractItemHotbar", at = @At("TAIL"))
+    private void skyblockSimplified$hotbarProtectedItems(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+        try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotbarProtectedItems")) {
+            sbs.modid.client.helper.itemprotection.render.ProtectedItemHud.renderHotbar(g);
         }
     }
 
@@ -454,9 +472,6 @@ public class HudMixin {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.pestStatus")) {
             sbs.modid.client.skills.garden.render.PestStatusHud.render(g);
         }
-        try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.beaconTuner")) {
-            sbs.modid.client.skills.foraging.beacon.render.BeaconTunerHud.render(g);
-        }
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.sprayonator")) {
             sbs.modid.client.skills.garden.render.SprayonatorHud.render(g);
         }
@@ -625,6 +640,13 @@ public class HudMixin {
         }
     }
 
+    /** Marsh Critters – a box on each critter of Moonglade Marsh the trackers found. Pure view. */
+    private void skyblockSimplified$marshCritters(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
+        try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.marshCritters")) {
+            sbs.modid.client.skills.hunting.marsh.render.MarshCritterHighlight.render(g);
+        }
+    }
+
     /**
      * Floor Drops – box, label and tracer on each drop lying on the ground in the Galatea region.
      * Pure view: the sweep runs on the tick, so this only walks the handful of cached drops, and it
@@ -754,6 +776,10 @@ public class HudMixin {
             sbs.modid.client.helper.fairysouls.render.FairySoulRenderer.render(g);
             // Enigma Soul waypoints - self-hiding outside the Rift.
             sbs.modid.client.helper.rift.render.EnigmaSoulRenderer.render(g);
+            // Spider's Den relics - self-hiding everywhere else.
+            sbs.modid.client.helper.relics.render.SpiderRelicRenderer.render(g);
+            // The Rift's orbs - self-hiding outside the Rift.
+            sbs.modid.client.helper.rift.render.RiftOrbHighlight.render(g);
             // Blood Effigy markers - self-hiding away from Stillgore Château.
             sbs.modid.client.combat.vampire.render.BloodEffigyRenderer.render(g);
         }
@@ -808,6 +834,10 @@ public class HudMixin {
     private void skyblockSimplified$effectiveBlocks(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.effectiveBlocks")) {
             sbs.modid.client.skills.mining.render.EffectiveBlockHighlight.render(g);
+        }
+        // Ender Node Highlight: an empty list anywhere but The End.
+        try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.enderNodes")) {
+            sbs.modid.client.helper.visual.render.EnderNodeHighlight.render(g);
         }
     }
 
@@ -1129,6 +1159,7 @@ public class HudMixin {
         skyblockSimplified$spiritBear(g, deltaTracker);
         skyblockSimplified$peltTracker(g, deltaTracker);
         skyblockSimplified$critterFinder(g, deltaTracker);
+        skyblockSimplified$marshCritters(g, deltaTracker);
         skyblockSimplified$floorDrops(g, deltaTracker);
         skyblockSimplified$abilityTimers(g, deltaTracker);
         skyblockSimplified$partyHighlight(g, deltaTracker);

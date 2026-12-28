@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -41,6 +41,8 @@ public final class MiningHud {
     private static final int LINE_GAP = 3;
     private static final int BAR_HEIGHT = 4;
     private static final int DONE_COLOR = 0xFF57D977;
+    /** {@link #DONE_COLOR} thin enough to read the row through. */
+    private static final int DONE_ROW_COLOR = 0x3857D977;
     private static final int LOW_COLOR = 0xFFFF4040;
     private static final int WARN_COLOR = 0xFFFFC12E;
 
@@ -111,7 +113,11 @@ public final class MiningHud {
         for (Commission commission : rows) {
             String label = commission.progressLabel();
             int color = commission.done() ? DONE_COLOR : SBSTheme.TEXT;
-            g.text(font, Component.literal(rowName(commission)), ix, iy, SBSTheme.TEXT);
+            boolean highlight = commission.done() && cfg().highlightDoneCommissions;
+            if (highlight) {
+                g.fill(ix - 3, iy - 2, right + 3, iy + font.lineHeight + BAR_HEIGHT + 2, DONE_ROW_COLOR);
+            }
+            g.text(font, Component.literal(rowName(commission)), ix, iy, highlight ? DONE_COLOR : SBSTheme.TEXT);
             g.text(font, Component.literal(label), right - font.width(label), iy, color);
             bar(g, ix, iy + font.lineHeight + 1, right - ix, commission.fraction(),
                     commission.done() ? DONE_COLOR : SBSTheme.ACCENT);

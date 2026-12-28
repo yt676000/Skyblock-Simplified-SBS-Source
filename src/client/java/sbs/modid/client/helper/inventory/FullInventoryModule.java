@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -93,7 +93,7 @@ public final class FullInventoryModule implements SbsModule {
                 .describe("Watches how many empty slots are left in your inventory and warns you "
                         + "when you are about to run out. Your armor and offhand are never counted "
                         + "- only the hotbar and the twenty-seven slots above it, which is where "
-                        + "loot actually lands. Default: on.")
+                        + "loot actually lands. Default: off.")
                 .anchor("full_inventory_enabled"));
         rows.add(SettingRow.label("§8Counts empty slots only, so the SkyBlock Menu item is never one of"));
         rows.add(SettingRow.label("§8them - with it in your hotbar the most you can have free is 35."));

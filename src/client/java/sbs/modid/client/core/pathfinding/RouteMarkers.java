@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -33,8 +33,8 @@ import java.util.Set;
  */
 final class RouteMarkers {
     /** Render-thread-only scratch for world-to-screen projection. */
-    private static final int[] SCREEN = new int[2];
-    private static final int[] SCREEN_NEXT = new int[2];
+    private static final float[] SCREEN = new float[2];
+    private static final float[] SCREEN_NEXT = new float[2];
 
     /** Hidden when the player is this close: they are there. */
     private static final double HIDE_WITHIN = 4.0;
@@ -84,7 +84,9 @@ final class RouteMarkers {
                 rgb = PathRenderer.dim(rgb);   // still there, visibly on borrowed time
             }
             drawPillar(g, viewProjection, camPos, base, rgb, distance, isPrimary, route.stale());
-            drawLabel(g, viewProjection, camPos, font, route, target, base, rgb, distance);
+            if (!target.nametag) {   // a nametag is the marker's own and says the same
+                drawLabel(g, viewProjection, camPos, font, route, target, base, rgb, distance);
+            }
         }
         return marked;
     }
@@ -100,20 +102,20 @@ final class RouteMarkers {
         int bottomAlpha = stale ? 70 : primary ? 170 : 120;
         int gw = g.guiWidth();
         int gh = g.guiHeight();
-        int[] previous = SCREEN;
-        int[] current = SCREEN_NEXT;
-        boolean previousOk = WorldRender.project(viewProjection, camPos.x, camPos.y, camPos.z,
+        float[] previous = SCREEN;
+        float[] current = SCREEN_NEXT;
+        boolean previousOk = WorldRender.projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
                 base.x, base.y, base.z, gw, gh, previous);
         for (int i = 1; i <= PILLAR_SLICES; i++) {
             double y = PILLAR_HEIGHT * i / PILLAR_SLICES;
-            boolean currentOk = WorldRender.project(viewProjection, camPos.x, camPos.y, camPos.z,
+            boolean currentOk = WorldRender.projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
                     base.x, base.y + y, base.z, gw, gh, current);
             if (previousOk && currentOk) {
                 int alpha = (int) (bottomAlpha * (1.0 - (double) (i - 1) / PILLAR_SLICES));
                 WorldRender.line(g, previous[0], previous[1], current[0], current[1],
                         SciFiPathStyle.argb(rgb, alpha), width);
             }
-            int[] swap = previous;
+            float[] swap = previous;
             previous = current;
             current = swap;
             previousOk = currentOk;
@@ -122,13 +124,16 @@ final class RouteMarkers {
 
     private static void drawLabel(GuiGraphicsExtractor g, Matrix4fc viewProjection, Vec3 camPos, Font font,
                                   Route route, Waypoint target, Vec3 base, int rgb, double distance) {
-        int[] screen = SCREEN;
-        if (!WorldRender.project(viewProjection, camPos.x, camPos.y, camPos.z,
+        float[] screen = SCREEN;
+        if (!WorldRender.projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
                 base.x, base.y + LABEL_HEIGHT, base.z, g.guiWidth(), g.guiHeight(), screen)) {
             return;
         }
-        g.centeredText(font, Component.literal(label(route, target, distance)), screen[0], screen[1],
+        g.pose().pushMatrix();
+        PathRenderer.moveToLabel(g, screen);
+        g.centeredText(font, Component.literal(label(route, target, distance)), 0, 0,
                 SciFiPathStyle.argb(rgb, route.stale() ? 150 : 255));
+        g.pose().popMatrix();
     }
 
     /**

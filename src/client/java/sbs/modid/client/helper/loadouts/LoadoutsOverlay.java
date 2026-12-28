@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -496,6 +496,20 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
      * an unskinned one ({@link PetStackIndex}). Persisted with the rest of the cache.
      */
     private final Map<String, ItemStack> petStacks = new ConcurrentHashMap<>();
+
+    /** Whether the Pets menu has shown a legendary pet of this name on this profile. */
+    public boolean ownsLegendaryPet(String name) {
+        loadCache();
+        String prefix = PetStackIndex.cleanName(name) + "|";
+        for (Map.Entry<String, ItemStack> pet : petStacks.entrySet()) {
+            // Gold is legendary. The colour is a style on most stacks and a code in the text on others.
+            if (pet.getKey().startsWith(prefix) && (pet.getKey().endsWith("|gold")
+                    || pet.getValue().getHoverName().getString().contains("§6"))) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private static final Pattern PET_ITEM_NAME = Pattern.compile("^\\[Lvl\\s*([0-9]+)]\\s*(.+)$");
 

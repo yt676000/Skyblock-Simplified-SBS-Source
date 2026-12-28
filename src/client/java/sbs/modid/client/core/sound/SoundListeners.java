@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -29,7 +29,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * server this path stays free.
  *
  * <p><b>A listener must not do real work here.</b> It is called on the client thread, once per sound,
- * before the engine has done anything. Record and return; anything expensive belongs on a tick. A
+ * right after the engine resolved it (so pitch and volume are readable) and before it plays. Record
+ * and return; anything expensive belongs on a tick. A
  * throwing listener is caught and dropped rather than being allowed to break every sound in the game,
  * and it is logged, because a listener that silently stops working is worse than one that stops
  * loudly.

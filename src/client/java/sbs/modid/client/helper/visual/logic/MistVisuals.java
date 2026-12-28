@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -79,6 +79,12 @@ public final class MistVisuals {
 
     /** Published by the client thread; read by chunk-build workers and the render thread. */
     private static volatile Shading shading;
+
+    /** Whether a block quad could be changed at all now. */
+    static boolean shadesBlocks() {
+        Shading active = shading;
+        return active != null && active.blockTint() != 0;
+    }
 
     /**
      * How much each hook actually touched, counted where it happens and reported through the

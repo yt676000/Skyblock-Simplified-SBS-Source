@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -93,6 +93,12 @@ public final class ForgeFlipsOverlay {
         }
         String title = container.getTitle() != null ? container.getTitle().getString() : "";
         return isForgeGui(title);
+    }
+
+    /** Whether the window (or its collapsed bar) is painted at this point; see {@code ScreenForeground.windowCovers}. */
+    public boolean covers(AbstractContainerScreen<?> container, double mx, double my) {
+        return open(container) && (minimized ? mx >= minBarX && mx < minBarX + minBarW && my >= minBarY && my < minBarY + minBarH
+                : inPanel(mx, my));
     }
 
     private boolean inPanel(double mx, double my) {

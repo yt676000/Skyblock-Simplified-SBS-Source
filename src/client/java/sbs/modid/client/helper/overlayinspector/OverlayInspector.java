@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -10,9 +10,11 @@ package sbs.modid.client.helper.overlayinspector;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import sbs.modid.SkyblockSimplifiedSBS;
+import sbs.modid.client.core.api.ScreenAccess;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.social.chat.logic.SBSChat;
@@ -39,12 +41,12 @@ import java.util.Map;
  *
  * <p><b>Why no screen is opened.</b> The obvious way to get a cursor is a transparent screen, but
  * opening one changes the very thing being inspected: overlays that hide themselves in menus
- * disappear, the chat expands, hover states change. So the game stays screenless and only the camera
- * is frozen – the pointer is a virtual one, moved by the same mouse deltas that would have turned
- * the player. What you inspect is exactly what you play with.
+ * disappear, the chat expands, hover states change. So the game stays screenless and only lets go of
+ * the mouse, which freezes the camera and brings up the system cursor every menu uses, with its size
+ * and its speed. What you inspect is exactly what you play with.
  *
  * <p>Everything here is inert while the inspector is off: {@link #isActive()} is a plain field read,
- * and it gates the capture hook, the camera freeze and the click handling alike.
+ * and it gates the capture hook, the released mouse and the click handling alike.
  */
 public final class OverlayInspector {
 
@@ -78,10 +80,6 @@ public final class OverlayInspector {
 
     /** True while the inspector draws its own overlay – its rectangles must not be recorded. */
     private boolean drawingSelf;
-
-    /** Pointer position in scaled GUI coordinates ({@code -1} until first placed). */
-    private double cursorX = -1;
-    private double cursorY = -1;
 
     /** What the pointer was over on the last drawn frame – also what a click acts on. */
     private Hovered hovered;
@@ -173,8 +171,7 @@ public final class OverlayInspector {
         active = true;
         count = 0;
         hovered = null;
-        cursorX = minecraft.getWindow().getGuiScaledWidth() / 2.0;
-        cursorY = minecraft.getWindow().getGuiScaledHeight() / 2.0;
+        holdPointer();
         if (cfg().announce) {
             SBSChat.send(Component.literal("Overlay Inspector ")
                     .withColor(SBSChat.WHITE)
@@ -185,9 +182,13 @@ public final class OverlayInspector {
     }
 
     public void deactivate() {
-        if (!active) {
-            return;
+        if (active) {
+            stop();
+            resumeMouse();
         }
+    }
+
+    private void stop() {
         active = false;
         count = 0;
         hovered = null;
@@ -195,35 +196,35 @@ public final class OverlayInspector {
         KeyMapping.releaseAll();
     }
 
+    /** Gives the mouse back to the camera, unless a menu is up that needs the cursor itself. */
+    private static void resumeMouse() {
+        if (ScreenAccess.current() == null) {
+            Minecraft.getInstance().mouseHandler.grabMouse();
+        }
+    }
+
     // ------------------------------------------------------------------ pointer
 
     /**
-     * Feeds the mouse movement the camera did not get.
-     *
-     * <p>Deltas arrive in real screen pixels and the pointer lives in scaled GUI pixels, so they are
-     * divided by the GUI scale – the pointer then covers the same physical distance as the system
-     * cursor would, at any scale.
+     * Keeps the system cursor free. Asked every frame as well: the game takes the mouse back by itself
+     * when the server closes a menu, and the pointer would then stand still.
      */
-    public void moveCursor(double rawDeltaX, double rawDeltaY) {
-        Minecraft minecraft = Minecraft.getInstance();
-        double scale = Math.max(1, minecraft.getWindow().getGuiScale());
-        double speed = Math.max(10, cfg().pointerSpeed) / 100.0;
-        cursorX += rawDeltaX * speed / scale;
-        cursorY += rawDeltaY * speed / scale;
-        clampCursor(minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight());
+    void holdPointer() {
+        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
+        if (mouse.isMouseGrabbed()) {
+            mouse.releaseMouse();
+        }
     }
 
-    private void clampCursor(int width, int height) {
-        cursorX = Math.max(0, Math.min(width - 1, cursorX));
-        cursorY = Math.max(0, Math.min(height - 1, cursorY));
-    }
-
+    /** Where the system cursor is, in scaled GUI coordinates. */
     public double cursorX() {
-        return cursorX;
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
     }
 
     public double cursorY() {
-        return cursorY;
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.mouseHandler.getScaledYPos(minecraft.getWindow());
     }
 
     public Hovered hovered() {
@@ -302,8 +303,8 @@ public final class OverlayInspector {
      * one happens to span the screen.
      */
     Hovered resolveHover(int screenWidth, int screenHeight) {
-        int pointerX = (int) cursorX;
-        int pointerY = (int) cursorY;
+        int pointerX = (int) cursorX();
+        int pointerY = (int) cursorY();
         int best = -1;
         long bestArea = Long.MAX_VALUE;
         for (int i = 0; i < count; i++) {
@@ -452,8 +453,10 @@ public final class OverlayInspector {
                     .withColor(0xFF8194B0));
             return true;
         }
-        deactivate();
+        stop();
         ModConfigOpener.open(info);
+        // Only when no settings screen came up; grabbing before would throw the cursor to the middle.
+        resumeMouse();
         return true;
     }
 

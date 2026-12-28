@@ -85,7 +85,7 @@
   "sbs.privacy.scope.carry_tickets.decline": "Das Carry-Board ist nicht verfügbar.",
 
   "sbs.privacy.scope.profile_data.title": "Profil-, Item- und Statistikabfragen",
-  "sbs.privacy.scope.profile_data.data": "Deine SkyBlock-Profil-ID, aus Inventar und Sammlungen abgeleitete Daten sowie jeder Spielername, den du im Profil-Viewer nachschlägst. Ohne Lizenz: ein kostenloser Token, ausgestellt für deine Minecraft-UUID, nachdem das Spiel dein Konto bei Mojang bestätigt hat (dieselbe Prüfung wie beim Betreten eines Servers).",
+  "sbs.privacy.scope.profile_data.data": "Deine SkyBlock-Profil-ID, aus Inventar und Sammlungen abgeleitete Daten sowie jeder Spielername, den du im Profil-Viewer nachschlägst. Mit eingeschaltetem Party Spirit Pet: die ID des Partymitglieds, das in einem Dungeon-Run zuerst stirbt. Ohne Lizenz: ein kostenloser Token, ausgestellt für deine Minecraft-UUID, nachdem das Spiel dein Konto bei Mojang bestätigt hat (dieselbe Prüfung wie beim Betreten eines Servers).",
   "sbs.privacy.scope.profile_data.why": "Damit der Server deine Werte berechnen, deine Items bewerten und Flips für dich ermitteln kann. Zur Bewertung gesendete Items werden vorher um ihre eindeutige Item-ID und den Zeitstempel bereinigt.",
   "sbs.privacy.scope.profile_data.recipients": "Der SBS-Server. Er ruft die Hypixel-API mit seinem eigenen Schlüssel für dich ab.",
   "sbs.privacy.scope.profile_data.retention": "Abgerufene Profile werden 15 Minuten zwischengespeichert. Item-Bewertungen werden nicht deinem Konto zugeordnet gespeichert. Ein kostenloser Token ist 30 Tage gültig; sein Eintrag (als Hash gespeichert, mit deiner UUID) wird 30 Tage nach Ablauf gelöscht. Gehashte IP-Adressen für Missbrauchslimits werden 48 Stunden aufbewahrt.",
@@ -115,6 +115,7 @@
   "sbs.api.failure.no_licence": "Lokales Ranking. Eine Lizenz schaltet das volle Server-Ranking frei.",
   "sbs.api.failure.no_licence.headline": "Lokales Ranking, auf deinem Rechner berechnet. Eine Lizenz schaltet das volle Server-Ranking frei.",
   "sbs.api.failure.free_access": "Der PlayerViewer ist vorübergehend nicht verfügbar. Versuche es in ein paar Minuten erneut.",
+  "sbs.pv.profile": "Profil",
   "sbs.pv.refresh": "Aktualisieren",
   "sbs.pv.refresh.cooldown": "Aktualisieren (%ss)",
   "sbs.pv.updated.now": "Gerade aktualisiert",

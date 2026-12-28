@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -178,6 +178,10 @@ public final class EnigmaSoulsModule implements SbsModule {
             rows.add(SettingRow.label("§e" + uncatalogued + " soul(s) exist that the data file "
                     + "does not have coordinates for yet."));
         }
+        rows.add(SettingRow.button("Mark Nearest Soul", EnigmaSoulTracker.getInstance()::toggleNearest)
+                .describe("Marks the soul within " + EnigmaSoulTracker.MARK_RADIUS + " blocks of you as "
+                        + "found, or as not found when it already was. For souls you collected before "
+                        + "you had the mod, and for a wrong mark."));
         rows.add(SettingRow.button("Forget Collection Record",
                 () -> EnigmaSoulStore.getInstance().reset())
                 .describe("Throws away everything recorded for this profile - the souls this client "

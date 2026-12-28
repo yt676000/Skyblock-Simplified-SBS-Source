@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -12,6 +12,7 @@ import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -37,7 +38,8 @@ import java.util.Optional;
  *
  * <p>The map shows Hypixel's own slots greyed out (named in their tooltip), the free slots as empty
  * cells and the player's buttons with their icons. Clicking an empty cell starts a new button on it;
- * clicking a button selects it, and clicking it again edits it. The list does the same for anyone
+ * clicking a button selects it, clicking it again edits it, and dragging one moves it to another
+ * free slot (two buttons swap). The list does the same for anyone
  * not using the mouse - every row, the toolbar under it, the presets and New are focusable widgets,
  * so the whole screen is reachable by keyboard. Reordering is the toolbar's Up / Down.
  *
@@ -66,6 +68,11 @@ public final class MenuButtonsScreen extends Screen {
     private boolean confirmDelete;
     private int listScroll;
     private String status = "";
+
+    /** The map button held down with the mouse, the slot it was taken from and its icon; else null. */
+    private MenuButton pressed;
+    private int pressedSlot;
+    private String pressedIcon;
 
     // Layout, recomputed by init().
     private int panelX;
@@ -122,6 +129,8 @@ public final class MenuButtonsScreen extends Screen {
         int index = buttons().indexOf(button);
         if (index >= 0 && index < listScroll) {
             listScroll = index;
+        } else if (index >= listScroll + visibleRows()) {
+            listScroll = index - visibleRows() + 1;
         }
     }
 
@@ -178,11 +187,13 @@ public final class MenuButtonsScreen extends Screen {
         int rows = visibleRows();
         listScroll = Math.max(0, Math.min(listScroll, Math.max(0, all.size() - rows)));
         int rowW = listW - SciFiScrollbar.WIDTH - 2;
+        int switchW = this.font.width("OFF") + 10;
         for (int i = listScroll; i < all.size() && i < listScroll + rows; i++) {
             MenuButton button = all.get(i);
             int y = listY + (i - listScroll) * ROW_H;
-            String text = rowText(button, rowW - ROW_H - 6);
-            SciFiButton row = new SciFiButton(listX + ROW_H, y, rowW - ROW_H, ROW_H - 2,
+            int labelW = rowW - ROW_H - switchW - 2;
+            String text = rowText(button, labelW - 6);
+            SciFiButton row = new SciFiButton(listX + ROW_H, y, labelW, ROW_H - 2,
                     Component.literal(text), () -> {
                         if (selected == button) {
                             edit(button);
@@ -194,12 +205,25 @@ public final class MenuButtonsScreen extends Screen {
                         }
                     });
             addRenderableWidget(row);
+            // The state and the way to change it are one control: a word that said "off" with its
+            // switch elsewhere, under another name, was read as "cannot be switched on".
+            SciFiButton onOff = new SciFiButton(listX + rowW - switchW, y, switchW, ROW_H - 2,
+                    Component.literal(button.enabled ? "ON" : "OFF"), () -> {
+                        button.enabled = !button.enabled;
+                        selected = button;
+                        changed(MenuButtons.displayLabel(button)
+                                + (button.enabled ? " is on" : " is off - kept in the list"));
+                    });
+            onOff.setTooltip(Tooltip.create(Component.literal(button.enabled
+                    ? "Shown in the SkyBlock Menu. Click to switch it off."
+                    : "Not shown in the SkyBlock Menu. Click to switch it on.")));
+            addRenderableWidget(onOff);
         }
     }
 
-    /** A list row's caption: label, slot and whether it is off - the state is written, not coloured. */
+    /** A list row's caption: label and slot. Whether it is on stands on the switch beside it. */
     private String rowText(MenuButton button, int maxWidth) {
-        String suffix = "  #" + button.slot + (button.enabled ? "" : " (off)")
+        String suffix = "  #" + button.slot
                 + (MenuButtons.sanitiseCommand(button.command()).isEmpty() ? " (no command)" : "");
         String label = (button == selected ? "> " : "") + MenuButtons.displayLabel(button);
         int room = maxWidth - this.font.width(suffix);
@@ -210,14 +234,10 @@ public final class MenuButtonsScreen extends Screen {
         if (selected == null) {
             return;
         }
-        String[] labels = {"Edit", selected.enabled ? "Hide" : "Show", "▲", "▼",
+        String[] labels = {"Edit", "▲", "▼",
                 confirmDelete ? "Sure?" : "Delete"};
         Runnable[] actions = {
                 () -> edit(selected),
-                () -> {
-                    selected.enabled = !selected.enabled;
-                    changed(selected.enabled ? "Shown" : "Hidden - kept in the list");
-                },
                 () -> move(-1),
                 () -> move(1),
                 this::delete};
@@ -303,14 +323,11 @@ public final class MenuButtonsScreen extends Screen {
 
     private void addPreset(MenuButtons.Preset preset) {
         List<MenuButton> all = buttons();
-        if (!preset.builtin().isEmpty()) {
-            for (MenuButton button : all) {
-                if (preset.builtin().equals(button.builtin)) {
-                    selected = button;
-                    changed(preset.label() + " is already in the list");
-                    return;
-                }
-            }
+        MenuButton existing = MenuButtons.reuse(all, preset);
+        if (existing != null) {
+            select(existing);
+            changed(preset.label() + " is in the list and on");
+            return;
         }
         int preferred = preset.builtin().equals(MenuButton.BUILTIN_CHOCOLATE)
                 ? MenuButtons.CHOCOLATE_DEFAULT_SLOT : -1;
@@ -378,19 +395,39 @@ public final class MenuButtonsScreen extends Screen {
         MenuButton there = MenuButtons.at(buttons(), slot, null);
         if (there == null) {
             create(slot);
-        } else if (there == selected) {
-            edit(there);
         } else {
-            select(there);
-            int index = buttons().indexOf(there);
-            if (index >= listScroll + visibleRows()) {
-                listScroll = index - visibleRows() + 1;
-            }
-            confirmDelete = false;
-            status = "";
-            rebuildWidgets();
+            // Decided on release: the same press starts a click and a drag.
+            pressed = there;
+            pressedSlot = slot;
+            pressedIcon = MenuButtons.normaliseIcon(there.icon());
         }
         return true;
+    }
+
+    /** A click on a button of the map: select it, or edit it when it already is. */
+    private void click(MenuButton there) {
+        if (there == selected) {
+            edit(there);
+            return;
+        }
+        select(there);
+        int index = buttons().indexOf(there);
+        if (index >= listScroll + visibleRows()) {
+            listScroll = index - visibleRows() + 1;
+        }
+        confirmDelete = false;
+        status = "";
+        rebuildWidgets();
+    }
+
+    /** Drops {@code button} on {@code slot}; a button already there takes the old slot. */
+    private void drop(MenuButton button, int slot) {
+        if (slot < 0) {
+            return; // let go outside the map: nothing moves
+        }
+        String problem = MenuButtons.drop(buttons(), button, slot);
+        selected = button;
+        changed(problem == null ? "Moved to slot " + slot : problem);
     }
 
     private void scrollTo(int value) {
@@ -411,11 +448,25 @@ public final class MenuButtonsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (pressed != null) {
+            return true;
+        }
         return scrollbar.handleDrag(event.y(), this::scrollTo) || super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (pressed != null) {
+            MenuButton button = pressed;
+            pressed = null;
+            int slot = slotAt(event.x(), event.y());
+            if (slot == pressedSlot) {
+                click(button);
+            } else {
+                drop(button, slot);
+            }
+            return true;
+        }
         return scrollbar.release() || super.mouseReleased(event);
     }
 
@@ -483,10 +534,11 @@ public final class MenuButtonsScreen extends Screen {
             tip.add(Component.literal("§8Not free - Hypixel's own button"));
         } else if (there != null) {
             tip.add(Component.literal("§f" + MenuButtons.displayLabel(there)
-                    + (there.enabled ? "" : " §7(off)")));
+                    + (there.enabled ? "" : " §7(off - switch it on in the list)")));
             String command = MenuButtons.sanitiseCommand(there.command());
             tip.add(Component.literal(command.isEmpty() ? "§7No command - not drawn" : "§7/" + command));
             tip.add(Component.literal(there == selected ? "§eClick to edit" : "§eClick to select"));
+            tip.add(Component.literal("§eDrag to another slot to move"));
         } else {
             tip.add(Component.literal("§f" + MenuButtons.slotLabel(slot)));
             tip.add(Component.literal("§eClick to add a button here"));
@@ -511,7 +563,11 @@ public final class MenuButtonsScreen extends Screen {
             }
         }
         int slot = slotAt(mouseX, mouseY);
-        if (slot >= 0) {
+        if (pressed != null) {
+            if (slot != pressedSlot) {
+                drawItem(g, icon(pressedIcon), mouseX - cell / 2, mouseY - cell / 2, cell - 1);
+            }
+        } else if (slot >= 0) {
             g.setTooltipForNextFrame(this.font, gridTip(slot), Optional.empty(), mouseX, mouseY,
                     SBSTheme.tooltipStyle());
         }

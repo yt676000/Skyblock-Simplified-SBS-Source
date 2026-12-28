@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -166,7 +166,8 @@ public final class SettingRow {
      */
     public SettingRow needsSbsSounds() {
         return disabledWhile(() -> !sbs.modid.client.core.audio.SbsSounds.enabled(),
-                sbs.modid.client.core.audio.SbsSounds.OFF_REASON);
+                sbs.modid.client.core.audio.SbsSounds.OFF_REASON
+                        + " - switch it on in SBS Settings, under Alerts");
     }
 
     /** Why the row is greyed out right now, or {@code null} when it is not or no reason was given. */
@@ -380,11 +381,13 @@ public final class SettingRow {
 
     /**
      * A {@link #toggle} for a feature's own sound, greyed out with the reason while the "SBS Sounds"
-     * master is off - see {@link #needsSbsSounds()}. Only for a switch that controls nothing but the
+     * master is off - see {@link #needsSbsSounds()}. Switched on, it then says "MUTED". Only for a switch that controls nothing but the
      * sound; one that also sends a chat line stays a plain toggle.
      */
     public static SettingRow soundToggle(String label, BooleanSupplier state, Runnable onToggle) {
-        return toggle(label, state, onToggle).needsSbsSounds();
+        return new SettingRow(label, (x, y, w, h) ->
+                new SciFiToggleButton(x, y, w, h, Component.literal(label), state, onToggle)
+                        .whileInactive("MUTED")).needsSbsSounds();
     }
 
     /**
@@ -487,6 +490,14 @@ public final class SettingRow {
         return new SettingRow(label, (x, y, w, h) ->
                 new SciFiRangeSlider(x, y, w, h,
                         Component.literal(label), min, max, value.getAsInt(), unit, onChange));
+    }
+
+    /** {@link #rangeSlider} in steps of 0.5. Everything but the display counts halves: 5 is shown as 2.5. */
+    public static SettingRow halfStepSlider(String label, int minHalves, int maxHalves, IntSupplier halves,
+                                            IntConsumer onChange, String unit) {
+        return new SettingRow(label, (x, y, w, h) ->
+                new SciFiRangeSlider(x, y, w, h, Component.literal(label), minHalves, maxHalves,
+                        halves.getAsInt(), unit, onChange).inHalves());
     }
 
     public static SettingRow button(String label, Runnable action) {

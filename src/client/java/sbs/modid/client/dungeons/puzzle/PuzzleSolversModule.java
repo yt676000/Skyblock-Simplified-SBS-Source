@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -216,6 +216,10 @@ public final class PuzzleSolversModule implements SbsModule {
                     + "Draws the fewest hits from where the silverfish rests to the exit, one line per "
                     + "slide; the first is labelled with the direction to push it. Re-plans after "
                     + "every hit.";
+            case WATER_BOARD -> "Testing, default off. Marks the levers to flip, then the water lever, "
+                    + "and counts down to each lever you throw while the water runs, so you start the "
+                    + "water only once. Shows nothing when it cannot read the whole room. You flip "
+                    + "every lever yourself.";
             case TELEPORT_MAZE -> "Test version, off by default. Dims pads you have already used "
                     + "and, after a teleport or two, boxes the pad predicted to lead to the centre.";
             default -> "No solver for " + type.displayName() + " exists yet. The puzzle still "

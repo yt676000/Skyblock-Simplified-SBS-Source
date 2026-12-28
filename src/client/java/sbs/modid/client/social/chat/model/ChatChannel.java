@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -72,6 +72,9 @@ public enum ChatChannel {
      */
     private static final String BADGE = "(?:\\S{1,2}\\s)?";
 
+    /** The SkyBlock level and the emblem the player picked: {@code [285] ☀ }, as the logs show it. */
+    private static final String LEVEL = "(?:\\[\\d{1,3}\\] (?:\\S{1,2} )?)?";
+
     /** A rank or guild tag: {@code [MVP+]}, {@code [NPC]}, {@code [Tag]}. */
     private static final String TAG = "(?:\\[[^\\]]+\\]\\s*)";
 
@@ -82,8 +85,9 @@ public enum ChatChannel {
      * and the structure around the name — the rank tag, the {@code From }, the colon — survives, so
      * the colon stays required and the name does not. Losing this makes redacted public chat and
      * redacted DMs sort as server text, which on a channel tab means they are not shown at all.
+     * Our own profile-mode symbol may follow, with or without a space.
      */
-    private static final String NAME = "\\w{0,16}";
+    private static final String NAME = "\\w{0,16}(?: ?[♲Ⓑ☀])?";
 
     /**
      * An IRC line, with or without the {@code [SBS]} badge in front of it — the channel's own
@@ -107,7 +111,7 @@ public enum ChatChannel {
      * cannot pass — whatever sits in front of the colon has to look like a Minecraft name.
      */
     private static final Pattern PUBLIC_LINE = Pattern.compile(
-            PRE + BADGE + TAG + "*" + NAME + "(?:\\s*" + TAG + ")?\\s*:");
+            PRE + LEVEL + BADGE + TAG + "*" + NAME + "(?:\\s*" + TAG + ")?\\s*:");
 
     /**
      * Party lines with no sender — joins, leaves, disbands, the roster. Only ever tested on a line
@@ -122,6 +126,15 @@ public enum ChatChannel {
     /** Guild lines with no sender, tested under the same "nobody is talking" rule. */
     private static final Pattern GUILD_EVENT = Pattern.compile(
             "(?i)(?:the guild|your guild|guild (?:master|officer))");
+
+    /**
+     * Whether Streamer Mode keeps this line out of the chat window: only a line sent in officer
+     * chat, told apart by {@link #of}, so guild chat and a player who merely writes "Officer >" stay.
+     * The two switches are tested first - while either is off no pattern runs.
+     */
+    public static boolean hiddenForStream(boolean streamerMode, boolean hideOfficerChat, String raw) {
+        return streamerMode && hideOfficerChat && of(raw) == OFFICER;
+    }
 
     /**
      * The channel one chat line belongs to.

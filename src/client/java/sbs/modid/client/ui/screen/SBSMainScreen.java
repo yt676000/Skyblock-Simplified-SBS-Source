@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -102,6 +102,12 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
 
     /** Selection survives sub-screen round-trips and reopening. */
     private static String lastSelectedId;
+
+    /** How far down each module's settings were scrolled, by module id. For this game session only. */
+    private static final java.util.Map<String, Integer> SCROLL_BY_MODULE = new java.util.HashMap<>();
+
+    /** Whether this screen has already put the remembered scroll back; a resize keeps its own. */
+    private boolean scrollRestored;
 
     /**
      * How wide the search throws its net. Both modes match a module by its own name and by the group
@@ -468,6 +474,10 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
             revealOnInit = false;
             revealSelected();
         }
+        if (!scrollRestored) {
+            scrollRestored = true;
+            restoreScroll();
+        }
         applyPendingJump();
         // init() runs on a screen whose widget list was just cleared, so the list has nothing of its
         // own left to remove - but it still holds the references, and clearing them here is what
@@ -544,10 +554,12 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
     // ------------------------------------------------------------------
 
     private void onSearchChanged(String value) {
+        rememberScroll();
         this.query = value;
         this.sidebarScroll = 0;
         rowList.setScroll(0);
         refilter();
+        restoreScroll();
         // Swap ONLY the settings widgets – a full rebuild would recreate the search box and kick
         // the keyboard focus out of it after every typed character.
         refreshSettingsWidgets();
@@ -580,6 +592,28 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
         rowList.setScroll(0);
         refilter();
         refreshSettingsWidgets();
+    }
+
+    /**
+     * Notes how far the selected module is scrolled. Not while searching: the rows are filtered then,
+     * and an offset into a shorter list means nothing in the full one.
+     */
+    private void rememberScroll() {
+        if (selectedId != null && query.isBlank()) {
+            SCROLL_BY_MODULE.put(selectedId, rowList.scroll());
+        }
+    }
+
+    /** Puts the selected module back to where it was left; the row list clamps it to its length. */
+    private void restoreScroll() {
+        rowList.setScroll(query.isBlank() && selectedId != null
+                ? SCROLL_BY_MODULE.getOrDefault(selectedId, 0) : 0);
+    }
+
+    @Override
+    public void removed() {
+        rememberScroll();
+        super.removed();
     }
 
     /** Replaces the dynamic settings widgets without rebuilding the whole screen. */
@@ -950,9 +984,10 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
                     }
                 } else {
                     ModuleCategory clicked = row.module();
+                    rememberScroll();
                     selectedId = clicked.id();
                     lastSelectedId = selectedId;
-                    rowList.setScroll(0);
+                    restoreScroll();
                     refreshSettingsWidgets();
                 }
                 return true;
@@ -1015,6 +1050,9 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
      */
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (sbs.modid.client.ui.component.SciFiRangeSlider.claimKey(this, event)) {
+            return true;
+        }
         if (Keys.code(event) == sbs.modid.client.core.keybind.Glfw.GLFW_KEY_ESCAPE && profileSelector != null
                 && (profileSelector.isOpen() || profileSelector.isEditing())) {
             profileSelector.close();

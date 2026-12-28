@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -20,8 +20,10 @@ import sbs.modid.client.skills.foraging.logic.WaypointPresetDatabase;
 import sbs.modid.client.skills.foraging.logic.WaypointPresetPublisher;
 import sbs.modid.client.skills.foraging.model.WaypointPresetData;
 import sbs.modid.client.skills.foraging.ui.WaypointPresetRows;
+import sbs.modid.client.skills.hunting.logic.CritterCatalog;
 import sbs.modid.client.skills.hunting.logic.GemzieWaypointPublisher;
 import sbs.modid.client.skills.hunting.model.GemzieSpot;
+import sbs.modid.client.ui.screen.PickListScreen;
 import sbs.modid.client.ui.settings.SettingRow;
 import sbs.modid.client.ui.theme.ThemeColorPickerScreen;
 
@@ -65,10 +67,7 @@ import java.util.List;
  */
 public final class CritterFinderModule implements SbsModule {
 
-    /** Shown as the name field's hint, so an emptied field still says what it wants. */
-    private static final String DEFAULT_CRITTERS = "Hideonfloor";
-
-    /** The same, for the sparkling marker field. */
+    /** Shown as the marker field's hint, so an emptied field still says what it wants. */
     private static final String DEFAULT_MARKERS = "Sparkling";
 
     /** The shipped highlight colour, used as the swatch fallback and the picker's starting point. */
@@ -150,6 +149,29 @@ public final class CritterFinderModule implements SbsModule {
         return rows;
     }
 
+    /** What is being looked for right now, short enough for one line (snapshot at build time). */
+    private static String critterSummary() {
+        List<String> names = PickListScreen.names(cfg().critterNames);
+        return switch (names.size()) {
+            case 0 -> "§eNo critter picked - nothing is boxed";
+            case 1, 2 -> "§8Looking for: " + String.join(", ", names);
+            default -> "§8Looking for " + names.size() + " critters";
+        };
+    }
+
+    /**
+     * The tick list over every critter of the Critterdex. The only control for the watched names: a
+     * name the list does not know is typed into its search box and added there.
+     */
+    private static PickListScreen critterPicker() {
+        return new PickListScreen(GuiStateManager.getInstance().getCurrentScreen(),
+                PickListScreen.Source.commaSeparated("Select Critters", "Search critters or a biome...",
+                        CritterCatalog.all().stream()
+                                .map(critter -> new PickListScreen.Entry(critter.name(), critter.biome())).toList(),
+                        () -> cfg().critterNames,
+                        value -> { cfg().critterNames = value; save(); }));
+    }
+
     /** The critter-boxing half of the page: the scan, its colour, its range and its ping. */
     private static List<SettingRow> critterRows() {
         return List.of(
@@ -161,13 +183,15 @@ public final class CritterFinderModule implements SbsModule {
                                 + "all. Off by default; see the note at the bottom of this page."),
                 SettingRow.label("§8Nothing is scanned or drawn anywhere but the Critter Safari"),
 
-                SettingRow.text("Critters To Find", DEFAULT_CRITTERS, 64,
-                        () -> cfg().critterNames == null ? "" : cfg().critterNames,
-                        value -> { cfg().critterNames = value == null ? "" : value.trim(); save(); })
-                        .describe("Which critters to box, separated by commas. Matched without "
-                                + "case and on whole words, so the level, the type symbol and the "
-                                + "health in the nametag are all ignored. Default: Hideonfloor. Put "
-                                + "more than one name here to box more than one critter."),
+                SettingRow.button("Critters To Find...", () -> net.minecraft.client.Minecraft.getInstance()
+                                .setScreenAndShow(critterPicker()))
+                        .anchor("critters_to_find", "critter_finder_pick")
+                        .describe("Opens a list of all critters in the Critterdex, sorted by biome, "
+                                + "to tick the ones you want boxed. A name that is not in the list "
+                                + "can be typed into its search box and added. Matched without case "
+                                + "and on whole words, so the level, the type symbol and the health "
+                                + "in the nametag are all ignored. Default: Hideonfloor."),
+                SettingRow.label(critterSummary()),
                 SettingRow.label("§8If nothing lights up, the name is wrong - the log lists the real ones"),
 
                 SettingRow.color("Highlight Colour", () -> cfg().colorHex,
@@ -206,7 +230,7 @@ public final class CritterFinderModule implements SbsModule {
                 SettingRow.label("§8That is why this is off by default. Every critter nametag seen in the"),
                 SettingRow.label("§8Safari is written to the log as [SBS][Critter] - if the boxes never"),
                 SettingRow.label("§8appear, that line says what the critters here are really called, and"),
-                SettingRow.label("§8putting the right name in the field above fixes it with no update."));
+                SettingRow.label("§8adding the right name to the list above fixes it with no update."));
     }
 
     /**

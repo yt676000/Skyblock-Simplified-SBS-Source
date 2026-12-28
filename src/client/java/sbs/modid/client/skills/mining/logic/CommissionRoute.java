@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -19,6 +19,7 @@ import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig.MiningHelpersSettings;
 import sbs.modid.client.core.location.SkyBlockLocation;
+import sbs.modid.client.core.pathfinding.MarkerBox;
 import sbs.modid.client.core.pathfinding.PathRouting;
 import sbs.modid.client.core.pathfinding.PathfindingManager;
 import sbs.modid.client.core.pathfinding.Waypoint;
@@ -75,6 +76,10 @@ public final class CommissionRoute {
     /** Inside this distance of an area destination the guidance has done its job and stands down. */
     private static final double ARRIVED_RADIUS = 12.0;
 
+    /** A highlighted spot fades out from here on in, so it is not in the way of the mining. */
+    private static final int SPOT_FADE = 8;
+    private static final int MAX_DROP = 4;
+
     /** How often the same "that area is not loaded, here is the warp" line may be said. */
     private static final long WARP_HINT_INTERVAL_MS = 60_000L;
 
@@ -128,7 +133,7 @@ public final class CommissionRoute {
     // ------------------------------------------------------------------ tick
 
     public void tick(Minecraft minecraft) {
-        if (minecraft == null || !PathRouting.commissionRouting()) {
+        if (minecraft == null || !PathRouting.commissionMarking()) {
             clearPublished();
             return;
         }
@@ -180,16 +185,27 @@ public final class CommissionRoute {
             if (target.kind() == CommissionTarget.Kind.UNRESOLVED || !target.hasPosition()) {
                 continue;
             }
-            if (target.kind() == CommissionTarget.Kind.AREA && hasArrived(target, from)) {
+            boolean there = target.kind() == CommissionTarget.Kind.AREA && hasArrived(target, from);
+            if (there && !cfg().commissionSpots) {
                 continue;
             }
-            waypoints.add(waypointFor(commission, target, level, now));
+            Waypoint waypoint = waypointFor(commission, target, level, now);
+            if (there) {
+                waypoint.routable = false;   // the spot stays marked, the route has done its job
+            }
+            waypoints.add(waypoint);
         }
         if (rescanLive) {
             targetMined = false;
         }
         if (!pinned.isEmpty()) {
-            waypoints.removeIf(waypoint -> !waypoint.name.startsWith(pinned));
+            if (cfg().commissionSpots) {
+                for (Waypoint waypoint : waypoints) {
+                    waypoint.routable &= waypoint.name.startsWith(pinned);
+                }
+            } else {
+                waypoints.removeIf(waypoint -> !waypoint.name.startsWith(pinned));
+            }
         } else if (!cfg().commissionRouteAuto) {
             // Manual selection with nothing chosen yet: the places are still worth seeing, but
             // nothing is routed to until the player says which. Marking them unroutable is how that
@@ -270,14 +286,30 @@ public final class CommissionRoute {
             waypoint = new Waypoint(label, pos, WaypointStore.currentDimension(), Waypoint.SOURCE_COMMISSION);
             waypoints.put(commission.name(), waypoint);
         }
+        boolean spot = cfg().commissionSpots;
+        waypoint.nametag = spot;
+        waypoint.beam = !spot;
+        waypoint.box = spot ? MarkerBox.BOTH : MarkerBox.OUTLINE;
+        waypoint.fadeWithin = spot ? SPOT_FADE : 0;
         waypoint.name = label;
         boolean loaded = level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
         waypoint.routable = loaded;
+        waypoint.boxDrop = loaded && waypoint.nametag ? airBelow(level, pos) : 0;
         if (!loaded) {
             waypoint.name = label + " §8(not loaded)";
             offerWarp(target, now);
         }
         return waypoint;
+    }
+
+    /** How far below {@code pos} the ground is: the places in the map data are where a player stands. */
+    private static int airBelow(ClientLevel level, BlockPos pos) {
+        for (int drop = 0; drop <= MAX_DROP; drop++) {
+            if (!level.getBlockState(pos.below(drop)).isAir()) {
+                return drop;
+            }
+        }
+        return 0;
     }
 
     /** Tells the player once a minute which warp lands near an area that is too far to route to. */

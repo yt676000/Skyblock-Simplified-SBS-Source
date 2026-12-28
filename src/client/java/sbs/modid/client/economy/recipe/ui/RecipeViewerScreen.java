@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -31,6 +31,7 @@ import sbs.modid.client.ui.theme.SBSTheme;
 import sbs.modid.client.economy.recipe.model.ItemFilter;
 import sbs.modid.client.economy.recipe.model.ItemRef;
 import sbs.modid.client.economy.recipe.logic.MarketSearch;
+import sbs.modid.client.economy.recipe.logic.NpcShopRecipes;
 import sbs.modid.client.economy.recipe.logic.RecipeLookup;
 import sbs.modid.client.economy.recipe.logic.RecipePricing;
 import sbs.modid.client.core.util.NumberDisplay;
@@ -68,6 +69,7 @@ public final class RecipeViewerScreen extends Screen {
     private static final int ROW_HEIGHT = 20;
     private static final int CELL = 20;
     private static final int RESULT_LIMIT = 100;
+    private static final String SEARCH_HINT = "Search items & recipes... (double-click: highlight mode)";
     /**
      * Cap for a category browse. Higher than {@link #RESULT_LIMIT} because "show me all armor" is
      * meant to be a complete list to scroll through, not a top-N answer to a query.
@@ -121,7 +123,7 @@ public final class RecipeViewerScreen extends Screen {
     }
 
     /** One step of in-viewer navigation history (a previously viewed recipe state). */
-    private record DetailState(ItemRef selected, List<SbsRecipe> recipes, int recipeIndex) {
+    private record DetailState(ItemRef selected, List<SbsRecipe> recipes, int recipeIndex, boolean treeView) {
     }
 
     /** Stack-based one-step-back history: pushed whenever a sub-item is opened from a recipe. */
@@ -132,6 +134,9 @@ public final class RecipeViewerScreen extends Screen {
     /** Pre-selected item (from the side panel / R key); applied on init, surviving resizes. */
     private ItemRef pendingSelect;
     private boolean pendingUsages;
+
+    /** The item whose uses the result list shows, or {@code null} while it shows a search. */
+    private ItemRef usesOf;
 
     /**
      * The icon/row under the mouse in the last rendered frame: the price-history hotkey and the
@@ -151,6 +156,8 @@ public final class RecipeViewerScreen extends Screen {
     }
 
     private final List<CopyTarget> copyTargets = new ArrayList<>();
+    /** The place line of the shop offer drawn last frame; its text is the NPC's name. */
+    private CopyTarget npcLink;
     private String copiedText;
     private long copiedAt;
     private int copiedX;
@@ -161,7 +168,7 @@ public final class RecipeViewerScreen extends Screen {
     private static final int STAR_ON = 0xFFFFD64D;
     private boolean treeView;
     private int viewSwitchW;
-    private final CraftTreePanel treePanel = new CraftTreePanel(CraftTreePanel.Action.HUD_TOGGLE);
+    private final CraftTreePanel treePanel = new CraftTreePanel(CraftTreePanel.Action.HUD_TOGGLE, this::openFromTree);
 
     private static boolean craftHelperOn() {
         return CraftHelper.cfg().enabled;
@@ -217,6 +224,17 @@ public final class RecipeViewerScreen extends Screen {
         return screen;
     }
 
+    /**
+     * Opened by the usage key: the result list holds everything {@code item} can be made into. Typing
+     * or picking a category turns it back into the normal search.
+     */
+    public static RecipeViewerScreen forUses(ItemRef item, char hotkeyChar) {
+        RecipeViewerScreen screen = new RecipeViewerScreen("");
+        screen.usesOf = item;
+        screen.hotkeyChar.arm(hotkeyChar);
+        return screen;
+    }
+
     /** Opened by the R-key lookup as a text search for {@code query}, without typing the hotkey. */
     public static RecipeViewerScreen forHotkey(String query, char hotkeyChar) {
         RecipeViewerScreen screen = new RecipeViewerScreen(query);
@@ -261,7 +279,7 @@ public final class RecipeViewerScreen extends Screen {
         searchBox.setBordered(false);
         searchBox.setMaxLength(128);
         searchBox.setTextColor(SBSTheme.TEXT);
-        searchBox.setHint(Component.literal("Search items & recipes... (double-click: highlight mode)"));
+        searchBox.setHint(Component.literal(SEARCH_HINT));
         searchBox.setValue(query);
         searchBox.setResponder(this::onSearchChanged);
         addRenderableWidget(searchBox);
@@ -270,14 +288,18 @@ public final class RecipeViewerScreen extends Screen {
                 Component.literal("Back"), this::onBack));
 
         setInitialFocus(searchBox);
+        ItemRef uses = usesOf;   // a resize runs init again, and a search clears it
         onSearchChanged(query);
+        if (uses != null) {
+            showUses(uses);
+        }
 
         // Direct open from the side panel / R key: jump straight to the item's recipes or usages.
         if (pendingSelect != null) {
             this.selected = pendingSelect;
             this.recipes = pendingUsages
                     ? registry.usagesFor(pendingSelect.lookupId())
-                    : registry.recipesFor(pendingSelect.lookupId());
+                    : registry.viewRecipesFor(pendingSelect.lookupId());
             this.recipeIndex = 0;
         }
         petLevelSlider = null;   // init cleared every widget
@@ -288,6 +310,14 @@ public final class RecipeViewerScreen extends Screen {
     // ------------------------------------------------------------------
     // Search / selection
     // ------------------------------------------------------------------
+
+    private void showUses(ItemRef item) {
+        this.usesOf = item;
+        this.results = registry.craftableFrom(item.lookupId());
+        this.scrollOffset = 0;
+        searchBox.setHint(Component.literal(this.font.plainSubstrByWidth(
+                "Made with " + item.name + ": " + results.size() + " - type to search", contentWidth - 17)));
+    }
 
     private void onSearchChanged(String value) {
         this.query = value;
@@ -300,6 +330,10 @@ public final class RecipeViewerScreen extends Screen {
 
     /** Re-runs the query through the active filter (a filter alone is a valid, blank-query browse). */
     private void refreshResults() {
+        if (usesOf != null) {
+            usesOf = null;
+            searchBox.setHint(Component.literal(SEARCH_HINT));
+        }
         this.results = filter == ItemFilter.ALL
                 ? registry.search(query, RESULT_LIMIT)
                 : registry.browse(query, filter, BROWSE_LIMIT);
@@ -392,15 +426,23 @@ public final class RecipeViewerScreen extends Screen {
         return sbs.modid.client.ui.render.ChipSwitch.width(this.font, full) <= contentWidth ? full : shortNames;
     }
 
+    /** An item clicked in the tree: its recipe, with the tree one step back. */
+    private void openFromTree(ItemRef ref) {
+        if (selected == null || !selected.lookupId().equalsIgnoreCase(ref.lookupId())) {
+            select(ref);
+        }
+        treeView = false;
+    }
+
     private void select(ItemRef ref) {
         // Navigating into a sub-item from an open recipe pushes the current view onto the history
         // stack, so "Back" returns exactly one step, never to the very start.
         if (this.selected != null) {
-            history.push(new DetailState(this.selected, this.recipes, this.recipeIndex));
+            history.push(new DetailState(this.selected, this.recipes, this.recipeIndex, this.treeView));
         }
         this.selected = ref;
         syncPetControls();
-        this.recipes = registry.recipesFor(ref.lookupId());
+        this.recipes = registry.viewRecipesFor(ref.lookupId());
         this.recipeIndex = 0;
         this.priceScroll = 0;
     }
@@ -425,6 +467,7 @@ public final class RecipeViewerScreen extends Screen {
             syncPetControls();
             this.recipes = state.recipes();
             this.recipeIndex = state.recipeIndex();
+            this.treeView = state.treeView();
             return;
         }
         if (selected != null) {
@@ -461,6 +504,7 @@ public final class RecipeViewerScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         double mx = event.x();
         double my = event.y();
+        sbs.modid.client.ui.component.SciFiRangeSlider.commitFocusedOnOutsideClick(this, mx, my);
         // An open Craft Helper recipe list takes the click first, wherever it lands.
         if (selected != null && treeView && treePanel.popupOpen()) {
             return treePanel.click(mx, my, Keys.button(event));
@@ -468,6 +512,14 @@ public final class RecipeViewerScreen extends Screen {
         // Middle Click on any item icon or row: /bz for a Bazaar product, /ahsearch otherwise.
         if (Keys.button(event) == 2 && priceKeyHovered != null) {
             MarketSearch.run(priceKeyHovered);
+            return true;
+        }
+        // Click on where a shop's NPC stands: close, show the way.
+        CopyTarget link = npcLink;
+        if (Keys.button(event) == 0 && selected != null && !treeView && link != null
+                && mx >= link.x0() && mx < link.x1() && my >= link.y0() && my < link.y1()) {
+            Minecraft.getInstance().setScreenAndShow(null);
+            sbs.modid.client.helper.npc.NpcLocator.getInstance().show(link.text());
             return true;
         }
         // Click on an amount (count or price): onto the clipboard, as plain digits.
@@ -601,11 +653,6 @@ public final class RecipeViewerScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        // A hovered, screen-overflowing item tooltip scrolls its own lore first (this is a plain
-        // Screen, so it is not covered by the container-side tooltip scroll routing).
-        if (sbs.modid.client.helper.tooltip.ScrollableTooltips.getInstance().onMouseScroll(scrollY)) {
-            return true;
-        }
         if (selected == null && !results.isEmpty()) {
             int maxOffset = Math.max(0, results.size() - visibleRows());
             scrollOffset = clamp((int) (scrollOffset - Math.signum(scrollY)), 0, maxOffset);
@@ -641,6 +688,9 @@ public final class RecipeViewerScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         hotkeyChar.disarm(); // a new key press: the next character is the player's own
+        if (sbs.modid.client.ui.component.SciFiRangeSlider.claimKey(this, event)) {
+            return true;
+        }
         if (Keys.code(event) == sbs.modid.client.core.keybind.Glfw.GLFW_KEY_ESCAPE && selected != null && treeView && treePanel.escape()) {
             return true;
         }
@@ -674,7 +724,7 @@ public final class RecipeViewerScreen extends Screen {
     /** Supercraft needs a selected SkyBlock item with a known recipe. */
     private boolean sbs$canSupercraft() {
         return selected != null && selected.skyblockId != null && !selected.skyblockId.isEmpty()
-                && currentRecipe() != null;
+                && currentRecipe() != null && !NpcShopRecipes.CATEGORY.equals(currentRecipe().category);
     }
 
     private static int clamp(int value, int min, int max) {
@@ -691,6 +741,7 @@ public final class RecipeViewerScreen extends Screen {
         public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
             var font = RecipeViewerScreen.this.font;
             priceKeyHovered = null; // re-established below by whichever icon/row is hovered
+            npcLink = null;
             copyTargets.clear();     // re-registered below by whichever amounts are drawn
             priceTop = 0;            // set again only while a price table is drawn
             priceBottom = 0;
@@ -800,7 +851,9 @@ public final class RecipeViewerScreen extends Screen {
                     return;
                 }
                 String hint;
-                if (query != null && !query.isBlank()) {
+                if (usesOf != null) {
+                    hint = "Not used in any known recipe.";
+                } else if (query != null && !query.isBlank()) {
                     hint = "No matching items found.";
                 } else if (filter != ItemFilter.ALL) {
                     // Blank query + filter is a browse, so an empty list means the category itself
@@ -839,10 +892,16 @@ public final class RecipeViewerScreen extends Screen {
                 }
                 g.item(ref.displayStack(), innerX + 2, y + 1);
                 int textY = y + (ROW_HEIGHT - font.lineHeight) / 2;
-                g.text(font, Component.literal(ref.name), innerX + 24, textY, SBSTheme.TEXT);
+                String name = font.plainSubstrByWidth(ref.name, contentWidth - 30);
+                g.text(font, Component.literal(name), innerX + 24, textY, SBSTheme.TEXT);
+                // The name comes first: the id only gets what the name leaves, shortened or not at all.
+                int idRight = innerX + contentWidth - 6;
+                int room = idRight - (innerX + 24) - font.width(name) - 10;
                 String id = ref.lookupId();
-                g.text(font, Component.literal(id), innerX + contentWidth - 6 - font.width(id), textY,
-                        SBSTheme.TEXT_MUTED);
+                if (font.width(id) > room) {
+                    id = room < 40 ? "" : font.plainSubstrByWidth(id, room - font.width("...")) + "...";
+                }
+                g.text(font, Component.literal(id), idRight - font.width(id), textY, SBSTheme.TEXT_MUTED);
             }
             if (results.size() > rows) {
                 String more = (scrollOffset + rows) + " / " + results.size();
@@ -895,7 +954,7 @@ public final class RecipeViewerScreen extends Screen {
                     if (cell != null) {
                         ItemStack cellIcon = cell.displayStack();
                         g.item(cellIcon, cx, cy);
-                        g.itemDecorations(font, cellIcon, cx, cy);
+                        g.itemDecorations(font, cellIcon, cx, cy, cell.countText());
                         if (mouseX >= cx && mouseX < cx + 18 && mouseY >= cy && mouseY < cy + 18) {
                             hoverTooltip(g, cell, mouseX, mouseY);
                             priceKeyHovered = cell;
@@ -928,14 +987,30 @@ public final class RecipeViewerScreen extends Screen {
                     int kindX = resX + 22;
                     g.text(font, Component.literal(font.plainSubstrByWidth(kind, innerX + contentWidth - kindX)),
                             kindX, midY + font.lineHeight + 2, SBSTheme.HUD_MANA);
+                    if (NpcShopRecipes.isShop(recipe)) {
+                        int room = innerX + contentWidth - kindX;
+                        int placeY = midY + (font.lineHeight + 2) * 2;
+                        String place = font.plainSubstrByWidth(
+                                NpcShopRecipes.place(recipe, s -> font.width(s) <= room), room);
+                        boolean link = NpcShopRecipes.canLocate(recipe);
+                        boolean over = link && mouseX >= kindX && mouseX < kindX + font.width(place)
+                                && mouseY >= placeY - 1 && mouseY < placeY + font.lineHeight;
+                        g.text(font, Component.literal(place), kindX, placeY,
+                                over ? SBSTheme.ACCENT_BRIGHT : link ? SBSTheme.TEXT : SBSTheme.TEXT_MUTED);
+                        if (link) {
+                            npcLink = new CopyTarget(kindX, placeY - 1, kindX + font.width(place),
+                                    placeY + font.lineHeight, recipe.source);
+                        }
+                    }
                 }
                 y = drawPriceTable(g, font, recipe, y + 3 * CELL + 4, mouseX, mouseY);
             }
 
             // Acquisition methods.
             List<String> methods = registry.acquisitionMethods(selected.lookupId());
-            if (!methods.isEmpty()) {
-                g.text(font, Component.literal("Obtain via: " + String.join(", ", methods)),
+            if (!methods.isEmpty() && y + font.lineHeight <= (sbs$canSupercraft() ? supercraftY : navY)) {
+                g.text(font, Component.literal(font.plainSubstrByWidth(
+                                "Obtain via: " + String.join(", ", methods), contentWidth)),
                         innerX, y, SBSTheme.HUD_MANA);
             }
             drawFooter(g, font);
@@ -957,7 +1032,8 @@ public final class RecipeViewerScreen extends Screen {
             int nameRight = instaX - PRICE_COL_W - 2;
 
             List<Object[]> rows = new ArrayList<>(); // {label, count or null, insta, order, item or null, colour, tag}
-            rows.add(new Object[] {table.complete() ? "Craft total" : "Craft total (partial)", null,
+            rows.add(new Object[] {(NpcShopRecipes.CATEGORY.equals(recipe.category) ? "Total" : "Craft total")
+                    + (table.complete() ? "" : " (partial)"), null,
                     table.totalInsta(), table.totalOrder(), null, SBSTheme.ACCENT_BRIGHT, ""});
             if (table.result() != null) {
                 RecipePricing.Line r = table.result();

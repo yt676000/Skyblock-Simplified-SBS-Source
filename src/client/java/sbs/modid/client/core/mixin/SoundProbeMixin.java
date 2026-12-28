@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -18,7 +18,8 @@ import sbs.modid.client.core.dev.SoundProbe;
 import sbs.modid.client.core.sound.SoundListeners;
 
 /**
- * Every sound the game is about to play, handed to the sound listeners and to {@link SoundProbe}.
+ * Every sound the game is about to play, already resolved, handed to the sound listeners and to
+ * {@link SoundProbe}.
  *
  * <p>{@code SoundEngine.play(SoundInstance)} is the single funnel for all of it - server-sent sounds,
  * {@code Entity.playSound}, music and UI clicks alike - which {@link SoundControlMixin} already
@@ -36,7 +37,14 @@ import sbs.modid.client.core.sound.SoundListeners;
 @Mixin(SoundEngine.class)
 public class SoundProbeMixin {
 
-    @Inject(method = "play", at = @At("HEAD"))
+    /**
+     * Right after the engine resolved the sound, never at HEAD: until {@code getOrResolve} has run,
+     * {@code AbstractSoundInstance.sound} is null and {@code getPitch()}/{@code getVolume()} throw.
+     * At HEAD that crashed the game with the probe armed, and silently cost every
+     * {@link SoundListeners} feature that reads a pitch or a volume its sounds.
+     */
+    @Inject(method = "play", at = @At(value = "INVOKE_ASSIGN",
+            target = "Lnet/minecraft/client/resources/sounds/SoundInstance;getOrResolve(Lnet/minecraft/client/sounds/SoundManager;)Lnet/minecraft/client/sounds/WeighedSoundEvents;"))
     private void skyblockSimplified$observeSound(SoundInstance instance,
                                                  CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
         if (SoundProbe.ARMED) {

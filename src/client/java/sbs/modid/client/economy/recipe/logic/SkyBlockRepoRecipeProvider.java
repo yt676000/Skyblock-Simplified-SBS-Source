@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -160,6 +160,13 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
      */
     private final Map<String, Long> npcShopPrices = new ConcurrentHashMap<>();
     private static final Type NPC_PRICE_TYPE = new TypeToken<Map<String, Long>>() {
+    }.getType();
+
+    /** Every {@code npc_shop} offer, whatever it is paid in; replaced as a whole. */
+    private volatile List<NpcShopRecipes.Offer> npcShopOffers = List.of();
+    /** Offers of the archive being read; becomes {@link #npcShopOffers} once it is complete. */
+    private final List<NpcShopRecipes.Offer> collectedOffers = new ArrayList<>();
+    private static final Type NPC_OFFER_TYPE = new TypeToken<List<NpcShopRecipes.Offer>>() {
     }.getType();
 
     private SkyBlockRepoRecipeProvider() {
@@ -325,9 +332,18 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                                 }
                             }
                         }
-                        // The NPC price file joined the cache set later: an install without it
-                        // re-downloads once, as the forge file did.
-                        if (!appearance.isEmpty() && hasModels && Files.exists(npcShopPath()) && hasPets && Files.exists(essencePath())
+                        if (Files.exists(npcOffersPath())) {
+                            try (Reader offerReader = Files.newBufferedReader(npcOffersPath())) {
+                                List<NpcShopRecipes.Offer> storedOffers = GSON.fromJson(offerReader, NPC_OFFER_TYPE);
+                                if (storedOffers != null) {
+                                    npcShopOffers = storedOffers;
+                                }
+                            }
+                        }
+                        // The NPC price and offer files joined the cache set later: an install without
+                        // them re-downloads once, as the forge file did.
+                        if (!appearance.isEmpty() && hasModels && Files.exists(npcShopPath())
+                                && Files.exists(npcOffersPath()) && hasPets && Files.exists(essencePath())
                                 && Files.exists(essenceShopsPath())
                                 && !loreIndex.isEmpty() && !forgeRecipes.isEmpty()) {
                             publishAppearance();
@@ -390,6 +406,7 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                 return;
             }
             int parsed = 0;
+            collectedOffers.clear();
             try (ZipInputStream zip = new ZipInputStream(
                     SecureHttp.limit(response.body(), MessageSchemas.maxBytes(MessageTypes.REPO_ARCHIVE)))) {
                 ZipEntry entry;
@@ -439,6 +456,8 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
             saveLore();
             saveForge();
             saveNpcShop();
+            npcShopOffers = List.copyOf(collectedOffers);
+            saveText(npcOffersPath(), GSON.toJson(npcShopOffers, NPC_OFFER_TYPE));
             publishAppearance();
             RecipeRegistry.getInstance().markDirty();
             SkyblockSimplifiedSBS.LOGGER.info(
@@ -819,7 +838,40 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
             if (unit != null && id != null) {
                 npcShopPrices.merge(id, unit, Math::min);
             }
+            NpcShopRecipes.Offer offer = npcShopOffer(item.displayname, entry.cost, entry.result);
+            if (offer != null) {
+                collectedOffers.add(offer);
+            }
         }
+    }
+
+    /** One npc_shop entry with everything it asks for, or {@code null}. Package-private for tests. */
+    static NpcShopRecipes.Offer npcShopOffer(String npcName, com.google.gson.JsonElement cost,
+                                             com.google.gson.JsonElement result) {
+        if (cost == null || !cost.isJsonArray() || result == null || !result.isJsonPrimitive()) {
+            return null;
+        }
+        List<NpcShopRecipes.Cost> costs = new ArrayList<>();
+        for (com.google.gson.JsonElement part : cost.getAsJsonArray()) {
+            String id = part == null || !part.isJsonPrimitive() ? null : idPart(part.getAsString());
+            if (id == null) {
+                return null;   // a price with a part missing would read as a cheaper one
+            }
+            costs.add(new NpcShopRecipes.Cost(id, Math.max(1, Math.round(amountPart(part.getAsString())))));
+        }
+        String npc = stripCodes(npcName).replaceAll("(?i)\\s*\\((?:rift )?npc\\)$", "").trim();
+        NpcShopRecipes.Offer offer = new NpcShopRecipes.Offer(npc, idPart(result.getAsString()),
+                (int) Math.max(1, amountPart(result.getAsString())), List.copyOf(costs));
+        return offer.usable() ? offer : null;
+    }
+
+    /** Every shop offer the item database lists; the same list object until it changes. */
+    List<NpcShopRecipes.Offer> npcShopOffers() {
+        return npcShopOffers;
+    }
+
+    private static Path npcOffersPath() {
+        return cachePath().getParent().resolve("Repo_Npc_Shop_Offers.json");
     }
 
     /** Coins for one unit of a coins-only npc_shop offer, or {@code null}. Package-private for tests. */

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -13,11 +13,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import sbs.modid.SkyblockSimplifiedSBS;
@@ -26,69 +26,52 @@ import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.location.SkyBlockLocation;
 import sbs.modid.client.core.mixin.AbstractContainerScreenAccessor;
+import sbs.modid.client.core.sound.SoundListeners;
 import sbs.modid.client.core.util.PlainText;
 import sbs.modid.client.skills.SkillIslands;
-import sbs.modid.client.skills.foraging.logic.BeaconTuningSolver.Mark;
-import sbs.modid.client.skills.foraging.logic.BeaconTuningSolver.Solution;
+import sbs.modid.client.skills.foraging.model.BeaconMenu;
 import sbs.modid.client.skills.foraging.model.BeaconPanel;
+import sbs.modid.client.ui.hud.render.HudCard;
+import sbs.modid.client.ui.theme.SBSTheme;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Beacon Tuning helper (Foraging): marks the option matching the beat in Galatea's beacon menus.
+ * Beacon Tuning (Foraging): shows the beat to match beside the player's own in the "Tune Frequency" menu
+ * and says which dial to turn.
  *
- * <p>Both of Galatea's beacons - the Moonglade Beacon in the South Reaches and the Torrhus Canyon one
- * - ask for the same thing: reproduce a beat by matching its colour, its speed and its pitch. The menu
- * states the beat and offers the picks, so the whole helper is a read of the open container:
- * {@link BeaconTuningSolver} turns it into "this slot, for that trait" and this class rings the slot.
+ * <p>{@link BeaconMenu} reads the menu, {@link BeaconBeat} measures the speed and the pitch of the beat to
+ * match, {@link BeaconAdvice} compares the two. This class feeds them on the tick and draws the result: a
+ * card beside the menu and a ring on each dial.
  *
- * <p><b>Read-only, like every menu helper here.</b> It scans on the client tick, draws on the frame,
- * and never clicks: a ringed slot is a suggestion the player acts on, which is the only shape a
- * helper in this mod is allowed to take. Nothing is vetoed either - a mistuned panel costs a beat,
- * not a run, and a guard built on an unverified menu would be a guard that locks the player out of
- * their own minigame.
- *
- * <p><b>Marks.</b> A bright ring with the trait's letter is the pick still to make; a quiet thin ring
- * is a trait the menu already has right, so "two down, one to go" reads at a glance. A trait the scan
- * cannot pin down gets no ring at all and says why in {@code [SBS][Beacon]}.
- *
- * <p><b>The layout is not confirmed.</b> Nobody here has stood at a beacon, so the menu is read by
- * wording rather than by slot index and the parser is deliberately the tolerant kind. Every state
- * the server sends for a beacon menu is logged once under {@code [SBS][Beacon]} - title, every
- * filled slot, every lore line - and {@code /sbs beacon} says which gate stopped a blank overlay.
- * Those two, or a {@code /sbs probe arm} capture at the beacon, are what turn the remaining guesses
- * into facts.
- *
- * <p><b>What is still a guess, stated plainly:</b> that the beat is <i>written out</i> in the menu
- * at all. If it is instead telegraphed by animating panes, it is a signal over time and no
- * single-frame read of the container can recover it - the speed least of all. In that case the beat
- * has to come from {@code skills.foraging.beacon.BeaconBeatReader}, which already measures one, and
- * this class becomes the half that matches options against it rather than the half that reads it.
+ * <p><b>Read-only, like every menu helper here.</b> It never clicks.
  */
 public final class BeaconTuning {
 
     private static final Pattern NON_LETTERS = Pattern.compile("[^a-z]");
 
-    private static final BeaconTuning INSTANCE = new BeaconTuning();
+    /** What both beats are played with. */
+    private static final String BEAT_SOUND = "block.note_block.bass";
 
-    /** Bright ring: this is the pick that still has to be made. */
+    /** Bright ring: this dial still has to be turned. */
     private static final int COLOR_TODO = 0xFF55FF55;
-
-    /** Quiet ring: this trait already matches the beat, nothing to do here. */
+    /** Quiet ring: this dial is right. */
     private static final int COLOR_DONE = 0x8055CCFF;
 
-    private static final long HEARTBEAT_MS = 3_000L;
+    private static final int PAD = 6;
+    private static final int GAP_TO_CONTAINER = 6;
+    private static final int COLUMN_GAP = 10;
 
-    private Solution solution = Solution.EMPTY;
+    private static final BeaconTuning INSTANCE = new BeaconTuning();
+
+    private final BeaconBeat beat = new BeaconBeat();
+    private final SoundListeners.Listener listener = this::onSound;
     private Object lastScreen;
-    private long lastHeartbeatAt;
-
-    /** The menu state the dump below has already written, so one state is logged once. */
-    private int dumpedState = Integer.MIN_VALUE;
+    private BeaconMenu menu;
+    private List<BeaconAdvice.Row> rows = List.of();
 
     private BeaconTuning() {
     }
@@ -101,88 +84,77 @@ public final class BeaconTuning {
         return ConfigManager.getInstance().get().beaconTuning;
     }
 
-    // ------------------------------------------------------------------
-    // Tick scan
-    // ------------------------------------------------------------------
-
     public void tick(Minecraft minecraft) {
-        if (minecraft == null || !cfg().enabled) {
+        Screen screen = GuiStateManager.getInstance().getCurrentScreen();
+        if (!cfg().enabled || !(screen instanceof AbstractContainerScreen<?> container)
+                || !isBeaconMenu(titleOf(screen)) || !SkillIslands.foragingAllowed()) {
             clear();
             return;
         }
-        Screen screen = GuiStateManager.getInstance().getCurrentScreen();
-        // Screen-change detection on the tick path rather than a screen hook: this is the path the
-        // other menu readers prove works for menus Hypixel opens on the server's say-so.
         if (screen != lastScreen) {
+            clear();
             lastScreen = screen;
-            solution = Solution.EMPTY;
-            dumpedState = Integer.MIN_VALUE;
+            SoundListeners.add(listener);
         }
-        if (!(screen instanceof AbstractContainerScreen<?> container)
-                || !isBeaconMenu(titleOf(screen))
-                || !SkillIslands.foragingAllowed()) {
-            solution = Solution.EMPTY;
+        BeaconMenu now = BeaconMenu.read(panels(container.getMenu()));
+        menu = menu == null ? now : now.orElse(menu);
+        if (!menu.isTuning()) {
             return;
         }
-        AbstractContainerMenu menu = container.getMenu();
-        List<BeaconPanel> panels = panels(menu);
-        dumpOnChange(screen, menu, panels);
-        solution = BeaconTuningSolver.solve(panels, gridWidth(menu));
-        heartbeat();
-    }
-
-    /**
-     * The container's grid width, so the solver's "next to" means what it means on screen.
-     *
-     * <p>Read off the chest's own row count where there is one, rather than assumed: the slot count
-     * alone cannot tell a nine-slot dispenser (three wide) from a one-row chest (nine wide). Every
-     * beacon menu seen so far is a chest, and the fallback says so rather than pretending otherwise.
-     */
-    private static int gridWidth(AbstractContainerMenu menu) {
-        int upper = upperSlots(menu);
-        if (menu instanceof ChestMenu chest) {
-            int rows = chest.getRowCount();
-            if (rows > 0 && upper % rows == 0) {
-                return upper / rows;
-            }
+        beat.tick(menu.target().step(), menu.pitch(), System.currentTimeMillis());
+        List<BeaconAdvice.Row> advice = BeaconAdvice.rows(menu, beat.speed(), beat.pitch());
+        if (!advice.equals(rows)) {
+            rows = advice;
+            SkyblockSimplifiedSBS.LOGGER.info("[SBS][Beacon] {}", describe());
         }
-        return upper > 0 && upper % BeaconTuningSolver.CHEST_WIDTH == 0
-                ? BeaconTuningSolver.CHEST_WIDTH
-                : Math.max(1, upper);
     }
 
-    /**
-     * Why nothing is on screen, in one line, for {@code /sbs beacon}.
-     *
-     * <p>Every gate this helper has, in the order it applies them, answered against the live client.
-     * A menu helper that draws nothing is indistinguishable from a broken one from the outside, and
-     * this feature spent its whole life so far in exactly that state - so "which gate said no" is
-     * something the player can now ask instead of something only a log file knows.
-     */
+    /** Both beats play this at the player. Runs once per sound while the menu is open: compare and return. */
+    private void onSound(SoundInstance sound) {
+        if (sound.getIdentifier() != null && BEAT_SOUND.equals(sound.getIdentifier().getPath())) {
+            beat.sound(sound.getPitch(), System.currentTimeMillis());
+        }
+    }
+
+    private void clear() {
+        if (lastScreen == null) {
+            return;
+        }
+        SoundListeners.remove(listener);
+        lastScreen = null;
+        menu = null;
+        rows = List.of();
+        beat.clear();
+    }
+
+    /** Why nothing is on screen, in one line, for {@code /sbs beacon}. */
     public String status() {
         if (!cfg().enabled) {
-            return "switched off in the settings - nothing is scanned";
+            return "switched off in the settings";
         }
         Screen screen = GuiStateManager.getInstance().getCurrentScreen();
         if (!(screen instanceof AbstractContainerScreen<?>)) {
-            return "no menu open - open a beacon menu at " + SkyBlockLocation.describe();
-        }
-        String title = titleOf(screen);
-        if (!isBeaconMenu(title)) {
-            return "the open menu \"" + title + "\" is not recognised as a beacon menu"
-                    + " - run /sbs probe with it open and send the file back";
+            return "no menu open - open Tune Frequency at a beacon";
         }
         if (!SkillIslands.foragingAllowed()) {
-            return "\"" + title + "\" is a beacon menu, but " + SkyBlockLocation.describe()
-                    + " is not a foraging island - switch \"Only on Galatea\" off to read it anyway";
+            return SkyBlockLocation.describe() + " is not a foraging island - switch \"Only on Galatea\" off "
+                    + "to read the menu anyway";
         }
-        return "reading \"" + title + "\" at " + SkyBlockLocation.describe() + " - "
-                + BeaconTuningSolver.describe(solution);
+        return rows.isEmpty() ? "the open menu \"" + titleOf(screen) + "\" is not the tuning menu" : describe();
+    }
+
+    private String describe() {
+        StringBuilder out = new StringBuilder();
+        for (BeaconAdvice.Row row : rows) {
+            out.append(out.isEmpty() ? "" : ", ").append(row.name()).append(' ').append(row.target())
+                    .append(" (yours ").append(row.own()).append(')');
+        }
+        return out.toString();
     }
 
     /**
-     * The menu's own slots as plain text. Everything Minecraft-shaped ends here: the solver works on
-     * these records, which is what lets its rules be exercised on a bench rather than only in Galatea.
+     * The menu's own slots as plain text. Everything Minecraft-shaped ends here, so the reading of
+     * them can be tested without a game.
      */
     private static List<BeaconPanel> panels(AbstractContainerMenu menu) {
         int upper = upperSlots(menu);
@@ -198,21 +170,11 @@ public final class BeaconTuning {
         return panels;
     }
 
-    private void clear() {
-        solution = Solution.EMPTY;
-        lastScreen = null;   // so switching the module back on re-reads the open menu
-        dumpedState = Integer.MIN_VALUE;
-    }
-
     /**
      * The words a beacon menu's title is built from.
      *
      * <p><b>{@code signal} is here because its absence was a confirmed bug.</b> The Signal Enhancer
-     * variant is titled "Upgrade Signal Strength", which contains none of {@code beacon},
-     * {@code tuning} or {@code frequency} - so the harder of the two menus failed the gate outright,
-     * and because the diagnostic below is gated on the same test, it failed without even logging
-     * that it had. That is the shape of failure this list exists to prevent, so a title is now
-     * matched on any one of these rather than on the three the first guess happened to cover.
+     * variant is titled "Upgrade Signal Strength", which contains none of the other three words.
      */
     private static final String[] TITLE_WORDS = {
             "beacon", "tuning", "frequency", "signal"};
@@ -233,94 +195,95 @@ public final class BeaconTuning {
     }
 
     // ------------------------------------------------------------------
-    // Render (from OverlayRenderMixin, slot-relative like the other menu helpers)
+    // Render (from OverlayRenderMixin)
     // ------------------------------------------------------------------
 
     public void render(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        Solution current = solution;
-        if (!cfg().enabled || current.isEmpty() || screen != lastScreen) {
+        if (!cfg().enabled || rows.isEmpty() || screen != lastScreen) {
             return;
         }
         AbstractContainerScreenAccessor bounds = (AbstractContainerScreenAccessor) screen;
         int left = bounds.skyblockSimplified$leftPos();
         int top = bounds.skyblockSimplified$topPos();
-        AbstractContainerMenu menu = screen.getMenu();
-        int slotCount = menu.getItems().size();
         Font font = Minecraft.getInstance().font;
-        for (Map.Entry<Integer, Mark> entry : current.marks().entrySet()) {
-            int index = entry.getKey();
-            if (index < 0 || index >= slotCount) {
+        for (BeaconAdvice.Row row : rows) {
+            if (row.state() == BeaconAdvice.State.UNKNOWN
+                    || row.state() == BeaconAdvice.State.MATCHES && !cfg().markMatching) {
                 continue;
             }
-            Mark mark = entry.getValue();
-            if (mark.satisfied() && !cfg().markMatching) {
-                continue;
-            }
-            Slot slot = menu.getSlot(index);
+            Slot slot = screen.getMenu().getSlot(row.dial());
             int x = left + slot.x;
             int y = top + slot.y;
-            int color = mark.satisfied() ? COLOR_DONE : COLOR_TODO;
-            if (mark.satisfied()) {
-                thinOutline(g, x, y, color);
+            if (row.state() == BeaconAdvice.State.MATCHES) {
+                thinOutline(g, x, y, COLOR_DONE);
             } else {
-                outline(g, x, y, color);
-            }
-            g.text(font, Component.literal(String.valueOf(mark.trait().letter())), x + 1, y + 1, color);
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // Diagnostics
-    // ------------------------------------------------------------------
-
-    /**
-     * Log of the whole menu, once per state the server sends. This is the artifact that finishes the
-     * feature: it says what the title really is, which slots carry which wording, and therefore
-     * whether a blank overlay means "no beat stated" or "title never recognised".
-     *
-     * <p><b>Keyed on {@link AbstractContainerMenu#getStateId()}, not on the screen opening</b>, and
-     * that is a fix rather than a preference. The server fills a container's slots in <i>after</i>
-     * the screen exists - the same fact {@code BazaarPrerender} is built around - so the previous
-     * version, which logged once on the tick the screen changed, was dumping an empty chest and
-     * calling it evidence. That is why this feature could be "run /sbs probe at the beacon" for its
-     * whole life and never produce a usable line. Re-logging on every state change also captures a
-     * menu that animates, which is exactly what a telegraphed beat would do.
-     */
-    private void dumpOnChange(Screen screen, AbstractContainerMenu menu, List<BeaconPanel> panels) {
-        int stateId = menu.getStateId();
-        if (stateId == dumpedState) {
-            return;
-        }
-        dumpedState = stateId;
-        String title = titleOf(screen);
-        StringBuilder slots = new StringBuilder();
-        for (BeaconPanel panel : panels) {
-            slots.append("\n  [").append(panel.slot()).append("] ").append(panel.itemId())
-                    .append(" \"").append(panel.name()).append('"')
-                    .append(panel.glint() ? " *FOIL" : "");
-            for (String line : panel.lore()) {
-                if (!line.isEmpty()) {
-                    slots.append("\n      | ").append(line);
-                }
+                outline(g, x, y, COLOR_TODO);
             }
         }
-        SkyblockSimplifiedSBS.LOGGER.info("[SBS][Beacon] menu title=\"{}\" at {}, {} filled slots{}",
-                title, SkyBlockLocation.describe(), panels.size(), slots);
+        card(g, font, left, top, bounds.skyblockSimplified$imageWidth());
     }
 
-    /** Throttled heartbeat while a beacon menu is open: what the scan currently understands. */
-    private void heartbeat() {
-        long now = System.currentTimeMillis();
-        if (now - lastHeartbeatAt < HEARTBEAT_MS) {
-            return;
+    /** Target and own value side by side, and under them what to do. */
+    private void card(GuiGraphicsExtractor g, Font font, int menuLeft, int menuTop, int menuWidth) {
+        List<String> todo = new ArrayList<>();
+        int names = 0;
+        int targets = font.width("Target");
+        int owns = font.width("Yours");
+        for (BeaconAdvice.Row row : rows) {
+            names = Math.max(names, font.width(row.name()));
+            targets = Math.max(targets, font.width(row.target()));
+            owns = Math.max(owns, font.width(own(row)));
+            if (row.todo() != null) {
+                todo.add(row.name() + ": " + row.todo());
+            }
         }
-        lastHeartbeatAt = now;
-        SkyblockSimplifiedSBS.LOGGER.info("[SBS][Beacon] {}", BeaconTuningSolver.describe(solution));
+        if (BeaconAdvice.allMatch(rows)) {
+            todo.add("Everything matches.");
+            if (menu.target().step() != menu.own().step()) {
+                todo.add("Not done yet? Pause until both");
+                todo.add("panes are on the same spot.");
+            }
+        }
+        int content = Math.max(font.width("Beacon Tuning"), names + targets + owns + 2 * COLUMN_GAP);
+        for (String line : todo) {
+            content = Math.max(content, font.width(line));
+        }
+        int width = content + 2 * PAD;
+        int lineH = font.lineHeight + 2;
+        int height = 2 * PAD + lineH * (2 + rows.size() + todo.size()) + (todo.isEmpty() ? 0 : 3);
+        int x = menuLeft - width - GAP_TO_CONTAINER;
+        if (x < 2) {
+            x = menuLeft + menuWidth + GAP_TO_CONTAINER;
+        }
+        HudCard.draw(g, x, menuTop, width, height);
+
+        int nameX = x + PAD;
+        int targetX = nameX + names + COLUMN_GAP;
+        int ownX = targetX + targets + COLUMN_GAP;
+        int y = menuTop + PAD;
+        g.text(font, Component.literal("Beacon Tuning"), nameX, y, SBSTheme.ACCENT_BRIGHT);
+        y += lineH;
+        g.text(font, Component.literal("Target"), targetX, y, SBSTheme.TEXT_MUTED);
+        g.text(font, Component.literal("Yours"), ownX, y, SBSTheme.TEXT_MUTED);
+        y += lineH;
+        for (BeaconAdvice.Row row : rows) {
+            g.text(font, Component.literal(row.name()), nameX, y, SBSTheme.TEXT_MUTED);
+            g.text(font, Component.literal(row.target()), targetX, y,
+                    row.state() == BeaconAdvice.State.UNKNOWN ? SBSTheme.TEXT_MUTED : SBSTheme.TEXT);
+            g.text(font, Component.literal(own(row)), ownX, y, SBSTheme.TEXT);
+            y += lineH;
+        }
+        y += 3;
+        for (String line : todo) {
+            g.text(font, Component.literal(line), nameX, y, SBSTheme.TEXT);
+            y += lineH;
+        }
     }
 
-    // ------------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------------
+    /** The own value; a check mark and not a colour says that it is right. */
+    private static String own(BeaconAdvice.Row row) {
+        return row.state() == BeaconAdvice.State.MATCHES ? row.own() + " ✔" : row.own();
+    }
 
     /** Slots belonging to the menu itself: everything above the 36 player-inventory slots. */
     private static int upperSlots(AbstractContainerMenu menu) {
@@ -357,7 +320,7 @@ public final class BeaconTuning {
         g.fill(x + 15, y - 1, x + 17, y + 17, color);
     }
 
-    /** The same ring at 1px, for a trait that is already set and only wants confirming. */
+    /** The same ring at 1px, for a dial that is right. */
     private static void thinOutline(GuiGraphicsExtractor g, int x, int y, int color) {
         g.fill(x, y, x + 16, y + 1, color);
         g.fill(x, y + 15, x + 16, y + 16, color);

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sbs.modid.client.helper.inventory.ui.InventoryOverlay;
+import sbs.modid.client.helper.storage.StorageOverviewOverlay;
 
 /**
  * The screen half of the Inventory Overlay: strips the backdrop from the player's inventory so the
@@ -34,9 +35,10 @@ import sbs.modid.client.helper.inventory.ui.InventoryOverlay;
 @Mixin(Screen.class)
 public abstract class TransparentInventoryMixin {
 
-    /** Whether this screen is the player inventory AND the transparent mode is switched on. */
+    /** The player inventory in its transparent mode, or the storage workspace with a clear background. */
     private boolean skyblockSimplified$transparent() {
-        return (Object) this instanceof InventoryScreen && InventoryOverlay.screenActive();
+        return (Object) this instanceof InventoryScreen && InventoryOverlay.screenActive()
+                || StorageOverviewOverlay.clearBehind((Screen) (Object) this);
     }
 
     @Inject(method = "extractBlurredBackground", at = @At("HEAD"), cancellable = true)

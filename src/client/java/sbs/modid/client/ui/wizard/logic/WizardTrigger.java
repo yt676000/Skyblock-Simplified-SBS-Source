@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -87,6 +87,12 @@ public final class WizardTrigger {
             }
             // Nothing to show, but the flow is over - record it so this is not recomputed forever.
             state.markOnboardingCompleted();
+        }
+
+        List<WizardPage> announcements = WizardPages.announcements(state);
+        if (!announcements.isEmpty()) {
+            show(new WizardScreen(WizardMode.ONBOARDING, announcements, 0, null));
+            return;
         }
 
         if (state.showcaseOptOut()) {

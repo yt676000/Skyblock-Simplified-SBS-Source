@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -97,11 +97,10 @@ public final class ChocolateFactoryModule implements SbsModule {
                         + "you, here or anywhere in this feature. Default: off - see below.")
                 .anchor("chocolate_enabled")
                 .inDevelopment());
-        rows.add(SettingRow.label("§8Off by default: nobody has opened the factory with §f/sbs probe§8"));
-        rows.add(SettingRow.label("§8armed, so the words it looks for below are a guess. Everything it"));
-        rows.add(SettingRow.label("§8sees is written to the log as §f[SBS][Chocolate]§8, which is how the"));
-        rows.add(SettingRow.label("§8guess gets replaced. An upgrade it cannot read is left out of the"));
-        rows.add(SettingRow.label("§8ranking rather than guessed at, so it is never confidently wrong."));
+        rows.add(SettingRow.label("§8Off by default: checked against captured menus of a first-prestige factory,"));
+        rows.add(SettingRow.label("§8not against a running Time Tower or stray rabbits. Everything it sees is written to the log"));
+        rows.add(SettingRow.label("§8as §f[SBS][Chocolate]§8. An upgrade it cannot read is left out of the"));
+        rows.add(SettingRow.label("§8ranking rather than guessed at."));
         rows.add(SettingRow.label("§8Status: " + status()));
 
         // ---------------------------------------------------------------- what it draws

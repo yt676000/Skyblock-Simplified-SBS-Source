@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -86,7 +86,7 @@ public final class ForagingSweepModule implements SbsModule {
                                 + "The stat menu leaves out every conditional bonus - melee-only "
                                 + "bonuses, the first hit on a tree, tree-specific bonuses and the "
                                 + "thrown-axe penalty - so the real number is only ever published in "
-                                + "the per-chop message. Default: on.")
+                                + "the per-chop message. Default: off.")
                         .inDevelopment(),
                 SettingRow.label("§8Reads Hypixel's per-chop foraging lines - it never asks for them"),
 

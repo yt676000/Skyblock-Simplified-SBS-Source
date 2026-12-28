@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -158,6 +158,18 @@ public final class ModuleSettings {
         }
         open(new sbs.modid.client.ui.theme.ThemeColorPickerScreen("Title Bar  •  " + label,
                 current, setter,
+                sbs.modid.client.core.api.GuiStateManager.getInstance().getCurrentScreen()));
+    }
+
+    /** The picker for the Color pane style; an unset row starts on the menu background it follows. */
+    private static void openHiddenPanePicker() {
+        String current = cfg().itemOverlay.gradientPanesHiddenHex;
+        if (sbs.modid.client.core.render.OverlayColor.parseHex(current) == null) {
+            current = String.format(java.util.Locale.ROOT, "%06X",
+                    sbs.modid.client.helper.visual.render.GradientPanes.menuColor() & 0xFFFFFF);
+        }
+        open(new sbs.modid.client.ui.theme.ThemeColorPickerScreen("Item Overlay  •  Menu Panes",
+                current, v -> { cfg().itemOverlay.gradientPanesHiddenHex = v; save(); },
                 sbs.modid.client.core.api.GuiStateManager.getInstance().getCurrentScreen()));
     }
 
@@ -348,7 +360,7 @@ public final class ModuleSettings {
                         () -> { cfg().farming.speedCard = !cfg().farming.speedCard; save(); })
                 .describe("Blocks broken per second on the Garden, always shown there. Dims when "
                         + "you stop for 3 seconds; nothing is shown or counted off the Garden. "
-                        + "Default: on."));
+                        + "Default: off."));
         rows.add(SettingRow.toggle("Graph", () -> cfg().farming.speedGraph,
                         () -> { cfg().farming.speedGraph = !cfg().farming.speedGraph; save(); })
                 .describe("Adds the last 60 seconds as bars under the card, with a line at your "
@@ -492,6 +504,14 @@ public final class ModuleSettings {
     private static List<SettingRow> layoutRecorderRows() {
         return List.of(
                 SettingRow.label("— Layout Recorder —"),
+                SettingRow.toggle("Instant Teleport Camera", () -> cfg().dev.instantCamera,
+                                () -> { cfg().dev.instantCamera = !cfg().dev.instantCamera; save(); })
+                        .describe("AOTE/AOTV: your view jumps to the landing spot at the click instead of "
+                                + "waiting for the server. Only the picture - you, your hitbox and your "
+                                + "aim arrive when the server says so, and the view goes back if it "
+                                + "refuses. Replaces Smooth Teleport while on. First person, not for "
+                                + "Ether Warp. Hypixel's mod rules do not mention this, so use it at "
+                                + "your own risk. Default: off."),
                 SettingRow.toggle("Record UI Layouts", () -> cfg().dev.recordLayouts,
                                 () -> { cfg().dev.recordLayouts = !cfg().dev.recordLayouts; save(); })
                         .describe("Stores every unique Hypixel screen layout once - menus, tab widgets, "
@@ -735,6 +755,80 @@ public final class ModuleSettings {
         return all;
     }
 
+    /** Party Commands: who may use the commands that change the party, and the trusted names. */
+    private static List<SettingRow> partyAccessRows() {
+        List<SettingRow> rows = new java.util.ArrayList<>();
+        rows.add(SettingRow.label("§8—— Who May Use Them ——"));
+        rows.add(SettingRow.text("Trusted Players", "names, comma-separated", 512,
+                        () -> cfg().partyCommands.trustedNames == null ? "" : cfg().partyCommands.trustedNames,
+                        value -> { cfg().partyCommands.trustedNames = value == null ? "" : value.trim(); save(); })
+                .anchor("party_commands_trusted")
+                .describe("The players who may use the commands set to Trusted below, separated by "
+                        + "commas. You yourself always may. Best friends can be trusted with the "
+                        + "switch below instead."));
+        rows.add(SettingRow.toggle("Trust Best Friends", () -> cfg().partyCommands.trustBestFriends,
+                        () -> { cfg().partyCommands.trustBestFriends = !cfg().partyCommands.trustBestFriends; save(); })
+                .anchor("party_commands_best_friends")
+                .describe("Your Hypixel best friends may use the commands set to Trusted, too. Type "
+                        + "/friend list best once so the mod learns the ones you already have, and on "
+                        + "every page if there are several. Friends you add later are picked up by "
+                        + "themselves. Someone you remove while the mod is not running stays known. "
+                        + "Default: off."));
+        List<String> known = sbs.modid.client.social.chat.command.BestFriends.getInstance().names();
+        rows.add(SettingRow.label(known.isEmpty() ? "§8No best friend known yet"
+                : known.size() <= 3 ? "§8Known: " + String.join(", ", known)
+                : "§8Known: " + String.join(", ", known.subList(0, 3)) + " and " + (known.size() - 3) + " more"));
+        rows.add(SettingRow.button("Forget Known Best Friends", () ->
+                        sbs.modid.client.social.chat.command.BestFriends.getInstance().forgetAll())
+                .anchor("party_commands_forget_best_friends")
+                .describe("Empties the mod's own list, for example after you removed someone while the "
+                        + "mod was not running. Your Hypixel best friends and the names typed above stay."));
+        for (var group : sbs.modid.client.social.chat.command.PartyCommandAccess.Group.values()) {
+            rows.add(SettingRow.segmented("Who May " + group.command, List.of("Everyone", "Trusted"),
+                            () -> cfg().partyCommands.trustedOnly.contains(group.id) ? 1 : 0,
+                            index -> {
+                                if (index == 1) {
+                                    cfg().partyCommands.trustedOnly.add(group.id);
+                                } else {
+                                    cfg().partyCommands.trustedOnly.remove(group.id);
+                                }
+                                save();
+                            })
+                    .anchor("party_commands_access_" + group.id)
+                    .describe("Everyone: any party member can trigger " + group.command + ". Trusted: "
+                            + "only the players listed above, and you. Only matters while the command "
+                            + "itself is switched on. Default: Everyone."));
+        }
+        return rows;
+    }
+
+    /** One switch per slayer on the Mob Highlight page, and one for their minibosses. */
+    private static List<SettingRow> mobHighlightSlayerRows() {
+        List<SettingRow> rows = new java.util.ArrayList<>();
+        rows.add(SettingRow.label("Slayer bosses - separate from the Slayer page and from your picks above"));
+        for (sbs.modid.client.combat.carry.model.SlayerBoss boss
+                : sbs.modid.client.combat.carry.model.SlayerBoss.values()) {
+            String id = boss.name();
+            rows.add(SettingRow.toggle("Box " + boss.displayName(),
+                            () -> cfg().mobHighlight.slayers.contains(id),
+                            () -> {
+                                if (!cfg().mobHighlight.slayers.remove(id)) {
+                                    cfg().mobHighlight.slayers.add(id);
+                                }
+                                save();
+                            })
+                    .anchor("slayer_" + id.toLowerCase(java.util.Locale.ROOT))
+                    .describe("Boxes every " + boss.displayName() + " you can see, yours and other "
+                            + "players'. The Slayer page has its own box for your own fight; with both "
+                            + "on, your boss gets two. Needs Enable Mob Highlight. Default: off."));
+        }
+        rows.add(SettingRow.toggle("Box Slayer Minibosses", () -> cfg().mobHighlight.slayerMinibosses,
+                        () -> { cfg().mobHighlight.slayerMinibosses = !cfg().mobHighlight.slayerMinibosses; save(); })
+                .disabledWhile(() -> cfg().mobHighlight.slayers.isEmpty(), "Switch on a slayer above first")
+                .describe("Boxes the minibosses of the slayers switched on above as well. Default: on."));
+        return rows;
+    }
+
     /** How many SkyBlock mobs the Mob Highlight selection currently holds (snapshot at build time). */
     private static String mobHighlightSummary() {
         int count = cfg().mobHighlight.selectedMobs.size();
@@ -930,24 +1024,48 @@ public final class ModuleSettings {
                             () -> cfg().itemOverlay.rarityOpacity,
                             value -> { cfg().itemOverlay.rarityOpacity = value; save(); }, "%")
                             .describe("How strong that rarity tint is."),
-                    SettingRow.toggle("Gradient Filler Panes", () -> cfg().itemOverlay.gradientPanes,
+                    SettingRow.toggle("Restyle Menu Panes", () -> cfg().itemOverlay.gradientPanes,
                             () -> { cfg().itemOverlay.gradientPanes = !cfg().itemOverlay.gradientPanes; save(); })
-                            .describe("Draws the blank glass panes that fill out SkyBlock menus as "
-                                    + "one smooth colour surface instead of glass. Panes that say "
+                            .anchor("gradient_filler_panes")
+                            .describe("Changes the blank glass panes that fill out SkyBlock menus: a "
+                                    + "colour gradient, a rainbow, one colour, or hidden "
+                                    + "completely. Off by default. Panes that say "
                                     + "something - on/off switches, order states - stay as they are, "
                                     + "and so do terminals, the Experimentation Table and other menus "
-                                    + "whose panes are the puzzle. Looks only; clicks are unchanged."),
-                    SettingRow.segmented("Filler Pane Style", List.of("Gradient", "Chroma"),
+                                    + "whose panes are the puzzle. Clicks change only with Hidden and Color."),
+                    SettingRow.segmented("Pane Style", List.of("Gradient", "Chroma", "Hidden", "Color"),
                             () -> cfg().itemOverlay.gradientPanesMode,
                             value -> { cfg().itemOverlay.gradientPanesMode = value; save(); })
+                            .anchor("filler_pane_style")
                             .describe("Gradient: each pane's own colour, light to dark across the "
                                     + "menu. Chroma: one moving rainbow across the whole menu, at the "
-                                    + "Chroma Speed set in Theme."),
-                    SettingRow.rangeSlider("Filler Pane Opacity", 20, 100,
+                                    + "Chroma Speed set in Theme; a menu with panes in several "
+                                    + "colours shows Gradient instead. Hidden: panes and their "
+                                    + "slots are gone, only the menu's background is left. Color: "
+                                    + "the same area in the colour below. The mouse does not "
+                                    + "react to panes in the last two. Default: Gradient.")
+                            .disabledWhile(() -> !cfg().itemOverlay.gradientPanes,
+                                    "Switch on Restyle Menu Panes first"),
+                    SettingRow.rangeSlider("Pane Opacity", 20, 100,
                             () -> cfg().itemOverlay.gradientPanesOpacity,
                             value -> { cfg().itemOverlay.gradientPanesOpacity = value; save(); }, "%")
-                            .describe("How solid the filler surface is; lower lets the menu "
-                                    + "background show through."),
+                            .anchor("filler_pane_opacity")
+                            .describe("How solid the pane surface is; lower lets the menu "
+                                    + "background show through.")
+                            .disabledWhile(() -> !cfg().itemOverlay.gradientPanes
+                                            || cfg().itemOverlay.gradientPanesMode
+                                            >= sbs.modid.client.helper.visual.render.GradientPanes.MODE_HIDDEN,
+                                    "Only for the Gradient and Chroma styles"),
+                    SettingRow.color("Pane Color", () -> cfg().itemOverlay.gradientPanesHiddenHex,
+                            sbs.modid.client.helper.visual.render.GradientPanes::menuColor,
+                            ModuleSettings::openHiddenPanePicker)
+                            .anchor("hidden_pane_color")
+                            .describe("The colour of the area the panes become. Until you "
+                                    + "pick one it follows the menu's own background.")
+                            .disabledWhile(() -> !cfg().itemOverlay.gradientPanes
+                                            || cfg().itemOverlay.gradientPanesMode
+                                            != sbs.modid.client.helper.visual.render.GradientPanes.MODE_COLOR,
+                                    "Only for the Color style"),
                     SettingRow.toggle("Show LBIN", () -> cfg().itemOverlay.showLbin,
                             () -> {
                                 cfg().itemOverlay.showLbin = !cfg().itemOverlay.showLbin;
@@ -1105,6 +1223,15 @@ public final class ModuleSettings {
                             () -> { cfg().itemOverlay.shiftMissingEnchants = !cfg().itemOverlay.shiftMissingEnchants; save(); })
                             .describe("Holding Shift over an item lists the enchantments it does "
                                     + "NOT have yet - what is still missing to max it out."),
+                    SettingRow.toggle("Enchanted Book Helper",
+                            () -> cfg().itemOverlay.bookCombineHelper,
+                            () -> { cfg().itemOverlay.bookCombineHelper = !cfg().itemOverlay.bookCombineHelper; save(); })
+                            .describe("Outlines the Enchanted Books you carry that combine with each "
+                                    + "other: same enchantment, same level, one colour per kind. Works "
+                                    + "in your inventory and in the Anvil. Hover a book, or put one in "
+                                    + "the anvil, and the books that go with it turn white; the tooltip "
+                                    + "names the result. Books an anvil cannot raise any further are "
+                                    + "not marked. It only shows, you do the combining. Off by default."),
                     SettingRow.toggle("Hide Duplicate Enchant Line",
                             () -> cfg().itemOverlay.hideVanillaEnchantLines,
                             () -> {
@@ -1297,7 +1424,26 @@ public final class ModuleSettings {
                             k -> { cfg().etherWarp.sensitivityKey = k; save(); })
                             .describe("A key that switches the aiming-sensitivity reduction on "
                                     + "and off in-game."),
-                    SettingRow.label("% of your normal sensitivity  •  your saved setting is never changed"));
+                    SettingRow.label("% of your normal sensitivity  •  your saved setting is never changed"),
+                    SettingRow.toggle("Teleport Landing Preview", () -> cfg().etherWarp.landingPreview,
+                            () -> { cfg().etherWarp.landingPreview = !cfg().etherWarp.landingPreview; save(); })
+                            .describe("While you hold an AOTE/AOTV, the spot a normal right-click "
+                                    + "teleport would put you is boxed. The range is read from the "
+                                    + "item, Transmission Tuners included. Uses the highlight color, "
+                                    + "opacity and line width above. Default: off."),
+                    SettingRow.toggle("Smooth Teleport", () -> cfg().etherWarp.smoothTeleport,
+                            () -> { cfg().etherWarp.smoothTeleport = !cfg().etherWarp.smoothTeleport; save(); })
+                            .describe("Your view glides to the new spot after a right-click teleport "
+                                    + "instead of jumping. Only your own picture changes: the "
+                                    + "teleport itself is as fast as before. First person only, not "
+                                    + "for Ether Warp. Hypixel's mod rules do not mention this, so "
+                                    + "use it at your own risk. Default: off."),
+                    SettingRow.rangeSlider("Smooth Teleport Time",
+                            sbs.modid.client.helper.etherwarp.TeleportGlide.MIN_MS,
+                            sbs.modid.client.helper.etherwarp.TeleportGlide.MAX_MS,
+                            () -> cfg().etherWarp.glideMs,
+                            value -> { cfg().etherWarp.glideMs = value; save(); }, "ms")
+                            .describe("How long the glide takes. Default: 150ms."));
 
             // Two independent modes, one toggle each: the HUD overlay is view-only and never
             // interrupts play; the transparent screen is where items are actually clicked.
@@ -1755,14 +1901,34 @@ public final class ModuleSettings {
                     SettingRow.toggle("Smooth Zoom", () -> cfg().visuals.zoomAnimation,
                             () -> { cfg().visuals.zoomAnimation = !cfg().visuals.zoomAnimation; save(); })
                             .describe("Glides into and out of the zoom instead of switching the "
-                                    + "view over on a single frame. Off = the old instant snap."),
+                                    + "view over on a single frame, with a soft start and a soft "
+                                    + "stop. Off = the instant snap."),
                     SettingRow.rangeSlider("Smooth Zoom Speed",
                             sbs.modid.client.helper.visual.model.ZoomTransition.MIN_SPEED,
                             sbs.modid.client.helper.visual.model.ZoomTransition.MAX_SPEED,
                             () -> cfg().visuals.zoomSpeed,
                             value -> { cfg().visuals.zoomSpeed = value; save(); }, "%")
-                            .describe("How fast that glide runs. 100% is about a fifth of a second "
+                            .describe("How fast that glide runs. 100% is about a third of a second "
                                     + "for a full zoom; lower is slower, higher is snappier."),
+                    SettingRow.toggle("Scroll To Zoom", () -> cfg().visuals.zoomScroll,
+                            () -> { cfg().visuals.zoomScroll = !cfg().visuals.zoomScroll; save(); })
+                            .describe("While you hold the zoom key, the mouse wheel zooms further in or "
+                                    + "out. At either end of the range it does nothing. Off: the wheel "
+                                    + "keeps switching your hotbar. Default: on."),
+                    SettingRow.rangeSlider("Scroll Zoom From",
+                            sbs.modid.client.helper.visual.model.ZoomStrength.MIN,
+                            sbs.modid.client.helper.visual.model.ZoomStrength.MAX,
+                            () -> cfg().visuals.zoomScrollFrom,
+                            value -> { cfg().visuals.zoomScrollFrom = value; save(); }, "%")
+                            .describe("The least the wheel can zoom out to, on the same scale as Zoom "
+                                    + "Strength. Default: 10%."),
+                    SettingRow.rangeSlider("Scroll Zoom To",
+                            sbs.modid.client.helper.visual.model.ZoomStrength.MIN,
+                            sbs.modid.client.helper.visual.model.ZoomStrength.MAX,
+                            () -> cfg().visuals.zoomScrollTo,
+                            value -> { cfg().visuals.zoomScrollTo = value; save(); }, "%")
+                            .describe("The most the wheel can zoom in to. A Zoom Strength outside the "
+                                    + "range still counts as reachable. Default: 90%."),
                     SettingRow.label("Hold the key to zoom  •  higher = closer  •  scroll while held to adjust"),
                     SettingRow.enumOptions("Fire Overlay Height", () -> cfg().visuals.fireOverlay,
                             value -> { cfg().visuals.fireOverlay = value; save(); }, v -> v.displayName())
@@ -1801,6 +1967,31 @@ public final class ModuleSettings {
                                     + "10%, fully self-lit and vividly coloured at 100%. Where the "
                                     + "End is already fully lit, only the colour can still change."),
                     SettingRow.label("Purple, magenta and pink blocks glow - The End only"),
+                    SettingRow.toggle("Ender Node Highlight", () -> cfg().visuals.enderNodes,
+                            () -> { cfg().visuals.enderNodes = !cfg().visuals.enderNodes; save(); })
+                            .describe("Colours the Ender Nodes you can see on The End, the purple "
+                                    + "terracotta blocks among the end stone and obsidian. Never "
+                                    + "through a wall before you have seen it. Purple terracotta that is only scenery is "
+                                    + "coloured too. Default: off."),
+                    SettingRow.rangeSlider("Ender Node Range", 8, 128,
+                            () -> cfg().visuals.enderNodeRange,
+                            value -> { cfg().visuals.enderNodeRange = value; save(); }, " blocks")
+                            .describe("How far away a node is coloured once you can see it. It ends earlier where "
+                                    + "the server stops sending the world, or at your render distance. "
+                                    + "Default: 128 blocks."),
+                    SettingRow.rangeSlider("Remember Seen Ender Nodes", 0, 60,
+                            () -> cfg().visuals.enderNodeRememberSeconds,
+                            value -> { cfg().visuals.enderNodeRememberSeconds = value; save(); }, "s")
+                            .describe("How long a node you have seen keeps a thin outline after it "
+                                    + "went out of sight, behind walls too. A mined node loses it at "
+                                    + "once. 0 switches it off. Default: 10 seconds."),
+                    SettingRow.color("Ender Node Colour", () -> cfg().visuals.enderNodeColorHex,
+                            () -> 0xFF000000 | sbs.modid.client.helper.visual.render.EnderNodeHighlight.DEFAULT_COLOR,
+                            () -> open(new sbs.modid.client.ui.theme.ThemeColorPickerScreen(
+                                    "Visuals  •  Ender Nodes", cfg().visuals.enderNodeColorHex,
+                                    hex -> { cfg().visuals.enderNodeColorHex = hex == null ? "" : hex; save(); },
+                                    sbs.modid.client.core.api.GuiStateManager.getInstance().getCurrentScreen())))
+                            .describe("The colour of the nodes. Default: pink."),
                     SettingRow.toggle("Dark End Blocks", () -> cfg().visuals.darkEndBlocks,
                             () -> { cfg().visuals.darkEndBlocks = !cfg().visuals.darkEndBlocks; save(); })
                             .describe("Strips the yellow out of the pale blocks The End is built "
@@ -1842,10 +2033,13 @@ public final class ModuleSettings {
                     SettingRow.label("Ghost aura and white pit blocks stop glaring - The Mist only"),
                     SettingRow.toggle("Text Editor", () -> cfg().visuals.textEditorEnabled,
                             () -> { cfg().visuals.textEditorEnabled = !cfg().visuals.textEditorEnabled; save(); })
-                            .describe("A small in-game notepad for scratch text - trade offers, "
-                                    + "coordinates, to-do lists - that survives restarts."),
-                    SettingRow.button("Open Text Editor", () -> open(new TextEditorScreen()))
-                            .describe("Opens that notepad."));
+                            .describe("Your own find-and-replace: \"Enchanted Stone\" can read \"Estone\" in "
+                                    + "chat, item names, tooltips and every other text on screen. Only "
+                                    + "you see it; nothing you send is changed."),
+                    SettingRow.button("Open Text Editor",
+                            () -> open(new TextEditorScreen(Minecraft.getInstance().gui.screen())))
+                            .describe("Opens the word list: type a text and what to show instead, then "
+                                    + "press Add. Each rule can be switched off on its own."));
 
             case ModuleManager.THEME_ID -> concat(List.of(
                     SettingRow.enumOptions("UI Style",
@@ -2085,7 +2279,7 @@ public final class ModuleSettings {
                                     + "either way. Default: on."),
                     SettingRow.label("See-through own player, adjustable in %"));
 
-            case ModuleManager.MOB_HIGHLIGHT_ID -> List.of(
+            case ModuleManager.MOB_HIGHLIGHT_ID -> concat(List.of(
                     SettingRow.toggle("Enable Mob Highlight", () -> cfg().mobHighlight.enabled,
                             () -> { cfg().mobHighlight.enabled = !cfg().mobHighlight.enabled; save(); })
                             .describe("Draws a box around mobs YOU pick from the SkyBlock mob "
@@ -2095,8 +2289,9 @@ public final class ModuleSettings {
                     SettingRow.button("Select Mobs...", () -> open(new sbs.modid.client.combat.mobhighlight.ui
                             .MobSelectionScreen(sbs.modid.client.core.api.GuiStateManager.getInstance()
                             .getCurrentScreen())))
-                            .describe("Opens the mob catalog to pick which mobs get highlighted."),
-                    SettingRow.label(mobHighlightSummary()),
+                            .describe("Opens the mob catalog to pick which mobs get highlighted. Search "
+                                    + "\"slayer\" for the slayer bosses and their minibosses."),
+                    SettingRow.label(mobHighlightSummary())), mobHighlightSlayerRows(), List.of(
                     SettingRow.enumOptions("Highlight Color", () -> cfg().mobHighlight.color,
                             value -> { cfg().mobHighlight.color = value; save(); }, v -> v.displayName())
                             .describe("The color of the mob boxes. Click to cycle."),
@@ -2108,9 +2303,9 @@ public final class ModuleSettings {
                             .anchor("show_tracers")
                             .describe("A line from your crosshair to each highlighted mob."),
                     SettingRow.label("A line from your crosshair to each highlighted mob"),
-                    SettingRow.label("Only mobs in your line of sight are boxed - never through walls"));
+                    SettingRow.label("Only mobs in your line of sight are boxed - never through walls")));
 
-            case ModuleManager.PARTY_COMMANDS_ID -> List.of(
+            case ModuleManager.PARTY_COMMANDS_ID -> concat(List.of(
                     SettingRow.toggle("Party Commands", () -> cfg().partyCommands.enabled,
                             () -> { cfg().partyCommands.enabled = !cfg().partyCommands.enabled; save(); })
                             .describe("Lets party members control the party through chat: when "
@@ -2170,7 +2365,8 @@ public final class ModuleSettings {
                             () -> { cfg().partyCommands.help = !cfg().partyCommands.help; save(); })
                             .describe("!help lists the available !commands in party chat."),
                     SettingRow.label("Runs the real /party command when a PARTY MEMBER types it"),
-                    SettingRow.label("!coords, !ping, !8ball ... answer back in the party chat"));
+                    SettingRow.label("!coords, !ping, !8ball ... answer back in the party chat")),
+                    partyAccessRows());
 
             case ModuleManager.PARTY_FINDER_ID -> List.of(
                     SettingRow.toggle("Party Finder", () -> cfg().partyFinder.enabled,
@@ -2316,7 +2512,7 @@ public final class ModuleSettings {
                                     + "is only known once you have clicked it, so each one fills "
                                     + "in after you look into it; a grey ? marks one you have not "
                                     + "opened yet. A bought chest drops out. Uses the same prices "
-                                    + "as the calculator above. On by default."),
+                                    + "as the calculator above. Off by default."),
 
                     SettingRow.label("§8—— Croesus ——"),
                     SettingRow.toggle("Croesus Run List", () -> cfg().dungeons.croesusRunHighlight,
@@ -2376,6 +2572,24 @@ public final class ModuleSettings {
                                     + "deaths, cleared percent and the estimated score - watch "
                                     + "the 300 come together while you run."),
                     SettingRow.label("Floor, secrets, crypts, deaths, cleared % + estimated score (in dungeons)"),
+                    SettingRow.toggle("Detect Spirit Pet", () -> cfg().dungeons.spiritPetDetect,
+                            () -> { cfg().dungeons.spiritPetDetect = !cfg().dungeons.spiritPetDetect; save(); })
+                            .disabledWhile(() -> cfg().dungeons.spiritPetForScore,
+                                    "Spirit Pet (score) is on, so it always counts")
+                            .describe("Counts the first death as 1 point instead of 2 once your Pets "
+                                    + "menu has shown a legendary Spirit pet. Open /pets once so it "
+                                    + "is known; it is remembered per profile. For a party member's "
+                                    + "death see Party Spirit Pet below. Default: on."),
+                    SettingRow.toggle("Party Spirit Pet", () -> cfg().dungeons.spiritPetParty,
+                            () -> { cfg().dungeons.spiritPetParty = !cfg().dungeons.spiritPetParty; save(); })
+                            .disabledWhile(() -> cfg().dungeons.spiritPetForScore,
+                                    "Spirit Pet (score) is on, so it always counts")
+                            .describe("When a party member dies first in a run, their Spirit pet decides "
+                                    + "whether that death costs 1 point or 2. Their profile is looked up "
+                                    + "like in the Player Viewer: the player's id goes to the SBS "
+                                    + "server, for one player per run at most, and only with profile "
+                                    + "lookups allowed in the privacy settings and the Dungeon Score card "
+                                    + "on. Without an answer your own pet counts, as before. Default: off."),
                     SettingRow.toggle("Spirit Pet (score)", () -> cfg().dungeons.spiritPetForScore,
                             () -> { cfg().dungeons.spiritPetForScore = !cfg().dungeons.spiritPetForScore; save(); })
                             .describe("Tell the score estimate you run a Spirit pet: the first "
@@ -3108,6 +3322,35 @@ public final class ModuleSettings {
                                     + "pages next to the search bar. Uses the prices the mod "
                                     + "already has loaded. A '+' after a value means some item in "
                                     + "it has no known price, so the real value is higher."),
+                    SettingRow.toggle("Show Grid For Unopened Pages", () -> cfg().storageSearch.showUnloadedGrid,
+                            () -> { cfg().storageSearch.showUnloadedGrid = !cfg().storageSearch.showUnloadedGrid; save(); })
+                            .describe("In the Full UI, an Ender Chest page you have not opened yet "
+                                    + "shows its empty slots with 'Not loaded' across them, instead "
+                                    + "of only a line of text. The slots are a drawing: what is in "
+                                    + "the page is known once you click the card. On by default."),
+                    SettingRow.rangeSlider("Storage Background Opacity", 0, 100,
+                            () -> cfg().storageSearch.backgroundOpacity,
+                            value -> { cfg().storageSearch.backgroundOpacity = value; save(); }, "%")
+                            .describe("In the Full UI, how solid the area behind the page cards is. "
+                                    + "Lower lets the game show through; the cards and slots keep "
+                                    + "their own look. Default: 100%.")
+                            .disabledWhile(() -> !cfg().skyblockMenu.previewMode.indexes()
+                                            || cfg().storageSearch.clearBackground,
+                                    "Only for Show Enderchest Preview on Full UI, without Clear Storage Background"),
+                    SettingRow.toggle("Clear Storage Background",
+                            () -> cfg().storageSearch.clearBackground,
+                            () -> { cfg().storageSearch.clearBackground = !cfg().storageSearch.clearBackground; save(); })
+                            .describe("In the Full UI, shows the game as it is behind the page cards, "
+                                    + "without a backdrop and without the dimming menus have. The "
+                                    + "cards and slots keep their own look. Off by default.")
+                            .disabledWhile(() -> !cfg().skyblockMenu.previewMode.indexes(),
+                                    "Only for Show Enderchest Preview on Full UI"),
+                    SettingRow.toggle("Reopen Last Ender Chest Page",
+                            () -> cfg().storageSearch.reopenLastEnderChestPage,
+                            () -> { cfg().storageSearch.reopenLastEnderChestPage = !cfg().storageSearch.reopenLastEnderChestPage; save(); })
+                            .describe("/ec opens the Ender Chest page you had open last instead of "
+                                    + "page 1. /ec with a number still opens that page. Starts on "
+                                    + "page 1 again after a restart. Off by default."),
                     SettingRow.toggle("Remember Island Chests", () -> cfg().storageSearch.rememberIslandChests,
                             () -> { cfg().storageSearch.rememberIslandChests = !cfg().storageSearch.rememberIslandChests; save(); })
                             .describe("Chests you open on your Private Island are remembered by "
@@ -3134,6 +3377,7 @@ public final class ModuleSettings {
                             .describe("A key that removes the chest markers right away. The item "
                                     + "search also has a button for it while markers are shown."),
                     SettingRow.label("§8Full UI keeps one workspace over Storage, Ender Chest and Backpacks"),
+                    SettingRow.label("§8Full UI: right-click a page's title to rename it, empty name to reset"),
                     SettingRow.label("Storages are indexed as you open them"),
                     storageToggle(sbs.modid.client.helper.storage.StorageSource.Kind.INVENTORY)
                             .describe("Whether your inventory is part of the item search index."),
@@ -3229,6 +3473,11 @@ public final class ModuleSettings {
                             key -> { cfg().recipeViewer.lookupKey = key; save(); })
                             .describe("Hover an item in any container and press it to open its "
                                     + "recipe; with Shift, its usages. Default: R."),
+                    SettingRow.keybind("Item Usage Key", () -> cfg().recipeViewer.usageKey,
+                            key -> { cfg().recipeViewer.usageKey = key; save(); })
+                            .describe("Hover an item in any container or in the recipe panel and "
+                                    + "press it to list everything you can craft or forge out of it; "
+                                    + "click an entry for its recipe. Default: U."),
                     SettingRow.keybind("Enchanted Form Recipe", () -> cfg().recipeViewer.enchantedFormKey,
                             key -> { cfg().recipeViewer.enchantedFormKey = key; save(); })
                             .describe("Hover an item and press it to open the recipe of its "
@@ -3313,8 +3562,9 @@ public final class ModuleSettings {
                             () -> cfg().shortCommands.shortWarp,
                             () -> { cfg().shortCommands.shortWarp = !cfg().shortCommands.shortWarp; save(); })
                             .describe("Warp destinations become their own commands: /garden "
-                                    + "instead of /warp garden. Hypixel's own commands (/hub, "
-                                    + "/home...) are left alone."),
+                                    + "instead of /warp garden. Tab offers them from the first "
+                                    + "letter on. Hypixel's own commands (/hub, /home...) are left "
+                                    + "alone."),
                     SettingRow.label(sbs.modid.client.core.command.ShortCommands.warpHint()),
                     SettingRow.label("/hub, /bank, /museum and /home stay Hypixel's own commands"),
                     SettingRow.toggle("/warp is -> /is", () -> cfg().shortCommands.warpIs,
@@ -3460,6 +3710,16 @@ public final class ModuleSettings {
                             () -> cfg().pathfinding.cubeSpacing,
                             value -> { cfg().pathfinding.cubeSpacing = value; save(); }, "")
                             .describe("Blocks between two path cubes."),
+                    SettingRow.rangeSlider("Wave Speed", 25, 300,
+                            () -> cfg().pathfinding.waveSpeed,
+                            value -> { cfg().pathfinding.waveSpeed = value; save(); }, "%")
+                            .describe("How fast the bright wave runs along a path toward its target. "
+                                    + "Also used by the recorded trail of Secret Routes. Default: 100%."),
+                    SettingRow.rangeSlider("Wave Strength", 0, 200,
+                            () -> cfg().pathfinding.waveStrength,
+                            value -> { cfg().pathfinding.waveStrength = value; save(); }, "%")
+                            .describe("How much the wave lights up the line and swells the cubes. "
+                                    + "0% turns the wave off. Default: 100%."),
                     SettingRow.intField("Path Tolerance", 1, 16,
                             () -> cfg().pathfinding.pathTolerance,
                             value -> { cfg().pathfinding.pathTolerance = value; save(); }, "")
@@ -3582,7 +3842,7 @@ public final class ModuleSettings {
                             .describe("Cancelling a BUY order puts the amount you still had coming "
                                     + "on the clipboard, so you can paste it straight back into the "
                                     + "custom amount sign. A cancelled sell offer already states its "
-                                    + "amount in chat. Default on."),
+                                    + "amount in chat. Default off."),
                     SettingRow.label("§8Cancel a buy order → what was left of it is in your clipboard."),
                     SettingRow.toggle("Order History", () -> cfg().bazaar.orderHistory,
                             () -> { cfg().bazaar.orderHistory = !cfg().bazaar.orderHistory; save(); })
@@ -3594,7 +3854,7 @@ public final class ModuleSettings {
                             () -> { cfg().bazaar.orderHistoryPanel = !cfg().bazaar.orderHistoryPanel; save(); })
                             .describe("Shows the remembered remainders beside the Bazaar menu, "
                                     + "opposite Manage Orders. Click a row to re-order what is left "
-                                    + "of it; the X forgets it. Off still records them. Default on.")
+                                    + "of it; the X forgets it. Off still records them. Default off.")
                             .disabledWhile(() -> !cfg().bazaar.orderHistory),
                     SettingRow.label(cfg().bazaar.orderHistory
                             ? "§8Click a row → its item opens and the leftover amount is filled in."
@@ -3922,7 +4182,10 @@ public final class ModuleSettings {
                             .describe("The spawn alert's color as a hex code."),
                     SettingRow.soundToggle("Alert Sound", () -> cfg().fishing.alertSound,
                             () -> { cfg().fishing.alertSound = !cfg().fishing.alertSound; save(); })
-                            .describe("A ping along with the spawn alert."),
+                            .describe("A ping along with the spawn alert and the hotspot notice. The "
+                                    + "sound of a biting fish has its own switch, Bite Sound. Greyed "
+                                    + "out while SBS Sounds is off, which mutes all of them. "
+                                    + "Default: on."),
                     SettingRow.toggle("Alert Animation", () -> cfg().fishing.alertAnimation,
                             () -> { cfg().fishing.alertAnimation = !cfg().fishing.alertAnimation; save(); })
                             .describe("Animates the alert (pulse) instead of static text."),
@@ -4065,6 +4328,11 @@ public final class ModuleSettings {
                             () -> { cfg().fishing.biteAlert = !cfg().fishing.biteAlert; save(); })
                             .describe("A !!! under the crosshair the moment a fish bites - the "
                                     + "signal to reel in, without staring at the bobber."),
+                    SettingRow.soundToggle("Bite Sound", () -> cfg().fishing.biteSound(),
+                            () -> { cfg().fishing.biteSound = !cfg().fishing.biteSound(); save(); })
+                            .describe("A ping the moment a fish bites, along with the !!! or the "
+                                    + "text. Until you change it, it follows Alert Sound. MUTED means "
+                                    + "SBS Sounds is off, on the SBS Settings page under Alerts."),
                     SettingRow.text("Bite Color Hex", "RRGGBB (0x ok)", 10,
                             () -> cfg().fishing.biteColorHex,
                             v -> { cfg().fishing.biteColorHex = v.trim(); save(); })
@@ -4144,6 +4412,10 @@ public final class ModuleSettings {
                                     + "two key presses."),
                     SettingRow.label("Pressed inside the Fusion menu: accept clicks the confirm"),
                     SettingRow.label("button; repeat re-selects the shards of the last fusion"),
+                    SettingRow.toggle("Hunting Session Card", () -> cfg().hunting.sessionTracker,
+                            () -> { cfg().hunting.sessionTracker = !cfg().hunting.sessionTracker; save(); })
+                            .describe("A card with the shards you caught this session and how many per "
+                                    + "hour, while you are on a hunting island. Default: off."),
                     SettingRow.toggle("Hunting Box Value", () -> cfg().hunting.boxValue,
                             () -> { cfg().hunting.boxValue = !cfg().hunting.boxValue; save(); })
                             .describe("Reads the Hunting Box while it is open and says what is in "
@@ -4374,7 +4646,7 @@ public final class ModuleSettings {
                         () -> { cfg().forge.timerCard = !cfg().forge.timerCard; save(); })
                 .describe("A movable card with each forge slot and its time left, the next one on "
                         + "top. Says \"last seen\" when the forge has not been opened for a while. "
-                        + "Hidden when nothing is forging. Default: on.")
+                        + "Hidden when nothing is forging. Default: off.")
                 .anchor("forge_timer_card"));
         rows.add(SettingRow.button("Move / Resize Forge Card", () -> open(new HudEditorScreen(
                         new HudElement[] {HudElement.FORGE_TIMERS}, "Edit Forge Timers")))
@@ -4383,7 +4655,7 @@ public final class ModuleSettings {
                         () -> { cfg().forge.timerAlert = !cfg().forge.timerAlert; save(); })
                 .describe("Tells you once when a forge slot is ready - also right after you join, "
                         + "if it finished while you were offline. Slots finishing together are "
-                        + "one message. Default: on.")
+                        + "one message. Default: off.")
                 .anchor("forge_timer_alert"));
         rows.addAll(sbs.modid.client.core.alert.AlertChannelRows.forAlert("forge_ready",
                 "a forge slot is ready",

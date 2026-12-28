@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -55,6 +55,14 @@ public class ParticleProbeMixin {
         // and a static boolean read while nobody is listening.
         if (FloorDropParticles.LISTENING) {
             FloorDropParticles.getInstance().onParticlePacket(packet);
+        }
+        // Rift orbs: the witch particles they are made of. A static boolean read outside the Rift.
+        if (sbs.modid.client.helper.rift.logic.RiftOrbs.LISTENING) {
+            sbs.modid.client.helper.rift.logic.RiftOrbs.getInstance().onParticlePacket(packet);
+        }
+        // Marsh Critters: the crit circle of an Invisibug. A static boolean read outside the marsh.
+        if (sbs.modid.client.skills.hunting.marsh.logic.InvisibugTracker.LISTENING) {
+            sbs.modid.client.skills.hunting.marsh.logic.InvisibugTracker.getInstance().onParticlePacket(packet);
         }
         // Diana: burrows, the spade's arc and the arrows are all packet-level facts - the count and
         // the speed are what tell a mob burrow from a footstep, and both are gone by the time a

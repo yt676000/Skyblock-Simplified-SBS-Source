@@ -7,10 +7,12 @@
     "ChatChannelPrefixMixin",
     "ChatComponentAccessor",
     "ChatCopyMixin",
+    "ChatFontMixin",
     "ChatNameClickMixin",
     "ChatPriceListenerMixin",
     "ChatScreenMixin",
     "ClickCommandMixin",
+    "CommandSuggestionOrderMixin",
     "ChatSelectionMixin",
     "ChatTabBarMixin",
     "ChatTabsMixin"

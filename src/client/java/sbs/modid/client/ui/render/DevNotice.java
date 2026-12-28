@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -39,8 +39,11 @@ import java.util.List;
  */
 public final class DevNotice {
 
+    /** Opens every warning line: yellow, with the warning sign in front. */
+    public static final String WARNING = "§e⚠ ";
+
     /** The headline, on its own line above the body. Never abbreviated. */
-    public static final String HEADLINE = "§e⚠ In development - these numbers can be wrong";
+    public static final String HEADLINE = WARNING + "In development - these numbers can be wrong";
 
     /** The header marker for a window with no room for a paragraph. */
     public static final String TAG = "§8· in development";

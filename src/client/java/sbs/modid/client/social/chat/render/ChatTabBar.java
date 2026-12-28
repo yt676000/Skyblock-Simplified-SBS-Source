@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -21,6 +21,7 @@ import sbs.modid.client.ui.hud.edit.logic.HudLayout;
 import sbs.modid.client.ui.hud.edit.model.HudElement;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.theme.SBSTheme;
+import sbs.modid.client.ui.font.SbsFonts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -134,7 +135,7 @@ public final class ChatTabBar {
         int height = minecraft.getWindow().getGuiScaledHeight();
         double localX = HudLayout.localX(HudElement.CHAT_TABS, screenX, width, height);
         double localY = HudLayout.localY(HudElement.CHAT_TABS, screenY, width, height);
-        for (Slot slot : layout(minecraft.font, width, height)) {
+        for (Slot slot : layout(SbsFonts.chatOverlay(), width, height)) {
             if (slot.contains(localX, localY)) {
                 return slot.tab();
             }
@@ -169,7 +170,7 @@ public final class ChatTabBar {
 
         int width = g.guiWidth();
         int height = g.guiHeight();
-        List<Slot> slots = layout(minecraft.font, width, height);
+        List<Slot> slots = layout(SbsFonts.chatOverlay(), width, height);
         if (slots.isEmpty()) {
             return;
         }
@@ -206,11 +207,11 @@ public final class ChatTabBar {
                 g.fill(slot.x() + 2, slot.y() + slot.height() - 1,
                         slot.x() + slot.width() - 2, slot.y() + slot.height(), SBSTheme.ACCENT_BRIGHT);
             }
-            String caption = minecraft.font.plainSubstrByWidth(caption(slot.tab()),
+            String caption = SbsFonts.chatOverlay().plainSubstrByWidth(caption(slot.tab()),
                     slot.width() - PAD * 2);
-            g.centeredText(minecraft.font, Component.literal(caption),
+            g.centeredText(SbsFonts.chatOverlay(), Component.literal(caption),
                     slot.x() + slot.width() / 2,
-                    slot.y() + (slot.height() - minecraft.font.lineHeight) / 2 + 1,
+                    slot.y() + (slot.height() - SbsFonts.chatOverlay().lineHeight) / 2 + 1,
                     isActive ? SBSTheme.TEXT : SBSTheme.TEXT_MUTED);
         }
         HudLayout.end(g);

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -100,6 +100,14 @@ public final class WizardState {
     /** Whether a page has already been shown. False for any id never recorded. */
     public synchronized boolean seen(String pageId) {
         return pageId != null && seenPages.contains(pageId);
+    }
+
+    /**
+     * Whether a page may be announced on its own: only after the setup, which would show it anyway,
+     * and never to someone who asked for no notices.
+     */
+    public synchronized boolean announcementDue(String pageId) {
+        return onboardingCompleted && !showcaseOptOut && !seen(pageId);
     }
 
     /** Records that a page was shown. Called on finish or skip, like every other mark here. */

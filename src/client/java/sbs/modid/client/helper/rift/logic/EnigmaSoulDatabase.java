@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -131,6 +131,20 @@ public final class EnigmaSoulDatabase {
             }
         }
         return found;
+    }
+
+    /** The closest catalogued soul within {@code radius}, or {@code null}. For marking by hand only. */
+    public static EnigmaSoul nearest(double x, double y, double z, double radius) {
+        EnigmaSoul best = null;
+        double limit = radius * radius;
+        for (EnigmaSoul soul : all()) {
+            double distance = soul.centre().distanceToSqr(x, y, z);
+            if (distance <= limit) {
+                limit = distance;
+                best = soul;
+            }
+        }
+        return best;
     }
 
     /** The catalogued souls grouped by their area, in file order, for the settings breakdown. */

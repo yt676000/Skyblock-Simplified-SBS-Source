@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -22,6 +22,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import sbs.modid.client.combat.mobhighlight.model.SlayerMobs;
 import sbs.modid.client.combat.mobhighlight.render.MobHighlightRenderer;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
@@ -110,6 +111,9 @@ public final class MobHighlightTracker {
 
     /** The selection as last seen, lower-cased; rebuilt only when the config set changes. */
     private final Set<String> wantedSource = new LinkedHashSet<>();
+    /** The slayer switches as last seen; their names are part of {@link #ownWanted}. */
+    private final Set<String> slayerSource = new LinkedHashSet<>();
+    private boolean slayerMinibossSource;
     private final Set<String> wanted = new HashSet<>();
     /** The player's own selection, lower-cased - {@link #wanted} minus the Bestiary pins. */
     private final Set<String> ownWanted = new HashSet<>();
@@ -161,7 +165,7 @@ public final class MobHighlightTracker {
         // Pinned Bestiary mobs with "Highlight in world" ride on the same detector, in their own
         // colour, and are boxed even while Mob Highlight itself is off.
         Set<String> bestiary = sbs.modid.client.combat.bestiary.BestiaryTracker.getInstance().highlightNames();
-        boolean own = settings.enabled && !settings.selectedMobs.isEmpty();
+        boolean own = settings.enabled && (!settings.selectedMobs.isEmpty() || !settings.slayers.isEmpty());
         if ((!own && bestiary.isEmpty()) || level == null || player == null) {
             pickEntities.clear();
             pickLabels.clear();
@@ -169,7 +173,8 @@ public final class MobHighlightTracker {
             publish();
             return;
         }
-        refreshWanted(own ? settings.selectedMobs : Set.of(), bestiary);
+        refreshWanted(own ? settings.selectedMobs : Set.of(), own ? settings.slayers : Set.of(),
+                settings.slayerMinibosses, bestiary);
 
         pickEntities.clear();
         pickLabels.clear();
@@ -336,14 +341,22 @@ public final class MobHighlightTracker {
     }
 
     /** Lower-cased selection for O(1), case-insensitive matching; rebuilt only when it changed. */
-    private void refreshWanted(Set<String> selected, Set<String> bestiary) {
-        if (bestiary == bestiarySource && wantedSource.equals(selected)) {
+    private void refreshWanted(Set<String> selected, Set<String> slayers, boolean minibosses,
+                               Set<String> bestiary) {
+        if (bestiary == bestiarySource && minibosses == slayerMinibossSource
+                && wantedSource.equals(selected) && slayerSource.equals(slayers)) {
             return;
         }
+        slayerSource.clear();
+        slayerSource.addAll(slayers);
+        slayerMinibossSource = minibosses;
         wantedSource.clear();
         wantedSource.addAll(selected);
         ownWanted.clear();
         for (String name : selected) {
+            ownWanted.add(name.toLowerCase(Locale.ROOT));
+        }
+        for (String name : SlayerMobs.names(slayers, minibosses)) {
             ownWanted.add(name.toLowerCase(Locale.ROOT));
         }
         bestiarySource = bestiary;
@@ -414,6 +427,9 @@ public final class MobHighlightTracker {
 
     private static final EntityKind[] DIAGNOSTIC_KINDS = {EntityKind.ARMOR_STAND, EntityKind.LIVING, EntityKind.PLAYER};
 
+    /** The tiers a slayer boss comes in, as its nametag writes them. */
+    private static final Set<String> TIERS = Set.of("i", "ii", "iii", "iv", "v");
+
     /**
      * Variant words Hypixel prefixes onto a mob's real name ("Corrupted Lapis Zombie",
      * "Runic Enderman"). A ticked "Lapis Zombie" should light those variants up too – they ARE the
@@ -424,8 +440,14 @@ public final class MobHighlightTracker {
     private static final String[] VARIANT_PREFIXES = {"corrupted ", "runic "};
 
     /** Whether an extracted nametag name matches a ticked mob, variant prefixes tolerated. */
-    private static boolean matchesWanted(Set<String> wanted, String name) {
+    static boolean matchesWanted(Set<String> wanted, String name) {
         String lower = name.toLowerCase(Locale.ROOT);
+        // A slayer boss may carry its tier behind the name ("Voidgloom Seraph IV").
+        int lastWord = lower.lastIndexOf(' ');
+        if (lastWord > 0 && TIERS.contains(lower.substring(lastWord + 1))
+                && wanted.contains(lower.substring(0, lastWord))) {
+            return true;
+        }
         while (true) {
             if (wanted.contains(lower)) {
                 return true;

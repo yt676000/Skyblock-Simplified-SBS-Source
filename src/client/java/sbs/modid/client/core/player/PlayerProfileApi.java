@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -249,6 +249,7 @@ public final class PlayerProfileApi {
 // ENDPOINT: https://skyblocksimplified.info/api/hypixel/profiles?uuid=<uuid>
 // METHOD: GET
 // PURPOSE: The Player Viewer's profile list - which SkyBlock profiles the looked-up player has.
+//   Also Party Spirit Pet (off by default): the party member who died first in a dungeon run.
 // DATA SENT: The looked-up player's uuid (validated hex) in the query.
 //   Credential: the licence token, or a hand-entered tester token, or - with no token entered -
 //   the automatic free PlayerViewer token from FreeAccess (Authorization: Bearer and X-Api-Token).
@@ -309,6 +310,7 @@ public final class PlayerProfileApi {
 // ENDPOINT: https://skyblocksimplified.info/v1/playerviewer/<uuid>/<profileId>
 // METHOD: GET
 // PURPOSE: The Player Viewer - one public SkyBlock profile, relayed unchanged from Hypixel.
+//   Also Party Spirit Pet (off by default): the party member who died first in a dungeon run.
 // DATA SENT: The looked-up player's uuid and the profile id (both validated hex) in the path.
 //   Credential: the licence token, or a hand-entered tester token, or - with no token entered -
 //   the automatic free PlayerViewer token from FreeAccess (Authorization: Bearer and X-Api-Token).

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -85,10 +85,20 @@ public final class SkyBlockMenuButtonsModule implements SbsModule {
                 SettingRow.button("Edit Buttons", () -> Minecraft.getInstance().setScreenAndShow(
                                 new MenuButtonsScreen(Minecraft.getInstance().gui.screen())))
                         .describe("Opens the editor: a map of the SkyBlock Menu with Hypixel's own "
-                                + "slots greyed out. Click an empty slot to add a button, or add one "
+                                + "slots greyed out. Click an empty slot to add a button, drag a "
+                                + "button to another slot to move it, or add one "
                                 + "of the presets (Chocolate Factory, Pets, Bazaar, Storage, Warp "
                                 + "Garden, Craft) with one click.")
                         .anchor("skyblock_menu_buttons_edit"),
+                SettingRow.toggle("Clear Background", () -> cfg().clearBackground,
+                                () -> {
+                                    cfg().clearBackground = !cfg().clearBackground;
+                                    ConfigManager.getInstance().save();
+                                })
+                        .disabledWhile(() -> !cfg().enabled, "Switch on SkyBlock Menu Buttons first")
+                        .describe("Draws only the icon of your buttons, without the grey tile, the "
+                                + "frame and the glass pane behind it. Default: off.")
+                        .anchor("skyblock_menu_buttons_clear"),
                 SettingRow.label("§8Buttons stay on this computer: they are never part of Share Settings"),
                 SettingRow.label(summary()));
     }

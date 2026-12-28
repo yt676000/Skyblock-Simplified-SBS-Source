@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -72,7 +72,7 @@ public final class StashReminderModule implements SbsModule {
                 .describe("Reads Hypixel's \"You have N items stashed away!\" line and turns it "
                         + "into a reminder. Its chat line has a [Pick up] button that runs "
                         + "/pickupstash when you click it - nothing is picked up on its own. "
-                        + "Default: on.")
+                        + "Default: off.")
                 .anchor("stash_reminder_enabled"));
         rows.add(SettingRow.intField("Remind From", 1, 10000, () -> cfg().minimumAmount,
                         value -> { cfg().minimumAmount = value; save(); }, " items")

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -63,7 +63,9 @@ public abstract class EnchantTooltipMixin {
             boolean chroma = cfg.chromaMaxedEnchants || cfg.chromaUltimateEnchants;
             boolean missing = cfg.shiftMissingEnchants && sbs$shiftDown();
             boolean dedupe = cfg.hideVanillaEnchantLines;
-            if (!chroma && !missing && !dedupe) {
+            List<Component> combine = cfg.bookCombineHelper
+                    ? sbs.modid.client.helper.enchants.combine.BookCombineDecorator.tooltip(stack) : List.of();
+            if (!chroma && !missing && !dedupe && combine.isEmpty()) {
                 return;
             }
             List<Component> current = cir.getReturnValue();
@@ -87,6 +89,10 @@ public abstract class EnchantTooltipMixin {
                     lines.addAll(missingLines);
                     changed = true;
                 }
+            }
+            if (!combine.isEmpty()) {
+                lines.addAll(combine);
+                changed = true;
             }
             if (changed) {
                 cir.setReturnValue(lines);

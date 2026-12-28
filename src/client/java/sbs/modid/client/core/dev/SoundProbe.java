@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -116,6 +116,10 @@ public final class SoundProbe {
         if (!DevMode.ACTIVE) { // DEV-ONLY: defence in depth behind the command gate
             return;
         }
+        ProbeGuard.run("sound probe", () -> ARMED = false, () -> runCommand(argument));
+    }
+
+    private void runCommand(String argument) {
         switch (argument == null ? "" : argument.trim().toLowerCase(Locale.ROOT)) {
             case "arm", "on", "watch" -> arm();
             case "off", "stop", "disarm" -> disarm();
@@ -163,7 +167,8 @@ public final class SoundProbe {
     // ------------------------------------------------------------------
 
     /**
-     * One sound, from the head of {@code SoundEngine.play}.
+     * One sound, from {@code SoundEngine.play} once it is resolved: before that point
+     * {@code getPitch()} and {@code getVolume()} throw.
      *
      * <p>Called on the client thread (the sound engine is driven from it), so plain collections are
      * safe here for the same reason {@link ParticleProbe} can use them.
@@ -172,6 +177,10 @@ public final class SoundProbe {
         if (!ARMED || instance == null) {
             return;
         }
+        ProbeGuard.run("sound probe", () -> ARMED = false, () -> capture(instance));
+    }
+
+    private void capture(SoundInstance instance) {
         long now = System.currentTimeMillis();
         if (now - armedAt > MAX_DURATION_MS) {
             ARMED = false;

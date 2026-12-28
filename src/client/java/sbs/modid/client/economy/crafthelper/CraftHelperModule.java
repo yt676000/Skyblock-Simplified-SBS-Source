@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -76,16 +76,19 @@ public final class CraftHelperModule implements SbsModule {
                                 + "you need. Star an item there to favourite it and put it on the HUD. "
                                 + "It only counts and shows - it never crafts or clicks. Default: on."),
                 SettingRow.label("Open the Recipe Viewer on an item, then \"Tree\" - star it to keep it"),
+                SettingRow.label("Click an item's name to open its recipe, left of the name to fold the row"),
+                SettingRow.label("Right-click a row, or click its ×, to remove it; the line below brings it back"),
+                SettingRow.label("On the HUD card, the same on the top row or on an icon removes that item"),
 
                 SettingRow.toggle("Count Inventory", () -> cfg().countInventory,
                         () -> { cfg().countInventory = !cfg().countInventory; save(); })
                         .describe("Counts what is in your inventory. Default: on."),
                 SettingRow.toggle("Count Sacks", () -> cfg().countSacks,
                         () -> { cfg().countSacks = !cfg().countSacks; save(); })
-                        .describe("Counts what your sacks held the last time you opened them. Needs "
-                                + "Sacks switched on under Storage Search, which is what remembers "
-                                + "them. Default: on."),
-                SettingRow.label("Sack amounts are read from the sack's text - not yet checked in game"),
+                        .describe("Counts what is in your sacks. Open every sack once so the mod "
+                                + "knows what is in it; after that it follows the [Sacks] messages "
+                                + "in chat, which must be switched on in Hypixel's own settings. "
+                                + "Default: on."),
                 SettingRow.toggle("Count Storage", () -> cfg().countStorage,
                         () -> { cfg().countStorage = !cfg().countStorage; save(); })
                         .describe("Counts Ender Chest pages, backpacks, the Personal Vault and island "
@@ -105,6 +108,10 @@ public final class CraftHelperModule implements SbsModule {
                         value -> { cfg().hudRows = value; save(); }, "")
                         .describe("How many tree rows the HUD card shows before it scrolls. Scroll it "
                                 + "with an inventory open. Default: 12."),
+                SettingRow.toggle("Show While Chat Is Open", () -> cfg().showInChat,
+                        () -> { cfg().showInChat = !cfg().showInChat; save(); })
+                        .describe("Keeps the HUD card on screen while you type in chat. Off, it "
+                                + "disappears until the chat is closed. Default: on."),
                 SettingRow.button("Move / Resize Craft Helper Card", () -> net.minecraft.client.Minecraft
                                 .getInstance().setScreenAndShow(new HudEditorScreen(
                                         new HudElement[] {HudElement.CRAFT_HELPER}, "Edit Craft Helper Card")))

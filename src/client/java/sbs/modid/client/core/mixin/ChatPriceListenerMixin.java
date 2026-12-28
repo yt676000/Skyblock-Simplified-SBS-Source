@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -36,21 +36,21 @@ public class ChatPriceListenerMixin {
 
     @Inject(method = "addServerSystemMessage", at = @At("HEAD"))
     private void skyblockSimplified$serverSystem(Component message, CallbackInfo ci) {
-        skyblockSimplified$capture(message);
+        skyblockSimplified$capture(message, true);
     }
 
     @Inject(method = "addClientSystemMessage", at = @At("HEAD"))
     private void skyblockSimplified$clientSystem(Component message, CallbackInfo ci) {
-        skyblockSimplified$capture(message);
+        skyblockSimplified$capture(message, false);
     }
 
     @Inject(method = "addPlayerMessage", at = @At("HEAD"))
     private void skyblockSimplified$player(Component message, MessageSignature signature, GuiMessageTag tag,
                                            CallbackInfo ci) {
-        skyblockSimplified$capture(message);
+        skyblockSimplified$capture(message, false);
     }
 
-    private void skyblockSimplified$capture(Component message) {
+    private void skyblockSimplified$capture(Component message, boolean server) {
         ChatAccess.set((ChatComponent) (Object) this);
         // A line SBS itself is printing is output, not input: no parser reads it. Without this a
         // parser that answers a line can answer its own answer - the Sphinx solver did, recursively,
@@ -59,6 +59,6 @@ public class ChatPriceListenerMixin {
             return;
         }
         // Every parser, in its fixed order, behind its island gate and prefilter: see ChatListeners.
-        ChatDispatch.dispatch(message);
+        ChatDispatch.dispatch(message, server);
     }
 }

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -135,7 +135,9 @@ public final class MenuButtonDecorator implements SlotDecorator {
             if (slot == null) {
                 continue;
             }
-            SlotDecorations.box(g, slot, SLOT_FILL, button.chocolate() ? FRAME_CHOCOLATE : FRAME_CUSTOM);
+            if (!cfg().clearBackground) {
+                SlotDecorations.box(g, slot, SLOT_FILL, button.chocolate() ? FRAME_CHOCOLATE : FRAME_CUSTOM);
+            }
             g.item(icons.iconShared(button.icon(), null, 1), slot.x, slot.y);
             if (hovered == slot) {
                 // Set before vanilla queues the pane's own tooltip, which does not replace an existing one.
@@ -143,6 +145,28 @@ public final class MenuButtonDecorator implements SlotDecorator {
                         mouseX, mouseY, SBSTheme.tooltipStyle());
             }
         }
+    }
+
+    /**
+     * Whether the filler pane on this slot is left out because a button with a clear background
+     * covers it. Asked for every slot, so the setting is tested before anything else.
+     */
+    public static boolean hidesPane(AbstractContainerScreen<?> screen, Slot slot) {
+        return cfg().clearBackground && hasButton(screen, slot);
+    }
+
+    /** Whether one of the player's own buttons sits on this slot right now. */
+    public static boolean hasButton(AbstractContainerScreen<?> screen, Slot slot) {
+        if (!cfg().enabled || !isSkyBlockMenu(MenuFrame.of(screen))) {
+            return false;
+        }
+        List<Prepared> buttons = MODEL.get(ConfigManager.getInstance().revision());
+        for (int i = 0; i < buttons.size(); i++) {
+            if (usableSlot(screen, buttons.get(i).slot()) == slot) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

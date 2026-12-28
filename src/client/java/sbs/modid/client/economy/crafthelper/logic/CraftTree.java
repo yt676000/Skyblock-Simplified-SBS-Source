@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -55,7 +56,7 @@ public final class CraftTree {
     public static final int MAX_NODES = 2000;
 
     /** The pseudo-id coin trades use for their price. Never expanded and never counted as held. */
-    private static final String COINS = "COINS";
+    public static final String COINS = "COINS";
 
     /**
      * Everything a build reads.
@@ -64,11 +65,23 @@ public final class CraftTree {
      * @param available counts the player holds per id; not modified
      * @param choices   the player's recipe pick per id (index into the ordered candidates)
      * @param maxDepth  deepest level expanded; the root is depth 0
+     * @param removed   positions the player took out of this tree, as {@link #childKey} writes them;
+     *                  neither they nor anything below them is built, so they use up no counts
      * @param unitCost  cost of one unit produced by a recipe, or {@code null} for none / unpriceable;
      *                  the whole function may be {@code null} to order by source only
      */
     public record Inputs(Function<String, List<SbsRecipe>> recipes, Map<String, Long> available,
-                         Map<String, Integer> choices, int maxDepth, Function<SbsRecipe, Long> unitCost) {
+                         Map<String, Integer> choices, int maxDepth, Set<String> removed,
+                         Function<SbsRecipe, Long> unitCost) {
+    }
+
+    /**
+     * Names a row by the items above it (without the root), which is what a removal is stored under.
+     * Ids rather than child indexes, so a removal still means the same ingredient after another
+     * recipe was picked.
+     */
+    static String childKey(String parentKey, String childId) {
+        return parentKey.isEmpty() ? childId : parentKey + "/" + childId;
     }
 
     private final Inputs inputs;
@@ -87,7 +100,7 @@ public final class CraftTree {
 
     /** Builds the tree for {@code quantity} of {@code id}. */
     public static CraftNode build(String id, String name, long quantity, Inputs inputs) {
-        return new CraftTree(inputs).expand(normalise(id), name, Math.max(1, quantity), "0", 0);
+        return new CraftTree(inputs).expand(normalise(id), name, Math.max(1, quantity), "0", "", 0);
     }
 
     /** The usable recipes for {@code id}, in the order {@link #build} numbers them. */
@@ -95,7 +108,7 @@ public final class CraftTree {
         return new CraftTree(inputs).ordered(normalise(id));
     }
 
-    private CraftNode expand(String id, String name, long need, String key, int depth) {
+    private CraftNode expand(String id, String name, long need, String key, String itemKey, int depth) {
         nodes++;
         long have = 0;
         if (!COINS.equals(id)) {
@@ -138,9 +151,14 @@ public final class CraftTree {
             int childIndex = 0;
             for (ItemRef ingredient : recipe.ingredients) {
                 String childId = normalise(ingredient.lookupId());
+                String childPath = key + "/" + childIndex++;
+                String childItemKey = childKey(itemKey, childId);
+                if (inputs.removed().contains(childItemKey)) {
+                    continue;
+                }
                 long childNeed = saturatingMultiply(runs, Math.max(1, ingredient.count));
                 children.add(expand(childId, displayName(ingredient), childNeed,
-                        key + "/" + childIndex++, depth + 1));
+                        childPath, childItemKey, depth + 1));
             }
         } finally {
             path.pop();

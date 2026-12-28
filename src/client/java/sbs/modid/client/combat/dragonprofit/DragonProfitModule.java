@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -69,7 +69,7 @@ public final class DragonProfitModule implements SbsModule {
                         () -> { cfg().enabled = !cfg().enabled; save(); })
                         .describe("A card with your End dragon fights: the Summoning Eyes you placed, the "
                                 + "loot you got, your damage and position, and the profit per fight, per "
-                                + "session and per dragon type. Only your own eyes and loot count. Default: on."),
+                                + "session and per dragon type. Only your own eyes and loot count. Default: off."),
                 SettingRow.toggle("Show Everywhere", () -> cfg().showEverywhere,
                         () -> { cfg().showEverywhere = !cfg().showEverywhere; save(); })
                         .describe("Shows the card on every island, not only in the Dragon's Nest. Default: off."),

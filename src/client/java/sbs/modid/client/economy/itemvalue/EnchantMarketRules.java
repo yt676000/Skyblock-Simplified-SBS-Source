@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -30,7 +30,7 @@ import java.util.Set;
  * next tier), which keeps tier composition valid for ultimates (Chimera V = 16× Chimera I) and
  * ordinary table enchants.
  */
-final class EnchantMarketRules {
+public final class EnchantMarketRules {
 
     /** Applied at base tier and leveled by gameplay – price any tier as ONE base book. */
     private static final Set<String> STACKING = Set.of(
@@ -142,6 +142,20 @@ final class EnchantMarketRules {
     /** The highest tier of this enchant an anvil combine can produce (no limit when unlisted). */
     static int maxCombinableTier(String enchantKey) {
         return MAX_COMBINE.getOrDefault(normalize(enchantKey), Integer.MAX_VALUE);
+    }
+
+    /**
+     * The tier two books of {@code tier} become in an anvil, or 0 when they do not combine - or when
+     * nothing known says that they do. Stacking enchants, drop-only top tiers and tiers reached with an
+     * upgrade item are 0. An enchant without a combine limit above needs {@code knownMax}, the highest
+     * tier it is known to have (0 = not known yet).
+     */
+    public static int combinedTier(String enchantKey, int tier, int knownMax) {
+        if (tier < 1 || isStacking(enchantKey) || upgradeFor(enchantKey, tier + 1) != null) {
+            return 0;
+        }
+        Integer limit = MAX_COMBINE.get(normalize(enchantKey));
+        return tier + 1 <= (limit != null ? limit : knownMax) ? tier + 1 : 0;
     }
 
     private static String normalize(String key) {

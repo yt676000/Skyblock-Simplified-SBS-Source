@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -46,6 +46,9 @@ public class SkyblockSimplifiedSBSClient implements ClientModInitializer {
 
         // The shared item-analysis cache serves this (the client/render) thread only.
         sbs.modid.client.core.item.ItemAnalysis.bindThread();
+
+        // End, Mist and Dark Mode block colours when another mod draws the chunks.
+        sbs.modid.client.helper.visual.logic.ShadedBlockModels.register();
 
         // Prepare the config manager (file is read lazily on first use).
         ConfigManager.getInstance();
@@ -152,6 +155,9 @@ public class SkyblockSimplifiedSBSClient implements ClientModInitializer {
         // count off "You have found 31/52 Souls in the Rift Dimension!".
         sbs.modid.client.helper.rift.logic.EnigmaSoulDatabase.load();
         sbs.modid.client.helper.rift.logic.EnigmaSoulTracker.getInstance().register();
+
+        // Spider's Den relic places, bundled only.
+        sbs.modid.client.helper.relics.logic.SpiderRelics.load();
 
         // Custom Scoreboard element patterns: bundled copy now, cached + backend refresh behind it,
         // so a Hypixel reword ships as a data bump rather than a mod release.

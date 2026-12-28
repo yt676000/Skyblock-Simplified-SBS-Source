@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import sbs.modid.client.ui.component.KeyCaptureWidget;
 import sbs.modid.client.ui.component.SciFiDropdown;
+import sbs.modid.client.ui.component.SciFiRangeSlider;
 import sbs.modid.client.ui.component.SciFiScrollbar;
 import sbs.modid.client.ui.font.SbsFonts;
 import sbs.modid.client.ui.render.SciFiRender;
@@ -173,6 +174,13 @@ public final class SettingRowList {
 
     /** Rebuilds the visible widgets from the rows already set. */
     public void rebuild() {
+        // A number being typed is applied, not lost, when its row scrolls away. First and on a copy:
+        // the row's setter may itself rebuild this list.
+        for (AbstractWidget widget : List.copyOf(widgets)) {
+            if (widget instanceof SciFiRangeSlider slider) {
+                slider.commitEditing();
+            }
+        }
         for (AbstractWidget widget : widgets) {
             sink.remove(widget);
         }
@@ -335,6 +343,7 @@ public final class SettingRowList {
      * @return true when the click was consumed and the host should stop
      */
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        SciFiRangeSlider.commitOnOutsideClick(widgets, event.x(), event.y());
         KeyCaptureWidget.cancelOnOutsideClick(widgets, event.x(), event.y());
         for (AbstractWidget widget : List.copyOf(widgets)) {
             if (widget instanceof SciFiDropdown dropdown && dropdown.isOpen()
@@ -452,6 +461,12 @@ public final class SettingRowList {
         if (description != null && !description.isBlank()) {
             lines.addAll(font.split(
                     Component.literal(description).withColor(SBSTheme.TEXT_MUTED & 0xFFFFFF), TOOLTIP_WIDTH));
+        }
+        // Said here once instead of in every slider's description, and only where a tooltip is shown anyway.
+        if (disabledReason == null && index - scroll < widgets.size()
+                && widgets.get(index - scroll) instanceof SciFiRangeSlider) {
+            lines.addAll(font.split(Component.literal("Click the number to type one.")
+                    .withColor(SBSTheme.TEXT_MUTED & 0xFFFFFF), TOOLTIP_WIDTH));
         }
         // What the red actually means, on the row wearing it. A colour nobody can look up is a
         // colour that gets ignored, and this one is claiming the feature does not work for you.

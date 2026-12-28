@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -40,17 +40,12 @@ import java.util.regex.Pattern;
  * once the format below is confirmed - one parser, two readers - rather than growing a second copy
  * that disagrees with this one about an edge.
  *
- * <h2>⚠ The format is UNVERIFIED</h2>
- * No real sack menu has been captured yet. The expected shape is a lore line reading
- * {@code Stored: 1,234/20.1k}, and that is what {@link #STORED} matches; {@link #ANY_FRACTION} is a
- * looser fallback for any {@code <amount>/<capacity>} line, in case the label is worded differently
- * or translated. <b>Until a probe confirms it, every amount this returns is a guess.</b> Every row
- * whose amount could not be read is logged once per menu under {@code [SBS][Sacks]} with its lore,
- * so the real lines can be read straight out of {@code latest.log} and pasted in here with a date,
- * the way the other verified parsers in this repo carry theirs.
- *
- * <p>Capture with {@code /sbs probe} on a normal sack (Mining or Agronomy), the Gemstones sack, the
- * Sack of Sacks, and a paging sack if one exists. See {@code docs/features/sack-overlay.md}.
+ * <h2>The format</h2>
+ * Confirmed 2026-12-27 from stored captures of bait, trophy and agronomy sacks: a lore line
+ * {@code Stored: 187/2.2k}, or {@code Empty sack!}. {@link #ANY_FRACTION} is a looser fallback for any
+ * {@code <amount>/<capacity>} line. The Gemstones sack and a paging sack are still unverified; every
+ * row whose amount could not be read is logged once per menu under {@code [SBS][Sacks]} with its
+ * lore. See {@code docs/features/sack-overlay.md}.
  */
 public final class SackContents {
 

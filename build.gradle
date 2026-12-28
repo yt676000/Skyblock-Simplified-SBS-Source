@@ -332,7 +332,8 @@ jar {
 	// looks for it. The template used to rename it to LICENSE_<projectName> to dodge
 	// collisions when jars are merged; nothing is merged into this one (MCEF is nested
 	// whole under META-INF/jars/ and keeps its own LICENSE), so the plain name is safe.
-	from("LICENSE")
+	// The skins are not under the GPL, so their own terms travel along.
+	from("LICENSE", "LICENSE-SKINS")
 }
 
 // configure the maven publication

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -104,8 +104,10 @@ public final class StorageIndex implements sbs.modid.client.core.config.ProfileS
      * A captured storage.
      *
      * @param stateId the menu's state id when captured, so an unchanged container is never re-copied
+     * @param slots   how many slots the storage has; {@code items} ends at the last item. {@code 0}
+     *                when read from a cache written before this was kept
      */
-    public record Snapshot(StorageSource source, List<ItemStack> items, long capturedAt, int stateId) {
+    public record Snapshot(StorageSource source, List<ItemStack> items, long capturedAt, int stateId, int slots) {
     }
 
     /** One place an aggregated item was found, and how many are there. */
@@ -186,14 +188,15 @@ public final class StorageIndex implements sbs.modid.client.core.config.ProfileS
     private String lastSourceId;
 
     public void capture(AbstractContainerScreen<?> screen) {
-        if (!ConfigManager.getInstance().get().skyblockMenu.previewMode.indexes()) {
+        boolean search = ConfigManager.getInstance().get().skyblockMenu.previewMode.indexes();
+        if (!search && !craftHelperReadsStorage()) {
             return;
         }
         loadCache();
         AbstractContainerMenu menu = screen.getMenu();
         String title = strip(screen.getTitle() == null ? "" : screen.getTitle().getString()).trim();
         StorageSource source = classify(title);
-        if (source == null || !cfg().enabledFor(source.kind())) {
+        if (source == null || !(search && cfg().enabledFor(source.kind()) || craftHelperCounts(source.kind()))) {
             return;
         }
         // Skip only while it is the SAME menu and no slot changed since its last read. The state id
@@ -234,11 +237,12 @@ public final class StorageIndex implements sbs.modid.client.core.config.ProfileS
             SkyblockSimplifiedSBS.LOGGER.info("[SBS][Museum] {}: skipped {} undonated/display entr(ies) {}",
                     source.displayName(), markers.size(), markers.subList(0, Math.min(4, markers.size())));
         }
+        int slots = items.size();
         // Trailing empties carry no position information - drop them so the list stays compact.
         while (!items.isEmpty() && items.get(items.size() - 1).isEmpty()) {
             items.remove(items.size() - 1);
         }
-        Snapshot snapshot = new Snapshot(source, items, System.currentTimeMillis(), menu.getStateId());
+        Snapshot snapshot = new Snapshot(source, items, System.currentTimeMillis(), menu.getStateId(), slots);
         snapshots.put(source.id(), snapshot);
         revision.incrementAndGet();
         IslandChests.Place chest = chestPlaces.get(source.id());
@@ -253,13 +257,32 @@ public final class StorageIndex implements sbs.modid.client.core.config.ProfileS
         }
     }
 
+    private static boolean craftHelperReadsStorage() {
+        SBSConfig.CraftHelperSettings craft = ConfigManager.getInstance().get().craftHelper;
+        return craft.enabled && (craft.countSacks || craft.countStorage);
+    }
+
+    /**
+     * Whether the Craft Helper counts this kind. It needs the snapshots whatever the storage view is
+     * set to: hanging them on "Full UI" alone left its sack counts empty for everyone on Preview or Off.
+     */
+    private static boolean craftHelperCounts(StorageSource.Kind kind) {
+        SBSConfig.CraftHelperSettings craft = ConfigManager.getInstance().get().craftHelper;
+        return craft.enabled && switch (kind) {
+            case SACKS -> craft.countSacks;
+            case ENDER_CHEST, BACKPACK, VAULT, CHEST -> craft.countStorage;
+            default -> false;
+        };
+    }
+
     // ------------------------------------------------------------------
     // Persistence – the account-wide storages survive a restart
     // ------------------------------------------------------------------
 
     /** A snapshot flattened for disk: only what is needed to redraw and search it. */
     private record PersistedStorage(String id, String kind, String displayName, String openCommand,
-                                    long capturedAt, List<PersistedItem> items, IslandChests.Persisted chest) {
+                                    long capturedAt, List<PersistedItem> items, IslandChests.Persisted chest,
+                                    int slots) {
     }
 
     /**
@@ -429,7 +452,7 @@ public final class StorageIndex implements sbs.modid.client.core.config.ProfileS
                         chest != null ? chest.displayName() : ps.displayName(), kind,
                         ps.openCommand() == null || ps.openCommand().isBlank() ? null : ps.openCommand());
                 revision.incrementAndGet();
-                snapshots.put(ps.id(), new Snapshot(source, items, ps.capturedAt(), -1));
+                snapshots.put(ps.id(), new Snapshot(source, items, ps.capturedAt(), -1, ps.slots()));
                 persisted.put(ps.id(), ps);   // written back as read until it is captured again
             }
             loaded = true;
@@ -533,6 +556,7 @@ public final class StorageIndex implements sbs.modid.client.core.config.ProfileS
             writeCache();
         }
         ChestMarkers.tick();
+        EnderChestPage.tick();
         dropVanishedChests();
     }
 
@@ -609,7 +633,8 @@ public final class StorageIndex implements sbs.modid.client.core.config.ProfileS
         }
         return new PersistedStorage(snapshot.source().id(), snapshot.source().kind().name(),
                 snapshot.source().displayName(), snapshot.source().openCommand(),
-                snapshot.capturedAt(), items, chest == null ? null : IslandChests.toDisk(chest));
+                snapshot.capturedAt(), items, chest == null ? null : IslandChests.toDisk(chest),
+                snapshot.slots());
     }
 
     /**
@@ -933,8 +958,8 @@ public final class StorageIndex implements sbs.modid.client.core.config.ProfileS
             case AMOUNT -> entries.sort((a, b) -> Integer.compare(b.total(), a.total()));
             case PRICE -> entries.sort((a, b) -> Double.compare(totalValue(b), totalValue(a)));
             case LOCATION -> entries.sort((a, b) -> {
-                String sa = a.locations().isEmpty() ? "" : a.locations().get(0).source().displayName();
-                String sb = b.locations().isEmpty() ? "" : b.locations().get(0).source().displayName();
+                String sa = a.locations().isEmpty() ? "" : StorageNames.getInstance().label(a.locations().get(0).source());
+                String sb = b.locations().isEmpty() ? "" : StorageNames.getInstance().label(b.locations().get(0).source());
                 int cmp = sa.compareToIgnoreCase(sb);
                 return cmp != 0 ? cmp : a.displayName().compareToIgnoreCase(b.displayName());
             });

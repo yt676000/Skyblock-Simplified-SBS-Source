@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -104,14 +104,6 @@ public final class OverlayInspectorModule implements SbsModule {
                         .describe("A panel in the top-left listing every mod that drew anything on "
                                 + "the current frame, busiest first. Useful for spotting an overlay "
                                 + "too small or too faint to point at."),
-                SettingRow.rangeSlider("Pointer Speed", 25, 300,
-                        () -> cfg().pointerSpeed,
-                        value -> {
-                            cfg().pointerSpeed = value;
-                            save();
-                        }, "%")
-                        .describe("How far the pointer travels per mouse movement. 100% matches "
-                                + "your desktop cursor; lower it to aim at small elements."),
                 SettingRow.toggle("Show Source Code Line", () -> cfg().showSource,
                         () -> {
                             cfg().showSource = !cfg().showSource;

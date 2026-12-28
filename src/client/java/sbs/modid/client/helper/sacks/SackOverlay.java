@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later WITH additional permission
- * Copyright (c) 2026 SkyBlock Simplified GbR
+ * Copyright (c) 2026 CodeCreative GbR
  *
  * This file is part of SkyBlock Simplified. See the LICENSE file in the
  * project root for license terms and the Minecraft linking exception.
@@ -66,6 +66,8 @@ public final class SackOverlay {
     private static final int PAD = 6;
     private static final int ROW_H = 18;
     private static final int GAP = 6;
+    /** The strip at the right edge the scrollbar owns while the list scrolls. */
+    private static final int BAR_GUTTER = SciFiScrollbar.WIDTH + 4;
     private static final int PREFERRED_W = 190;
     private static final int MIN_PANEL_W = 130;
     /** Rows on the collapsed card, where the whole point is that it is small. */
@@ -218,9 +220,9 @@ public final class SackOverlay {
     // Rendering
     // ------------------------------------------------------------------
 
-    /** Drawn from {@code OverlayRenderMixin.renderTopMost}, above the menu and its own overlays. */
-    public void renderTopMost(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g,
-                              int mouseX, int mouseY) {
+    /** Drawn from {@code OverlayRenderMixin}, above the menu and below every tooltip. */
+    public void render(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g,
+                       int mouseX, int mouseY) {
         if (!isActive(screen)) {
             return;
         }
@@ -286,9 +288,11 @@ public final class SackOverlay {
         int visible = Math.max(0, (listBottom - listTop) / ROW_H);
         scroll = Math.max(0, Math.min(scroll, bar.maxScroll()));
 
+        // The amounts end where the bar's strip begins, so the bar never lies over them.
+        int rowW = bar.needed() ? panelW - BAR_GUTTER : panelW;
         g.enableScissor(panelX, listTop, panelX + panelW, listBottom);
         for (int i = 0; i < visible && i + scroll < rows.size(); i++) {
-            drawRow(g, font, rows.get(i + scroll), listTop + i * ROW_H, panelW);
+            drawRow(g, font, rows.get(i + scroll), listTop + i * ROW_H, rowW);
         }
         g.disableScissor();
         bar.render(g, scroll, mouseX, mouseY);
