@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
@@ -43,7 +44,7 @@ public abstract class BazaarPrerenderInputMixin {
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
         // The clicked slot is whatever the screen already knows is under the cursor - resolving it
         // again here would be a second, disagreeing answer to a question the screen has answered.
-        Slot hovered = ((AbstractContainerScreenAccessor) self).skyblockSimplified$hoveredSlot();
+        Slot hovered = SlotScreen.hovered(self);
         if (hovered != null) {
             BazaarPrerender.getInstance().onSlotClick(self, hovered.index);
         }

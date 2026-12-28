@@ -115,7 +115,9 @@ public final class SciFiSegmentedSwitch extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         Font font = Minecraft.getInstance().font;
         int x = getX();
         int y = getY();

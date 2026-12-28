@@ -139,7 +139,7 @@ public final class PlayerNotesListAnnotator {
     private Component rebuild(Component message, String[] names, SBSConfig.PlayerNotesSettings cfg) {
         MutableComponent out = Component.empty();
         int[] line = {0};
-        message.visit((style, piece) -> {
+        message.visitUnbounded((style, piece) -> {
             int start = 0;
             int nl;
             while ((nl = piece.indexOf('\n', start)) >= 0) {
@@ -215,7 +215,7 @@ public final class PlayerNotesListAnnotator {
         }
         probeUntil = now + BLOCK_MS;
         SkyblockSimplifiedSBS.LOGGER.info("[SBS][NotesLists] plain='{}'", PlainText.strip(text));
-        message.visit((style, piece) -> {
+        message.visitUnbounded((style, piece) -> {
             SkyblockSimplifiedSBS.LOGGER.info("[SBS][NotesLists]   piece='{}' color={} click={} hover={}",
                     piece, style.getColor(), style.getClickEvent(), style.getHoverEvent());
             return Optional.empty();

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.auctions.ui;
 
+import sbs.modid.client.core.gui.GuiMouse;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -957,7 +958,7 @@ public final class AhFlipDesk {
         g.pose().pushMatrix();
         g.pose().translate(nav.x(), nav.y());
         g.pose().scale(scale, scale);
-        modeSwitch.extractRenderState(g, Math.floorDiv(mx - nav.x(), scale), Math.floorDiv(my - nav.y(), scale), 0);
+        GuiMouse.draw(modeSwitch, g, Math.floorDiv(mx - nav.x(), scale), Math.floorDiv(my - nav.y(), scale));
         g.pose().popMatrix();
     }
 
@@ -1131,7 +1132,7 @@ public final class AhFlipDesk {
             return;
         }
         panel(g, r);
-        chartSwitch.extractRenderState(g, mx, my, 0);
+        GuiMouse.draw(chartSwitch, g, mx, my);
         int x = r.x() + FlipDeskLayout.PAD;
         int right = r.right() - FlipDeskLayout.PAD;
         int y = r.y() + FlipDeskLayout.PAD + 18;
@@ -1191,7 +1192,7 @@ public final class AhFlipDesk {
             return;
         }
         panel(g, r);
-        tierSwitch.extractRenderState(g, mx, my, 0);
+        GuiMouse.draw(tierSwitch, g, mx, my);
         int x = r.x() + FlipDeskLayout.PAD;
         int top = r.y() + RECENT_TOP;
         if (recentLines.isEmpty()) {
@@ -1254,7 +1255,7 @@ public final class AhFlipDesk {
             return;
         }
         panel(g, r);
-        chatSwitch.extractRenderState(g, mx, my, 0);
+        GuiMouse.draw(chatSwitch, g, mx, my);
         int visible = chatVisible();
         int top = chatTop();
         chatBar.set(r.right() - SciFiScrollbar.WIDTH - 3, top, visible * LINE, chatLines.size(), visible);
@@ -1266,7 +1267,7 @@ public final class AhFlipDesk {
             g.text(font, chatLines.get(first + i).text(), x, top + i * LINE, 0xFFFFFFFF, false);
         }
         chatBar.render(g, first, mx, my);
-        chatField.extractRenderState(g, mx, my, 0);
+        GuiMouse.draw(chatField, g, mx, my);
     }
 
     /** The open auction's item, in full, while the cursor is on its icon. */

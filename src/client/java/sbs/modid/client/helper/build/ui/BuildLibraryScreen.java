@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.build.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -17,7 +18,6 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import sbs.modid.client.core.build.io.SchematicShareCode;
@@ -633,7 +633,9 @@ public final class BuildLibraryScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             Font font = BuildLibraryScreen.this.font;
             g.fill(0, 0, BuildLibraryScreen.this.width, BuildLibraryScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);
@@ -699,7 +701,7 @@ public final class BuildLibraryScreen extends Screen {
                     : Thumbnails.texture(entry.slug(), entry.file().resolveSibling(entry.slug() + SchematicStore.THUMBNAIL_EXTENSION));
             g.fill(detailsX, top, detailsX + preview, top + preview, 0x30FFFFFF);
             if (texture != null) {
-                g.blit(RenderPipelines.GUI_TEXTURED, texture, detailsX, top, 0F, 0F, preview, preview, 128, 128, 128, 128,
+                g.blit(GuiPipeline.TEXTURED, texture, detailsX, top, 0F, 0F, preview, preview, 128, 128, 128, 128,
                         0xFFFFFFFF);
             }
             if (turns != 0) {

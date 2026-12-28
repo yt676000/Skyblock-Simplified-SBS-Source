@@ -251,7 +251,9 @@ public final class SeaCreatureAnnounceScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = SeaCreatureAnnounceScreen.this.font;
             g.fill(0, 0, SeaCreatureAnnounceScreen.this.width, SeaCreatureAnnounceScreen.this.height,
                     SBSTheme.BG_TINT);

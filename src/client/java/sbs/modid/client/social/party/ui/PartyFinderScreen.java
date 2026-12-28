@@ -110,7 +110,7 @@ public final class PartyFinderScreen extends Screen {
         privacyButton = new SciFiButton(0, 0, this.font.width(privacyLabel) + 16, SBSTheme.SEARCH_HEIGHT,
                 privacyLabel, () -> sbs.modid.client.ui.settings.PrivacyRows.openSettings(
                         sbs.modid.client.core.licence.privacy.ConsentScope.PARTY_FINDER));
-        privacyButton.visible = false;
+        privacyButton.setVisible(false);
         addRenderableWidget(privacyButton);
 
         if (isMyPartyTab()) {
@@ -384,7 +384,9 @@ public final class PartyFinderScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = PartyFinderScreen.this.font;
             g.fill(0, 0, PartyFinderScreen.this.width, PartyFinderScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);
@@ -455,7 +457,7 @@ public final class PartyFinderScreen extends Screen {
                 checkedStatus = shown;
                 statusRefused = sbs.modid.client.core.api.ApiFailure.isConsentMessage(shown);
             }
-            privacyButton.visible = statusRefused;
+            privacyButton.setVisible(statusRefused);
             privacyButton.setX(contentX + (contentW - privacyButton.getWidth()) / 2);
             privacyButton.setY(statusY + 4);
             List<JsonObject> current = parties;

@@ -61,7 +61,7 @@ public final class LevelText {
     /** The component flattened into its styled runs, in order. */
     private static List<Run> runsOf(Component component) {
         List<Run> runs = new ArrayList<>(8);
-        component.visit((style, text) -> {
+        component.visitUnbounded((style, text) -> {
             if (!text.isEmpty()) {
                 runs.add(new Run(text, style));
             }

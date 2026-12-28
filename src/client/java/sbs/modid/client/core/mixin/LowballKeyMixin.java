@@ -8,15 +8,14 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.world.inventory.Slot;
 import sbs.modid.client.core.keybind.Glfw;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -31,9 +30,6 @@ import sbs.modid.client.economy.recipe.logic.SearchHighlightState;
  */
 @Mixin(AbstractContainerScreen.class)
 public abstract class LowballKeyMixin {
-
-    @Shadow
-    protected Slot hoveredSlot;
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$lowballKey(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
@@ -51,13 +47,13 @@ public abstract class LowballKeyMixin {
             return;
         }
         boolean shift = (Keys.modifiers(event) & Glfw.GLFW_MOD_SHIFT) != 0;
-        if (Lowball.onContainerKey(self, this.hoveredSlot, Keys.code(event), shift)) {
+        if (Lowball.onContainerKey(self, SlotScreen.hovered(this), Keys.code(event), shift)) {
             cir.setReturnValue(true);
         }
     }
 
-    @Inject(method = "extractTooltip", at = @At("HEAD"))
-    private void skyblockSimplified$lowballHover(GuiGraphicsExtractor g, int mouseX, int mouseY, CallbackInfo ci) {
-        Lowball.onHover(this.hoveredSlot);
+    @Inject(method = "extractSlots", at = @At("HEAD"))
+    private void skyblockSimplified$lowballHover(GuiGraphicsExtractor g, CallbackInfo ci) {
+        Lowball.onHover(SlotScreen.hovered(this));
     }
 }

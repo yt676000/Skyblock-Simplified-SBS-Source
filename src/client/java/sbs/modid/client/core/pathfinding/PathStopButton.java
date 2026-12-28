@@ -38,7 +38,7 @@ public final class PathStopButton {
             }
             Button button = Button.builder(Component.literal("Stop Route"), b -> {
                 PathfindingManager.getInstance().stopAll();
-                b.visible = false;
+                b.setVisible(false);
             }).bounds(MARGIN, MARGIN, WIDTH, HEIGHT).build();
             Screens.getWidgets(screen).add(button);
         });

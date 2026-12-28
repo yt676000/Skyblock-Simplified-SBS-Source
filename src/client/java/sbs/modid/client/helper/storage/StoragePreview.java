@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.storage;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -28,7 +29,6 @@ import sbs.modid.client.core.item.SkyblockItem;
 import sbs.modid.client.helper.itemprotection.render.ProtectedItemDecorator;
 import sbs.modid.client.ui.render.SciFiRender;
 import sbs.modid.client.ui.theme.SBSTheme;
-import sbs.modid.client.core.mixin.AbstractContainerScreenAccessor;
 import sbs.modid.client.economy.recipe.model.ItemRef;
 
 import java.io.ByteArrayInputStream;
@@ -104,7 +104,7 @@ public final class StoragePreview {
         }
         cacheOpenStorage(screen);
 
-        Slot hovered = ((AbstractContainerScreenAccessor) screen).skyblockSimplified$hoveredSlot();
+        Slot hovered = SlotScreen.hovered(screen);
         if (hovered == null) {
             return;
         }
@@ -122,7 +122,7 @@ public final class StoragePreview {
 
     /** Whether a preview is up for the hovered item; it is drawn over that item's tooltip. */
     public boolean showing(AbstractContainerScreen<?> screen) {
-        Slot hovered = enabled() ? ((AbstractContainerScreenAccessor) screen).skyblockSimplified$hoveredSlot() : null;
+        Slot hovered = enabled() ? SlotScreen.hovered(screen) : null;
         if (hovered == null || hovered.getItem().isEmpty()) {
             return false;
         }

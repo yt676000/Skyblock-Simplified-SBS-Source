@@ -8,9 +8,9 @@
 
 package sbs.modid.client.core.build.logic;
 
+import sbs.modid.client.core.gui.ImageTexture;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -104,8 +104,7 @@ public final class Thumbnails {
         Identifier id = Identifier.fromNamespaceAndPath("sbs", "build_thumb/" + sanitise(slug));
         try (InputStream in = Files.newInputStream(png)) {
             NativeImage image = NativeImage.read(in);
-            Minecraft.getInstance().getTextureManager().release(id);
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+            ImageTexture.register(id, image);
             TEXTURES.put(slug, new Loaded(id, modified));
             return id;
         } catch (IOException | RuntimeException unreadable) {
@@ -126,8 +125,7 @@ public final class Thumbnails {
                 image.setPixel(x, y, pixels[y * ThumbnailRaster.SIZE + x]);
             }
         }
-        Minecraft.getInstance().getTextureManager().release(PREVIEW);
-        Minecraft.getInstance().getTextureManager().register(PREVIEW, new DynamicTexture(PREVIEW::toString, image));
+        ImageTexture.register(PREVIEW, image);
         return PREVIEW;
     }
 

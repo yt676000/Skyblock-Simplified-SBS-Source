@@ -80,7 +80,9 @@ public class SciFiModuleList extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         this.lastMouseX = mouseX;
         this.lastMouseY = mouseY;
         var font = Minecraft.getInstance().font;

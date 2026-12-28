@@ -471,8 +471,9 @@ public final class KeybindEditScreen extends Screen {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                float partialTick) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             for (SciFiDropdown dropdown : dropdowns) {
                 dropdown.renderOverlay(g, mouseX, mouseY);
             }
@@ -486,7 +487,7 @@ public final class KeybindEditScreen extends Screen {
 
     private final class PanelRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = KeybindEditScreen.this.font;
             g.fill(0, 0, KeybindEditScreen.this.width, KeybindEditScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);

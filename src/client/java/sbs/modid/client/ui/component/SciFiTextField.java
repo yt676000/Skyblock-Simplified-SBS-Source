@@ -212,7 +212,7 @@ public final class SciFiTextField extends EditBox {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor g) {
         int border = isFocused() ? SBSTheme.ACCENT_BRIGHT : SBSTheme.CARD_BORDER;
         SciFiRender.roundedRectWithBorder(g, rowX, rowY, rowW, rowH,
                 SBSTheme.CORNER_RADIUS, SBSTheme.SEARCH_FILL, border);
@@ -230,6 +230,6 @@ public final class SciFiTextField extends EditBox {
                     SBSTheme.CORNER_RADIUS, SBSTheme.CARD_BG,
                     isFocused() ? SBSTheme.ACCENT_BRIGHT : SBSTheme.CARD_BORDER);
         }
-        super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+        super.extractWidgetRenderState(g);
     }
 }

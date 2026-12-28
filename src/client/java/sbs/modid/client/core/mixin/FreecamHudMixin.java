@@ -8,8 +8,8 @@
 
 package sbs.modid.client.core.mixin;
 
+import net.minecraft.client.gui.components.PlayerTabOverlay;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -34,8 +34,7 @@ import sbs.modid.client.helper.build.render.FreecamIndicator;
 public abstract class FreecamHudMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamCleanScreen(GuiGraphicsExtractor g, DeltaTracker deltaTracker,
-                                                        CallbackInfo ci) {
+    private void skyblockSimplified$freecamCleanScreen(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (Freecam.hidesWorldMarkers()) {
             FreecamIndicator.render(g);
             ci.cancel();
@@ -43,8 +42,7 @@ public abstract class FreecamHudMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void skyblockSimplified$freecamIndicator(GuiGraphicsExtractor g, DeltaTracker deltaTracker,
-                                                     CallbackInfo ci) {
+    private void skyblockSimplified$freecamIndicator(GuiGraphicsExtractor g, CallbackInfo ci) {
         FreecamIndicator.render(g);
     }
 
@@ -55,17 +53,17 @@ public abstract class FreecamHudMixin {
     }
 
     @Inject(method = "extractCameraOverlays", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamOverlays(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamOverlays(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
     @Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamCrosshair(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamCrosshair(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
     @Inject(method = "extractItemHotbar", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamHotbar(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamHotbar(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
@@ -85,37 +83,38 @@ public abstract class FreecamHudMixin {
     }
 
     @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamEffects(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamEffects(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
     @Inject(method = "extractChat", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamChat(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamChat(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
     @Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamSidebar(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamSidebar(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
-    @Inject(method = "extractTabList", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamTabList(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
-        sbs$skipWhenHidden(ci);
+    @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private boolean skyblockSimplified$freecamTabList(PlayerTabOverlay tabList, GuiGraphicsExtractor g) {
+        return !Freecam.hidesHud();
     }
 
     @Inject(method = "extractBossOverlay", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamBossBar(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamBossBar(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
     @Inject(method = "extractTitle", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamTitle(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamTitle(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
     @Inject(method = "extractOverlayMessage", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$freecamActionBar(GuiGraphicsExtractor g, DeltaTracker d, CallbackInfo ci) {
+    private void skyblockSimplified$freecamActionBar(GuiGraphicsExtractor g, CallbackInfo ci) {
         sbs$skipWhenHidden(ci);
     }
 
@@ -128,14 +127,14 @@ public abstract class FreecamHudMixin {
     // the SBS world markers draw - so the bar's own calls are skipped, not the method.
 
     @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private boolean skyblockSimplified$freecamBarBackground(ContextualBar bar, GuiGraphicsExtractor g, DeltaTracker d) {
+            target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private boolean skyblockSimplified$freecamBarBackground(ContextualBar bar, GuiGraphicsExtractor g) {
         return !Freecam.hidesHud();
     }
 
     @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private boolean skyblockSimplified$freecamBar(ContextualBar bar, GuiGraphicsExtractor g, DeltaTracker d) {
+            target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private boolean skyblockSimplified$freecamBar(ContextualBar bar, GuiGraphicsExtractor g) {
         return !Freecam.hidesHud();
     }
 

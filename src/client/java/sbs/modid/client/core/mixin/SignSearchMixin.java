@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SignLines;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -51,13 +52,6 @@ public abstract class SignSearchMixin {
     @Shadow
     private String[] messages;
 
-    @Shadow
-    private int line;
-
-    @Shadow
-    private void setMessage(String message) {
-    }
-
     @Unique
     private boolean skyblockSimplified$searchSign;
 
@@ -90,8 +84,9 @@ public abstract class SignSearchMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void skyblockSimplified$renderHistory(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                  float partialTick, CallbackInfo ci) {
+    private void skyblockSimplified$renderHistory(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         if (!skyblockSimplified$searchSign) {
             return;
         }
@@ -126,8 +121,7 @@ public abstract class SignSearchMixin {
         if (amount <= 0) {
             return false;
         }
-        this.line = 0;
-        setMessage(Integer.toString(amount));
+        SignLines.write((AbstractSignEditScreen) (Object) this, 0, Integer.toString(amount));
         return true;
     }
 
@@ -151,8 +145,7 @@ public abstract class SignSearchMixin {
     /** Puts a chosen query on the input line and closes the sign, which submits it to the server. */
     @Unique
     private void skyblockSimplified$runQuery(String query) {
-        this.line = 0;
-        setMessage(query);
+        SignLines.write((AbstractSignEditScreen) (Object) this, 0, query);
         ((AbstractSignEditScreen) (Object) this).onClose();
     }
 
@@ -177,8 +170,7 @@ public abstract class SignSearchMixin {
             return;
         }
         String query = BazaarSearchHistory.getInstance().recent().get(skyblockSimplified$sel);
-        this.line = 0;
-        setMessage(query);
+        SignLines.write((AbstractSignEditScreen) (Object) this, 0, query);
         cir.setReturnValue(true);
     }
 

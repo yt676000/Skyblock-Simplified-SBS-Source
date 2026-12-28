@@ -8,6 +8,8 @@
 
 package sbs.modid.client.economy.trade.logic;
 
+import net.minecraft.network.chat.Style;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -223,14 +225,15 @@ public final class TradeGuardRuntime {
         }
         String who = m.group(1);
         long now = System.currentTimeMillis();
-        for (Component part : message.toFlatList()) {
-            if (part.getStyle().getHoverEvent() instanceof HoverEvent.ShowItem show) {
+        message.visitUnbounded((style, text) -> {
+            if (!text.isEmpty() && style.getHoverEvent() instanceof HoverEvent.ShowItem show) {
                 ItemStack stack = show.item().create();
                 if (!stack.isEmpty()) {
                     var print = TradeReader.print(stack);
                     guard.observeShown(who, print, TradeReader.value(print, stack, now), now);
                 }
             }
-        }
+            return Optional.empty();
+        }, Style.EMPTY);
     }
 }

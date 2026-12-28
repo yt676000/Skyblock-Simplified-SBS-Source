@@ -117,7 +117,7 @@ public final class MousematAngles {
             return;
         }
         cfg().mousematAngles.put(crop.name(),
-                new double[] {Mth.wrapDegrees(yaw), Mth.clamp(pitch, -90.0, 90.0)});
+                new double[] {Mth.wrapDegrees(yaw), Math.clamp(pitch, -90.0, 90.0)});
         ConfigManager.getInstance().save();
     }
 
@@ -224,7 +224,7 @@ public final class MousematAngles {
         if (Double.isNaN(yaw) || Double.isNaN(pitch)) {
             return null;
         }
-        return new Angle(Mth.wrapDegrees(yaw), Mth.clamp(pitch, -90.0, 90.0));
+        return new Angle(Mth.wrapDegrees(yaw), Math.clamp(pitch, -90.0, 90.0));
     }
 
     // ------------------------------------------------------------------ command

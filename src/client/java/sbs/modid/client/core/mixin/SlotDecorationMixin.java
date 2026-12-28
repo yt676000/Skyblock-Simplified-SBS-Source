@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,8 +33,10 @@ import sbs.modid.client.ui.render.SlotDecorations;
 public abstract class SlotDecorationMixin {
 
     @Inject(method = "extractSlots", at = @At("TAIL"))
-    private void skyblockSimplified$decorateSlots(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                  CallbackInfo ci) {
-        SlotDecorations.render((AbstractContainerScreen<?>) (Object) this, g, mouseX, mouseY);
+    private void skyblockSimplified$decorateSlots(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        SlotScreen.inMenuSpace(screen, g, () -> SlotDecorations.render(screen, g, mouseX, mouseY));
     }
 }

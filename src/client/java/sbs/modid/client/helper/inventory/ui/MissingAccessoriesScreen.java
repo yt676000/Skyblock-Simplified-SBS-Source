@@ -429,7 +429,9 @@ public final class MissingAccessoriesScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = MissingAccessoriesScreen.this.font;
             g.fill(0, 0, MissingAccessoriesScreen.this.width, MissingAccessoriesScreen.this.height,
                     SBSTheme.BG_TINT);

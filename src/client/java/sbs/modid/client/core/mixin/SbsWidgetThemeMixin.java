@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,7 +18,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.TabButton;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -74,8 +74,7 @@ public abstract class SbsWidgetThemeMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$reskin(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick,
-                                           CallbackInfo ci) {
+    private void skyblockSimplified$reskin(GuiGraphicsExtractor g, CallbackInfo ci) {
         Object self = this;
         // A pause button given its own corner radius is repainted even with the theme switched off:
         // the shape was set deliberately per button, and silently ignoring it would read as broken.
@@ -105,7 +104,7 @@ public abstract class SbsWidgetThemeMixin {
         // native hover tooltip). Small buttons whose icon we cannot recover stay fully vanilla.
         if (w <= 24 && h <= 24 && Math.abs(w - h) <= 8) {
             if (self instanceof SpriteIconButton iconButton) {
-                boolean iconHovered = widget.isHoveredOrFocused() && widget.active;
+                boolean iconHovered = widget.isHighlighted() && widget.active;
                 int iconBg = !widget.active
                         ? SBSTheme.CARD_BG_DISABLED
                         : (iconHovered ? SBSTheme.CARD_BG_HOVER : SBSTheme.CARD_BG);
@@ -113,10 +112,10 @@ public abstract class SbsWidgetThemeMixin {
                 SciFiRender.roundedRectWithBorder(g, x, y, w, h, SBSTheme.CORNER_RADIUS, iconBg, iconBorder);
 
                 SpriteIconButtonAccessor icon = (SpriteIconButtonAccessor) iconButton;
-                int sw = icon.skyblockSimplified$spriteWidth();
-                int sh = icon.skyblockSimplified$spriteHeight();
-                g.blitSprite(RenderPipelines.GUI_TEXTURED,
-                        icon.skyblockSimplified$sprite().get(widget.active, widget.isHoveredOrFocused()),
+                int sw = icon.skyblockSimplified$sprite().width();
+                int sh = icon.skyblockSimplified$sprite().height();
+                g.blitSprite(GuiPipeline.TEXTURED,
+                        icon.skyblockSimplified$sprite().sprites().get(widget.active, widget.isHighlighted()),
                         x + (w - sw) / 2, y + (h - sh) / 2, sw, sh);
                 ci.cancel();
             }
@@ -130,13 +129,15 @@ public abstract class SbsWidgetThemeMixin {
         // RecipeBookTabButton is an ImageButton at 35x27: too big for the small-icon branch above,
         // and an ImageButton by definition, so the branch that could have recovered an icon never
         // ran. Same rule as that branch states, applied at any size: an icon we cannot recover
-        // stays fully vanilla.
+        // stays fully vanilla. Since 26.4 the creative and recipe book tabs are ItemTabButtons, which
+        // do have a message, but only for the tooltip.
         if (self instanceof net.minecraft.client.gui.components.ImageButton
+                || self instanceof net.minecraft.client.gui.components.ItemTabButton
                 || widget.getMessage().getString().isBlank()) {
             return;
         }
 
-        boolean hovered = widget.isHoveredOrFocused() && widget.active;
+        boolean hovered = widget.isHighlighted() && widget.active;
         Component message = widget.getMessage();
         int textColor = widget.active ? SBSTheme.TEXT : SBSTheme.TEXT_MUTED;
 

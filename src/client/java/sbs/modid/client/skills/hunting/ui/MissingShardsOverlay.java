@@ -8,6 +8,7 @@
 
 package sbs.modid.client.skills.hunting.ui;
 
+import sbs.modid.client.core.gui.GuiMouse;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -314,12 +315,12 @@ public final class MissingShardsOverlay {
         ensureControls();
         sortSwitch.setX(posX + PAD);
         sortSwitch.setY(y);
-        sortSwitch.extractRenderState(g, mouseX, mouseY, 0f);
+        GuiMouse.draw(sortSwitch, g, mouseX, mouseY);
 
         boolean sameLine = directionOnSameLine();
         directionSwitch.setX(sameLine ? posX + PAD + sortWidth() + 4 : posX + PAD);
         directionSwitch.setY(sameLine ? y : y + CONTROL_H + 2);
-        directionSwitch.extractRenderState(g, mouseX, mouseY, 0f);
+        GuiMouse.draw(directionSwitch, g, mouseX, mouseY);
 
         return (sameLine ? y + CONTROL_H : y + CONTROL_H * 2 + 2) + 3;
     }

@@ -8,13 +8,13 @@
 
 package sbs.modid.client.helper.build.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import sbs.modid.client.core.build.io.SchematicStore;
@@ -76,9 +76,9 @@ public final class BuildCard extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor g) {
         Font font = Minecraft.getInstance().font;
-        boolean hovered = isHoveredOrFocused() && !hoverSuppressed.getAsBoolean();
+        boolean hovered = isHighlighted() && !hoverSuppressed.getAsBoolean();
         boolean chosen = selected.getAsBoolean();
         int x = getX();
         int y = getY();
@@ -91,7 +91,7 @@ public final class BuildCard extends AbstractButton {
         Identifier texture = Thumbnails.texture(entry.slug(), entry.file().resolveSibling(entry.slug()
                 + SchematicStore.THUMBNAIL_EXTENSION));
         if (texture != null) {
-            g.blit(RenderPipelines.GUI_TEXTURED, texture, pictureX, pictureY, 0F, 0F, pictureSize, pictureSize,
+            g.blit(GuiPipeline.TEXTURED, texture, pictureX, pictureY, 0F, 0F, pictureSize, pictureSize,
                     128, 128, 128, 128, 0xFFFFFFFF);
         } else {
             g.fill(pictureX, pictureY, pictureX + pictureSize, pictureY + pictureSize, 0x30FFFFFF);

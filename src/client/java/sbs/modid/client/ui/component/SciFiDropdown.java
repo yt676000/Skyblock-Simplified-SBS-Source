@@ -114,7 +114,7 @@ public final class SciFiDropdown extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
         var font = Minecraft.getInstance().font;
         boolean hovered = isHovered();
         SciFiRender.roundedRectWithBorder(g, getX(), getY(), getWidth(), getHeight(),

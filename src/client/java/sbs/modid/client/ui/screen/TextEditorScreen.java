@@ -235,9 +235,9 @@ public final class TextEditorScreen extends Screen {
      * would otherwise come back redacted by Streamer Mode and be just as unreadable.
      */
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         sbs.modid.client.core.util.DisplayedText.runRaw(
-                () -> super.extractRenderState(g, mouseX, mouseY, partialTick));
+                () -> super.extractRenderState(g));
     }
 
     @Override
@@ -252,7 +252,7 @@ public final class TextEditorScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = TextEditorScreen.this.font;
 
             g.fill(0, 0, TextEditorScreen.this.width, TextEditorScreen.this.height, SBSTheme.BG_TINT);

@@ -254,13 +254,13 @@ public final class KeyboardOverviewScreen extends Screen {
     }
 
     private void syncControls() {
-        assignButton.visible = mode == Mode.VIEW && assignableKey(pinned);
-        undoButton.visible = mode == Mode.VIEW && lastChange != null;
-        undoButton.setX((assignButton.visible ? assignButton.getX() - 2 : innerX + innerW)
+        assignButton.setVisible(mode == Mode.VIEW && assignableKey(pinned));
+        undoButton.setVisible(mode == Mode.VIEW && lastChange != null);
+        undoButton.setX((assignButton.isVisible() ? assignButton.getX() - 2 : innerX + innerW)
                 - undoButton.getWidth());
-        cancelButton.visible = mode != Mode.VIEW;
-        newButton.visible = mode == Mode.PICK;
-        filterField.visible = mode == Mode.PICK;
+        cancelButton.setVisible(mode != Mode.VIEW);
+        newButton.setVisible(mode == Mode.PICK);
+        filterField.setVisible(mode == Mode.PICK);
         setFocused(mode == Mode.PICK ? filterField : null);
     }
 
@@ -544,7 +544,9 @@ public final class KeyboardOverviewScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             Font font = KeyboardOverviewScreen.this.font;
             g.fill(0, 0, width, height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);
@@ -653,8 +655,8 @@ public final class KeyboardOverviewScreen extends Screen {
             }
             int headingRight = mode == Mode.PICK ? filterField.getX() - 6
                     : mode == Mode.CAPTURE ? cancelButton.getX()
-                    : undoButton.visible ? undoButton.getX()
-                    : assignButton.visible ? assignButton.getX() : innerX + innerW;
+                    : undoButton.isVisible() ? undoButton.getX()
+                    : assignButton.isVisible() ? assignButton.getX() : innerX + innerW;
             g.text(font, Component.literal(font.plainSubstrByWidth(heading,
                     Math.max(0, headingRight - GAP - innerX))), innerX, listTop - rowH, SBSTheme.ACCENT_BRIGHT);
             if (mode == Mode.PICK && binds.isEmpty()) {

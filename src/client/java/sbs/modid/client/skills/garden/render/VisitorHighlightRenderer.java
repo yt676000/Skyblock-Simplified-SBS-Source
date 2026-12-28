@@ -190,7 +190,7 @@ public final class VisitorHighlightRenderer {
      */
     private static String legacy(Component component) {
         StringBuilder out = new StringBuilder();
-        component.visit((Style style, String text) -> {
+        component.visitUnbounded((Style style, String text) -> {
             if (!text.isEmpty() && style.getColor() != null) {
                 // 26.2's ChatFormatting has no getChar(); match the colour against each code instead.
                 for (char code : "0123456789abcdef".toCharArray()) {

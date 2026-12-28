@@ -59,7 +59,7 @@ public class SciFiButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor g) {
         var font = Minecraft.getInstance().font;
         int x = getX();
         int y = getY();
@@ -72,7 +72,7 @@ public class SciFiButton extends AbstractButton {
             return;
         }
 
-        boolean hovered = isHoveredOrFocused() && this.active;
+        boolean hovered = isHighlighted() && this.active;
         int bg = !this.active
                 ? SBSTheme.CARD_BG_DISABLED
                 : (hovered ? SBSTheme.CARD_BG_HOVER : SBSTheme.CARD_BG);

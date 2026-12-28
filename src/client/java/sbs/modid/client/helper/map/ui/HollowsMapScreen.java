@@ -265,8 +265,10 @@ public final class HollowsMapScreen extends Screen implements sbs.modid.client.u
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        super.extractRenderState(g);
         // After every widget, so the card is never under the layer switch.
         if (hovered != null) {
             drawTooltip(g, this.font, mouseX, mouseY);
@@ -316,7 +318,9 @@ public final class HollowsMapScreen extends Screen implements sbs.modid.client.u
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             Font font = HollowsMapScreen.this.font;
             hovered = null;
             listRows.clear();

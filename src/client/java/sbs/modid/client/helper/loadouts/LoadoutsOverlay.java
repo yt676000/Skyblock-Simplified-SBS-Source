@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.loadouts;
 
+import sbs.modid.client.core.gui.GuiEntity;
 import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.core.config.SaveThrottle;
 import net.minecraft.client.Minecraft;
@@ -15,7 +16,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.RemotePlayer;
@@ -2188,7 +2188,7 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
             }
             g.tooltip(font, parts, mouseX, mouseY,
                     net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
-                    SBSTheme.tooltipStyle(), true);
+                    SBSTheme.tooltipStyle(), 1);
         }
     }
 
@@ -2415,12 +2415,12 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
         if (hud != null) {
             sbs.modid.client.core.perf.Perf.hud("hud.loadoutCard").close();
             try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.loadoutPreview")) {
-                InventoryScreen.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625F,
+                GuiEntity.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625F,
                         lookX, lookY, preview);
             }
             sbs.modid.client.core.perf.Perf.hud("hud.loadoutCard");   // reopened: the rest of the card times as card again
         } else {
-            InventoryScreen.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625F,
+            GuiEntity.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625F,
                     lookX, lookY, preview);
         }
     }
@@ -2516,7 +2516,7 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
      */
     private static String rarityOf(ItemStack stack) {
         String[] colour = {""};
-        stack.getHoverName().visit((style, text) -> {
+        stack.getHoverName().visitUnbounded((style, text) -> {
             if (style.getColor() != null && text.chars().anyMatch(Character::isLetter) && !text.contains("Lvl")) {
                 colour[0] = style.getColor().serialize();
             }

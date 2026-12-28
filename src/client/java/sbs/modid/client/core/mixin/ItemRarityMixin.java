@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SlotTint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -53,13 +54,13 @@ import sbs.modid.client.helper.rarity.RarityOverlayMode;
  * other Bazaar screen keeps it everywhere.
  */
 @Mixin(value = AbstractContainerScreen.class, priority = 900)
-public abstract class ItemRarityMixin {
+public abstract class ItemRarityMixin implements SlotTint {
 
     private static final int ITEM_SIZE = 16;
 
     /**
      * The mode this frame's slots are tinted with, decided in {@code extractSlots} and read by every
-     * {@code extractSlot} that follows. {@code null} means "nothing to draw" – also the value a slot
+     * slot that follows ({@code SlotWidgetMixin}). {@code null} means "nothing to draw" – also the value a slot
      * render that somehow bypasses {@code extractSlots} sees, which is the safe way round.
      */
     @Unique
@@ -73,7 +74,7 @@ public abstract class ItemRarityMixin {
     private boolean skyblockSimplified$playerSlotsOnly;
 
     @Inject(method = "extractSlots", at = @At("HEAD"))
-    private void skyblockSimplified$decideRarity(GuiGraphicsExtractor g, int mouseX, int mouseY, CallbackInfo ci) {
+    private void skyblockSimplified$decideRarity(GuiGraphicsExtractor g, CallbackInfo ci) {
         skyblockSimplified$rarityMode = null;
         skyblockSimplified$playerSlotsOnly = false;
         RarityOverlayMode mode = ConfigManager.getInstance().get().itemOverlay.rarityMode;
@@ -91,9 +92,8 @@ public abstract class ItemRarityMixin {
     }
 
     /** One slot's rarity tint, after any container reskin and before vanilla draws the item. */
-    @Inject(method = "extractSlot", at = @At("HEAD"))
-    private void skyblockSimplified$rarityOverlay(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY,
-                                                 CallbackInfo ci) {
+    @Override
+    public void skyblockSimplified$tintSlot(GuiGraphicsExtractor g, Slot slot) {
         RarityOverlayMode mode = skyblockSimplified$rarityMode;
         if (mode == null) {
             return;

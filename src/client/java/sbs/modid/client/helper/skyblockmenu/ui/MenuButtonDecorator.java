@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.skyblockmenu.ui;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -127,7 +128,7 @@ public final class MenuButtonDecorator implements SlotDecorator {
         if (buttons.isEmpty()) {
             return;
         }
-        Slot hovered = ((AbstractContainerScreenAccessor) screen).skyblockSimplified$hoveredSlot();
+        Slot hovered = SlotScreen.hovered(screen);
         SkyBlockItemIcons icons = SkyBlockItemIcons.getInstance();
         for (int i = 0; i < buttons.size(); i++) {
             Prepared button = buttons.get(i);

@@ -658,7 +658,7 @@ public final class CustomScoreboardRenderer {
      */
     private static int valueColorOf(Component display) {
         int[] last = {0};
-        display.visit((style, string) -> {
+        display.visitUnbounded((style, string) -> {
             int structural = style.getColor() != null ? 0xFF000000 | style.getColor().getValue() : 0;
             int active = structural;
             for (int i = 0; i < string.length(); i++) {
@@ -1100,7 +1100,7 @@ public final class CustomScoreboardRenderer {
     private static Component trimLeading(Component line) {
         MutableComponent out = Component.empty();
         boolean[] trimming = {true};
-        line.visit((style, text) -> {
+        line.visitUnbounded((style, text) -> {
             String part = text;
             if (trimming[0]) {
                 int i = 0;

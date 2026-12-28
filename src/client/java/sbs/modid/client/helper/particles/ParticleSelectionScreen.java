@@ -246,7 +246,9 @@ public final class ParticleSelectionScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = ParticleSelectionScreen.this.font;
             g.fill(0, 0, ParticleSelectionScreen.this.width, ParticleSelectionScreen.this.height,
                     SBSTheme.BG_TINT);

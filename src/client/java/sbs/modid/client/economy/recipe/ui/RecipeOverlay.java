@@ -538,7 +538,7 @@ public final class RecipeOverlay {
             components.add(ClientTooltipComponent.create(line.getVisualOrderText()));
         }
         g.tooltip(font, components, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,
-                sbs.modid.client.ui.theme.SBSTheme.tooltipStyle(), true);
+                sbs.modid.client.ui.theme.SBSTheme.tooltipStyle(), 1);
     }
 
     /**

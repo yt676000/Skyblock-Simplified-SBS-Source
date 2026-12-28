@@ -199,7 +199,7 @@ public final class EquipmentColumn {
         for (Component line : lines) {
             parts.add(ClientTooltipComponent.create(line.getVisualOrderText()));
         }
-        g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle(), true);
+        g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle(), 1);
     }
 
     private static List<Component> tooltipOf(ItemStack stack) {

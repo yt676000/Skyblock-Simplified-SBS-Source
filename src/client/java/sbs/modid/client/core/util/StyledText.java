@@ -83,7 +83,7 @@ public final class StyledText {
             if (text == null) {
                 return flat;
             }
-            text.visit((style, string) -> {
+            text.visitUnbounded((style, string) -> {
                 // Legacy codes only carry within one component's own content, so the active set
                 // starts empty for every run rather than leaking in from the previous one.
                 StringBuilder active = new StringBuilder(4);

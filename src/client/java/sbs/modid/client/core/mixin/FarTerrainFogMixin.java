@@ -38,7 +38,7 @@ public class FarTerrainFogMixin {
     private void skyblockSimplified$pushBackFog(net.minecraft.client.Camera camera, int renderDistance,
                                                 net.minecraft.client.DeltaTracker deltaTracker,
                                                 float partialTick,
-                                                net.minecraft.client.multiplayer.ClientLevel level,
+                                                net.minecraft.client.multiplayer.ClientLevel level, boolean bossFog,
                                                 CallbackInfoReturnable<FogData> cir) {
         FogData data = cir.getReturnValue();
         if (data == null) {

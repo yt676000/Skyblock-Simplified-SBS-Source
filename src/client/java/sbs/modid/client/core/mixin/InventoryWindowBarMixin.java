@@ -25,8 +25,9 @@ import sbs.modid.client.helper.inventory.ui.InventoryWindow;
 public abstract class InventoryWindowBarMixin {
 
     @Inject(method = "extractContents", at = @At("TAIL"))
-    private void skyblockSimplified$inventoryWindowBar(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                       float a, CallbackInfo ci) {
+    private void skyblockSimplified$inventoryWindowBar(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         InventoryWindow.render((AbstractContainerScreen<?>) (Object) this, g, mouseX, mouseY);
     }
 }

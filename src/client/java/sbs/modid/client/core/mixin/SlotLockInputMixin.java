@@ -8,12 +8,11 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -30,9 +29,6 @@ import sbs.modid.client.helper.inventory.logic.SlotLock;
 @Mixin(AbstractContainerScreen.class)
 public abstract class SlotLockInputMixin {
 
-    @Shadow
-    protected Slot hoveredSlot;
-
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$toggleSlotLock(MouseButtonEvent event, boolean doubled,
                                                    CallbackInfoReturnable<Boolean> cir) {
@@ -41,13 +37,13 @@ public abstract class SlotLockInputMixin {
         }
         if (SlotLock.locksItems()) {
             // Item mode: the lock belongs to the item and travels with it (Item Protection).
-            if (this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
-                SlotLock.toggleItem(this.hoveredSlot.getItem());
+            if (SlotScreen.hovered(this) != null && SlotScreen.hovered(this).hasItem()) {
+                SlotLock.toggleItem(SlotScreen.hovered(this).getItem());
                 cir.setReturnValue(true);
             }
             return;
         }
-        int index = SlotLock.inventoryIndexOf(this.hoveredSlot);
+        int index = SlotLock.inventoryIndexOf(SlotScreen.hovered(this));
         if (index < 0) {
             return; // not a player-inventory slot - nothing lockable here
         }

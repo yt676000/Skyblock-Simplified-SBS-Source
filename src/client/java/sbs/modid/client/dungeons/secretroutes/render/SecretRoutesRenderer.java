@@ -231,8 +231,8 @@ public final class SecretRoutesRenderer {
         int cy = g.guiHeight() / 2;
         // A reference cross at the centre, and an offset dot showing how far off aim is (4px/degree,
         // clamped) - walk the dot into the centre and it goes green.
-        int px = cx + (int) Mth.clamp(-yawErr * 4.0, -40, 40);
-        int py = cy + (int) Mth.clamp(pitchErr * 4.0, -40, 40);
+        int px = cx + (int) Math.clamp(-yawErr * 4.0, -40, 40);
+        int py = cy + (int) Math.clamp(pitchErr * 4.0, -40, 40);
         WorldRender.line(g, cx - 7, cy, cx + 7, cy, argb(rgb, 200), 1);
         WorldRender.line(g, cx, cy - 7, cx, cy + 7, argb(rgb, 200), 1);
         g.fill(px - 2, py - 2, px + 2, py + 2, argb(rgb, 255));

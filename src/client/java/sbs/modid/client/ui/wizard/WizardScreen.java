@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.wizard;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -314,9 +315,11 @@ public final class WizardScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         rowList.syncAvailability();
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
         rowList.renderDropdownOverlay(g, mouseX, mouseY);
     }
 
@@ -356,7 +359,7 @@ public final class WizardScreen extends Screen {
 
     private final class PanelRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = SbsFonts.ui();
             g.fill(0, 0, WizardScreen.this.width, WizardScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER,
@@ -424,7 +427,7 @@ public final class WizardScreen extends Screen {
                     }
                     int drawH = Math.min(image.height(), MAX_IMAGE_HEIGHT);
                     int drawW = Math.min(image.width(), contentW);
-                    g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                    g.blit(GuiPipeline.TEXTURED,
                             image.texture(), x + (contentW - drawW) / 2, y, 0f, 0f, drawW, drawH, drawW, drawH);
                     y += imageHeight(image);
                 }
@@ -595,7 +598,9 @@ public final class WizardScreen extends Screen {
     /** Scrollbar and tooltips last, so they sit over the rows. */
     private final class OverlayRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             rowList.renderScrollbar(g, mouseX, mouseY);
             rowList.renderTooltip(g, mouseX, mouseY);
         }

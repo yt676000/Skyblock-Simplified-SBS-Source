@@ -39,9 +39,9 @@ public class SciFiTabButton extends SciFiButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor g) {
         if (!isSelected()) {
-            super.extractContents(g, mouseX, mouseY, partialTick);
+            super.extractContents(g);
             return;
         }
         var font = Minecraft.getInstance().font;

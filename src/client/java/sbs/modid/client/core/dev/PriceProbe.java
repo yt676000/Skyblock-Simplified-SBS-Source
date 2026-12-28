@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.dev;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.client.Minecraft;
@@ -25,7 +26,6 @@ import sbs.modid.client.core.api.GuiStateManager;
 import sbs.modid.client.core.config.SBSFiles;
 import sbs.modid.client.core.item.Rarity;
 import sbs.modid.client.core.item.SkyblockItem;
-import sbs.modid.client.core.mixin.AbstractContainerScreenAccessor;
 import sbs.modid.client.economy.itemvalue.ItemAppraisal;
 import sbs.modid.client.economy.prices.BazaarPriceCache;
 import sbs.modid.client.economy.prices.ChatPriceCache;
@@ -241,7 +241,7 @@ public final class PriceProbe {
     private static ItemStack hovered(Minecraft minecraft) {
         Screen screen = GuiStateManager.getInstance().getCurrentScreen();
         if (screen instanceof AbstractContainerScreen<?> container) {
-            Slot slot = ((AbstractContainerScreenAccessor) container).skyblockSimplified$hoveredSlot();
+            Slot slot = SlotScreen.hovered(container);
             if (slot != null && slot.hasItem()) {
                 return slot.getItem();
             }

@@ -210,7 +210,7 @@ public final class IrcNamesScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = IrcNamesScreen.this.font;
 
             g.fill(0, 0, IrcNamesScreen.this.width, IrcNamesScreen.this.height, SBSTheme.BG_TINT);

@@ -894,16 +894,16 @@ final class ScanCapture {
         if (player == null || minecraft.level == null) {
             return;
         }
-        boolean self = packet.getPlayerId() == player.getId();
-        Entity item = minecraft.level.getEntity(packet.getItemId());
+        boolean self = packet.playerId() == player.getId();
+        Entity item = minecraft.level.getEntity(packet.itemId());
         if (!self && (item == null || item.distanceToSqr(player) > r2)) {
             return;
         }
         JsonObject event = out.event(ScanChannel.INVENTORY, "pickup");
-        Seen s = seen.get(packet.getItemId());
-        event.addProperty("e", s != null && s.sid != null ? s.sid : ids.assign(packet.getItemId()));
+        Seen s = seen.get(packet.itemId());
+        event.addProperty("e", s != null && s.sid != null ? s.sid : ids.assign(packet.itemId()));
         event.addProperty("self", self);
-        event.addProperty("amount", packet.getAmount());
+        event.addProperty("amount", packet.amount());
         String label = "?";
         if (item instanceof ItemEntity ground) {
             event.addProperty("item", describe(ground.getItem()));
@@ -914,11 +914,11 @@ final class ScanCapture {
             label = entityType(item);
         }
         if (!self) {
-            event.addProperty("by", packet.getPlayerId());
+            event.addProperty("by", packet.playerId());
         }
         out.emit(ScanChannel.INVENTORY, event, null);
         if (self) {
-            out.summary().pickup(out.wall(), packet.getAmount() + "x " + label);
+            out.summary().pickup(out.wall(), packet.amount() + "x " + label);
         }
     }
 

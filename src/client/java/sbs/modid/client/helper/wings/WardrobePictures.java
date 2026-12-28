@@ -7,6 +7,7 @@
  */
 package sbs.modid.client.helper.wings;
 
+import sbs.modid.client.core.gui.ImageTexture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.io.IOException;
@@ -19,7 +20,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import org.joml.Quaternionf;
@@ -114,9 +114,7 @@ public final class WardrobePictures {
         }
         Identifier id = SkyblockSimplifiedSBS.id("wardrobe_tile/"
                 + (item.getDeclaringClass().getSimpleName() + "/" + item.name()).toLowerCase(Locale.ROOT));
-        var textures = Minecraft.getInstance().getTextureManager();
-        textures.release(id);   // closes the one of another size
-        textures.register(id, new DynamicTexture(id::toString, image));
+        ImageTexture.register(id, image);   // closes the one of another size
         return id;
     }
 

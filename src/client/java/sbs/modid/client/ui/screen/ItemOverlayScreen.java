@@ -202,7 +202,7 @@ public final class ItemOverlayScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = ItemOverlayScreen.this.font;
 
             g.fill(0, 0, ItemOverlayScreen.this.width, ItemOverlayScreen.this.height, SBSTheme.BG_TINT);

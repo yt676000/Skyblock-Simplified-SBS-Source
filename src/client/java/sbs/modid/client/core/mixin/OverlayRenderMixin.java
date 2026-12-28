@@ -58,10 +58,11 @@ public abstract class OverlayRenderMixin {
      */
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+                    target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
                     shift = At.Shift.BEFORE))
-    private void skyblockSimplified$renderWindowsBehind(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                        float partialTick, CallbackInfo ci) {
+    private void skyblockSimplified$renderWindowsBehind(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         Object self = this;
         if (self instanceof AbstractContainerScreen<?> container
                 && sbs.modid.client.ui.window.FloatingWindows.isContainerRaised()
@@ -73,10 +74,11 @@ public abstract class OverlayRenderMixin {
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+                    target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
                     shift = At.Shift.AFTER))
-    private void skyblockSimplified$renderRecipeOverlay(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                        float partialTick, CallbackInfo ci) {
+    private void skyblockSimplified$renderRecipeOverlay(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         Object self = this;
         if (self instanceof AbstractContainerScreen<?> container) {
             // This hook runs exactly once per frame per container screen, so it is where the frame's
@@ -181,8 +183,9 @@ public abstract class OverlayRenderMixin {
      * this same method - which is the whole difference the setting makes.
      */
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("TAIL"))
-    private void skyblockSimplified$renderStoragePreview(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                         float partialTick, CallbackInfo ci) {
+    private void skyblockSimplified$renderStoragePreview(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         Object self = this;
         if (self instanceof AbstractContainerScreen<?> container && !ScreenForeground.onTop()) {
             ScreenForeground.drawTopMost(container, g, mouseX, mouseY);

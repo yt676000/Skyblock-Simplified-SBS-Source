@@ -8,12 +8,11 @@
 
 package sbs.modid.client.ui.vector;
 
+import sbs.modid.client.core.gui.ImageTexture;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import sbs.modid.SkyblockSimplifiedSBS;
 
@@ -46,7 +45,7 @@ public final class VectorImage {
     private final float viewHeight;
     private final Painter painter;
 
-    private DynamicTexture texture;
+    private boolean baked;
     private int bakedWidth;
     private int bakedHeight;
     private int bakedStamp;
@@ -82,21 +81,21 @@ public final class VectorImage {
         int scale = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
         int deviceW = Math.min(MAX_EDGE, w * scale);
         int deviceH = Math.min(MAX_EDGE, h * scale);
-        if (texture == null || bakedWidth != deviceW || bakedHeight != deviceH || bakedStamp != themeStamp) {
+        if (!baked || bakedWidth != deviceW || bakedHeight != deviceH || bakedStamp != themeStamp) {
             bake(deviceW, deviceH, themeStamp);
         }
-        if (texture == null) {
+        if (!baked) {
             return;
         }
-        g.blit(RenderPipelines.GUI_TEXTURED, textureId, x, y, 0F, 0F,
+        g.blit(GuiPipeline.TEXTURED, textureId, x, y, 0F, 0F,
                 w, h, bakedWidth, bakedHeight, bakedWidth, bakedHeight, tint);
     }
 
     /** Drops the texture, e.g. when the feature is switched off. It re-bakes on the next draw. */
     public void discard() {
-        if (texture != null) {
+        if (baked) {
             Minecraft.getInstance().getTextureManager().release(textureId);
-            texture = null;
+            baked = false;
             bakedWidth = 0;
             bakedHeight = 0;
         }
@@ -123,10 +122,8 @@ public final class VectorImage {
             }
         }
 
-        TextureManager textures = Minecraft.getInstance().getTextureManager();
-        textures.release(textureId); // Closes the previous texture; the id is reused every bake.
-        texture = new DynamicTexture(textureId::toString, image);
-        textures.register(textureId, texture);
+        ImageTexture.register(textureId, image); // Closes the previous texture; the id is reused every bake.
+        baked = true;
         bakedWidth = deviceW;
         bakedHeight = deviceH;
         bakedStamp = themeStamp;

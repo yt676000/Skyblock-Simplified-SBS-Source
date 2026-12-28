@@ -38,7 +38,4 @@ public interface AbstractContainerScreenAccessor {
 
     @Accessor("topPos")
     void skyblockSimplified$setTopPos(int topPos);
-
-    @Accessor("hoveredSlot")
-    net.minecraft.world.inventory.Slot skyblockSimplified$hoveredSlot();
 }

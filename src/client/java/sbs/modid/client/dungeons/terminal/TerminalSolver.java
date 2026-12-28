@@ -8,6 +8,7 @@
 
 package sbs.modid.client.dungeons.terminal;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -279,7 +280,7 @@ public final class TerminalSolver {
             return false;
         }
         AbstractContainerMenu menu = screen.getMenu();
-        Slot slot = ((AbstractContainerScreenAccessor) screen).skyblockSimplified$hoveredSlot();
+        Slot slot = SlotScreen.hovered(screen);
         if (slot == null) {
             return false;
         }

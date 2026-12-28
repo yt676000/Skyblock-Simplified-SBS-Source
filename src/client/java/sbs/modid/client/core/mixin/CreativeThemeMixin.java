@@ -46,8 +46,7 @@ public abstract class CreativeThemeMixin {
     private static CreativeModeTab selectedTab;
 
     @Inject(method = "extractBackground", at = @At("HEAD"))
-    private void skyblockSimplified$creativeScopeOpen(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                      float partialTick, CallbackInfo ci) {
+    private void skyblockSimplified$creativeScopeOpen(GuiGraphicsExtractor g, CallbackInfo ci) {
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
         AbstractContainerScreenAccessor bounds = (AbstractContainerScreenAccessor) this;
         CreativeSkin.begin(self.getMenu(), bounds.skyblockSimplified$imageWidth(),
@@ -55,8 +54,7 @@ public abstract class CreativeThemeMixin {
     }
 
     @Inject(method = "extractBackground", at = @At("RETURN"))
-    private void skyblockSimplified$creativeScopeClose(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                       float partialTick, CallbackInfo ci) {
+    private void skyblockSimplified$creativeScopeClose(GuiGraphicsExtractor g, CallbackInfo ci) {
         CreativeSkin.end();
     }
 

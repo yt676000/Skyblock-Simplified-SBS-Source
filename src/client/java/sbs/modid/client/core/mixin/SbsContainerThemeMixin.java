@@ -8,6 +8,9 @@
 
 package sbs.modid.client.core.mixin;
 
+import org.spongepowered.asm.mixin.Unique;
+import sbs.modid.client.core.gui.SlotPanel;
+import sbs.modid.client.core.gui.SlotScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -49,7 +52,15 @@ import sbs.modid.client.ui.theme.SBSTheme;
  * at, for the reason the allowlist below exists.
  */
 @Mixin(AbstractContainerScreen.class)
-public abstract class SbsContainerThemeMixin {
+public abstract class SbsContainerThemeMixin implements SlotPanel {
+
+    @Unique
+    private boolean skyblockSimplified$panelPainted;
+
+    @Override
+    public boolean skyblockSimplified$panelUnderSlots() {
+        return skyblockSimplified$panelPainted;
+    }
 
     // Panel base / slot colours live in SBSTheme (mutable, themed) - referenced directly so the
     // container reskin follows the Theme module. NEVER copy them into local `final` fields here:
@@ -123,8 +134,16 @@ public abstract class SbsContainerThemeMixin {
     }
 
     @Inject(method = "extractSlots", at = @At("HEAD"))
-    private void skyblockSimplified$sbsContainerTheme(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                      CallbackInfo ci) {
+    private void skyblockSimplified$sbsContainerTheme(GuiGraphicsExtractor g, CallbackInfo ci) {
+        SlotScreen.inMenuSpace((AbstractContainerScreen<?>) (Object) this, g,
+                () -> skyblockSimplified$paintPanel(g));
+    }
+
+    @Unique
+    private void skyblockSimplified$paintPanel(GuiGraphicsExtractor g) {
+        skyblockSimplified$panelPainted = false;
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         // First of all, for every container: which panes are restyled this frame. Their slots are
         // taken out of vanilla's texture here, and left out of the cells drawn further down.
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
@@ -137,6 +156,7 @@ public abstract class SbsContainerThemeMixin {
         // Abiphone menus get the phone reskin instead of the generic theme (its own toggle, always).
         if (sbs.modid.client.helper.abiphone.AbiphoneOverlay.getInstance()
                 .tryRender((AbstractContainerScreen<?>) (Object) this, g)) {
+            skyblockSimplified$panelPainted = true;
             return;
         }
         if (!ConfigManager.getInstance().get().minecraftOverlay.enabled) {
@@ -150,6 +170,7 @@ public abstract class SbsContainerThemeMixin {
         // opaque base is skipped entirely then - it exists to hide the vanilla texture, and letting
         // it through IS the point here.
         boolean seeThrough = sbs.modid.client.helper.inventory.ui.InventoryOverlay.screenActive();
+        skyblockSimplified$panelPainted = !seeThrough;
 
         // Rounded SBS panel painted over the whole vanilla texture (2px past its edges so the grey
         // corners vanish; our rounded corners reveal the blurred background instead).
@@ -190,7 +211,7 @@ public abstract class SbsContainerThemeMixin {
             // step back to absolute coordinates for the call.
             g.pose().pushMatrix();
             g.pose().translate(-left, -top);
-            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(
+            sbs.modid.client.core.gui.GuiEntity.extractEntityInInventoryFollowsMouse(
                     g, left + 26, top + 8, left + 75, top + 78, 30, 0.0625F, mouseX, mouseY,
                     net.minecraft.client.Minecraft.getInstance().player);
             g.pose().popMatrix();
@@ -202,7 +223,7 @@ public abstract class SbsContainerThemeMixin {
         // to remember where it is to hit it. Draw it again on top, in the SBS design.
         if ((Object) this instanceof RecipeBookButtonHolder holder) {
             AbstractWidget recipeButton = holder.skyblockSimplified$recipeBookButton();
-            if (recipeButton != null && recipeButton.visible) {
+            if (recipeButton != null && recipeButton.isVisible()) {
                 skyblockSimplified$drawRecipeButton(g, recipeButton,
                         bounds.skyblockSimplified$leftPos(), bounds.skyblockSimplified$topPos());
             }
@@ -215,8 +236,13 @@ public abstract class SbsContainerThemeMixin {
      * highlight went over the cards and washed their text out (in-game report 2026-11-27).
      */
     @Inject(method = "extractSlots", at = @At("TAIL"))
-    private void skyblockSimplified$auctionViewCards(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                     CallbackInfo ci) {
+    private void skyblockSimplified$auctionViewCards(GuiGraphicsExtractor g, CallbackInfo ci) {
+        SlotScreen.inMenuSpace((AbstractContainerScreen<?>) (Object) this, g,
+                () -> skyblockSimplified$paintAuctionCards(g));
+    }
+
+    @Unique
+    private void skyblockSimplified$paintAuctionCards(GuiGraphicsExtractor g) {
         if (!skyblockSimplified$isPlainGrid() || !ConfigManager.getInstance().get().minecraftOverlay.enabled) {
             return;
         }
@@ -251,7 +277,7 @@ public abstract class SbsContainerThemeMixin {
 
         // Vanilla's own widget pass ran earlier this frame with these mouse coordinates, so the
         // hover flag is already current - no need to hit-test the rectangle again.
-        boolean hovered = button.isHoveredOrFocused() && button.active;
+        boolean hovered = button.isHighlighted() && button.active;
         SciFiRender.roundedRectWithBorder(g, x, y, w, h, SBSTheme.CORNER_RADIUS,
                 !button.active ? SBSTheme.CARD_BG_DISABLED
                         : (hovered ? SBSTheme.CARD_BG_HOVER : SBSTheme.CARD_BG),

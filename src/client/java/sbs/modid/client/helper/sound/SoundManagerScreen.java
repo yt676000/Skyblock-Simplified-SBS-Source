@@ -266,7 +266,7 @@ public final class SoundManagerScreen extends Screen implements TypingScreen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             g.fill(0, 0, SoundManagerScreen.this.width, SoundManagerScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, PANEL_W, PANEL_H, SBSTheme.PANEL_CORNER,
                     SBSTheme.PANEL_GLOW, 2);

@@ -584,7 +584,9 @@ public final class HudEditorScreen extends Screen implements sbs.modid.client.ui
     private final class BoxesRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = HudEditorScreen.this.font;
             int w = HudEditorScreen.this.width;
             int h = HudEditorScreen.this.height;

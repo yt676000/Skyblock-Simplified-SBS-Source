@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.slothotkey.logic;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -19,7 +20,6 @@ import sbs.modid.client.core.config.SBSConfig.SlotHotkeysSettings;
 import sbs.modid.client.core.keybind.CommandKeybind;
 import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.core.keybind.WheelNotches;
-import sbs.modid.client.core.mixin.AbstractContainerScreenAccessor;
 
 import java.util.List;
 import java.util.Locale;
@@ -154,7 +154,7 @@ public final class SlotHotkeyManager {
                 return;
             }
         } else {
-            Slot slot = ((AbstractContainerScreenAccessor) screen).skyblockSimplified$hoveredSlot();
+            Slot slot = SlotScreen.hovered(screen);
             if (slot == null) {
                 SBSChat.send("No slot under the cursor — arm the scan again and click directly on a slot.");
                 return;

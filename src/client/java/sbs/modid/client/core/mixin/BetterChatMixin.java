@@ -74,8 +74,7 @@ public abstract class BetterChatMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$hideChat(GuiGraphicsExtractor graphics, Font font, int tickCount,
-                                             int mouseX, int mouseY, ChatComponent.DisplayMode displayMode,
-                                             boolean focused, CallbackInfo ci) {
+                                             ChatComponent.DisplayMode displayMode, boolean focused, CallbackInfo ci) {
         if (BetterChat.getInstance().shouldHideRender((ChatComponent) (Object) this)) {
             ci.cancel();
         }

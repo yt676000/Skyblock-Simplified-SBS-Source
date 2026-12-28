@@ -81,7 +81,7 @@ public final class CaseOpeningScreen extends Screen {
     private final class CasePanel implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             long now = System.currentTimeMillis();
             Font font = CaseOpeningScreen.this.font;
             int w = CaseOpeningScreen.this.width;

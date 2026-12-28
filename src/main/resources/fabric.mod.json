@@ -37,9 +37,14 @@
 		{ "config": "sbs.client.render.mixins.json", "environment": "client" },
 		{ "config": "sbs.client.theme.mixins.json", "environment": "client" }
 	],
+	"custom": {
+		"loom:injected_interfaces": {
+			"net/minecraft/client/gui/screens/Screen": ["sbs/modid/client/core/gui/BackdropScreen"]
+		}
+	},
 	"depends": {
-		"fabricloader": ">=0.19.5",
-		"minecraft": "26.3",
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
 		"java": ">=25",
 		"fabric-api": "*",
 		"mcef-modern": ">=0.3.4"

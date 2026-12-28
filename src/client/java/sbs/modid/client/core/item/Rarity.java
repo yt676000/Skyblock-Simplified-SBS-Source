@@ -173,7 +173,7 @@ public enum Rarity {
      */
     private static String withoutObfuscated(Component line) {
         StringBuilder out = new StringBuilder();
-        line.visit((style, text) -> {
+        line.visitUnbounded((style, text) -> {
             if (!style.isObfuscated()) {
                 out.append(text);
             }
@@ -243,7 +243,7 @@ public enum Rarity {
     private static Rarity fromStyleColor(Component name) {
         Rarity[] found = new Rarity[1];
         boolean[] grey = new boolean[1];
-        name.visit((style, text) -> {
+        name.visitUnbounded((style, text) -> {
             TextColor color = style.getColor();
             if (text.isEmpty() || color == null) {
                 return Optional.empty();

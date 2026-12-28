@@ -310,7 +310,9 @@ public final class MinionPlanScreen extends Screen {
 
     private final class PanelRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             // Keeps the shared bazaar / LBIN caches refreshing while planning, exactly as the
             // calculator screen does - a solve is only as good as the prices behind it.
             sbs.modid.client.economy.minions.logic.MinionCalcService.touchScreen();

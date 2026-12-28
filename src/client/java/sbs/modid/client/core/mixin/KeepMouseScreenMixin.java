@@ -27,7 +27,8 @@ public abstract class KeepMouseScreenMixin {
             return;
         }
         var mouse = Minecraft.getInstance().mouseHandler;
-        MouseKeeper.debug("screen", mouse.xpos(), mouse.ypos(),
+        var window = Minecraft.getInstance().getWindow();
+        MouseKeeper.debug("screen", mouse.getScaledXPos(window), mouse.getScaledYPos(window),
                 screen == null ? "null" : screen.getClass().getSimpleName());
     }
 }

@@ -167,7 +167,7 @@ public final class NameInputScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = NameInputScreen.this.font;
 
             g.fill(0, 0, NameInputScreen.this.width, NameInputScreen.this.height, SBSTheme.BG_TINT);

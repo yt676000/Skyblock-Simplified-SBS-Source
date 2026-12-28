@@ -8,13 +8,11 @@
 
 package sbs.modid.client.core.mixin;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import sbs.modid.client.helper.visual.render.GradientPanes;
 
@@ -34,20 +32,10 @@ import sbs.modid.client.helper.visual.render.GradientPanes;
 @Mixin(AbstractContainerScreen.class)
 public abstract class GradientPanesMixin {
 
-    @Inject(method = "extractSlot", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$gradientPane(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY,
-                                                 CallbackInfo ci) {
-        // While hiding, a button with a clear background sits on the bare menu like everything else.
-        if (!GradientPanes.hiding() && sbs.modid.client.helper.skyblockmenu.ui.MenuButtonDecorator.hidesPane(
-                (AbstractContainerScreen<?>) (Object) this, slot) || GradientPanes.draw(g, slot)) {
-            ci.cancel();
-        }
-    }
-
     @Inject(method = "getHoveredSlot", at = @At("RETURN"), cancellable = true)
-    private void skyblockSimplified$skipHiddenPane(double x, double y, CallbackInfoReturnable<Slot> cir) {
-        Slot slot = cir.getReturnValue();
-        if (slot != null && GradientPanes.blocks((AbstractContainerScreen<?>) (Object) this, slot)) {
+    private void skyblockSimplified$skipHiddenPane(CallbackInfoReturnable<SlotWidget> cir) {
+        SlotWidget widget = cir.getReturnValue();
+        if (widget != null && GradientPanes.blocks((AbstractContainerScreen<?>) (Object) this, widget.slot())) {
             cir.setReturnValue(null);
         }
     }

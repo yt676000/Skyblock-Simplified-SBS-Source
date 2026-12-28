@@ -73,8 +73,7 @@ public class HudMixin {
      * before any element stamps itself as drawn this frame.
      */
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void skyblockSimplified$beginHudFrame(GuiGraphicsExtractor g, DeltaTracker deltaTracker,
-                                                  CallbackInfo ci) {
+    private void skyblockSimplified$beginHudFrame(GuiGraphicsExtractor g, CallbackInfo ci) {
         // Closes the previous frame's measurement window before anything of this frame is drawn.
         sbs.modid.client.core.perf.Perf.endFrame();
         HudLayout.beginFrame();
@@ -88,8 +87,7 @@ public class HudMixin {
      * has to stay on screen on those frames too or it would blink out at the worst moment.
      */
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void skyblockSimplified$overlayInspector(GuiGraphicsExtractor g, DeltaTracker deltaTracker,
-                                                     CallbackInfo ci) {
+    private void skyblockSimplified$overlayInspector(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.overlayInspector")) {
             sbs.modid.client.helper.overlayinspector.InspectorOverlay.render(g);
         }
@@ -184,7 +182,7 @@ public class HudMixin {
     // ------------------------------------------------------------------
 
     @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$effectsHead(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$effectsHead(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.effectsHead")) {
             if (sbs$cfg().hidePotionEffects || HudLayout.isHidden(HudElement.EFFECTS)) {
                 ci.cancel();
@@ -195,7 +193,7 @@ public class HudMixin {
     }
 
     @Inject(method = "extractEffects", at = @At("RETURN"))
-    private void skyblockSimplified$effectsReturn(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$effectsReturn(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.effectsReturn")) {
             HudLayout.end(g);
         }
@@ -206,7 +204,7 @@ public class HudMixin {
     // ------------------------------------------------------------------
 
     @Inject(method = "extractItemHotbar", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$hotbarHead(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$hotbarHead(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotbarHead")) {
             if (!sbs$beginOrHide(g, HudElement.HOTBAR, ci)) {
                 // SBS hotbar theme: painted before the items so it sits UNDER the icons. The rarity
@@ -228,9 +226,9 @@ public class HudMixin {
      */
     @org.spongepowered.asm.mixin.injection.Redirect(method = "extractItemHotbar",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
     private void skyblockSimplified$hotbarSprites(GuiGraphicsExtractor g,
-                                                  com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline,
+                                                  net.minecraft.client.gui.GuiPipeline pipeline,
                                                   net.minecraft.resources.Identifier sprite,
                                                   int x, int y, int width, int height) {
         if (!ConfigManager.getInstance().get().minecraftOverlay.enabled) {
@@ -247,7 +245,7 @@ public class HudMixin {
 
     /** Item Protection's marker on the live hotbar, over the item icons. */
     @Inject(method = "extractItemHotbar", at = @At("TAIL"))
-    private void skyblockSimplified$hotbarProtectedItems(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$hotbarProtectedItems(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotbarProtectedItems")) {
             sbs.modid.client.helper.itemprotection.render.ProtectedItemHud.renderHotbar(g);
         }
@@ -255,7 +253,7 @@ public class HudMixin {
 
     /** Cooldown drain on the live HUD hotbar – at TAIL so it stays over the item icons. */
     @Inject(method = "extractItemHotbar", at = @At("TAIL"))
-    private void skyblockSimplified$hotbarCooldown(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$hotbarCooldown(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotbarCooldown")) {
             sbs.modid.client.combat.cooldowns.CooldownOverlay.renderHotbar(g);
         }
@@ -263,7 +261,7 @@ public class HudMixin {
 
     /** Item Stack Tips (pet level, minion tier...) on the live HUD hotbar, over the item icons. */
     @Inject(method = "extractItemHotbar", at = @At("TAIL"))
-    private void skyblockSimplified$hotbarStackTips(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$hotbarStackTips(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotbarStackTips")) {
             sbs.modid.client.helper.stacktips.StackTips.renderHotbar(g);
         }
@@ -271,7 +269,7 @@ public class HudMixin {
 
     /** Padlock over locked hotbar slots, so a lock is visible without opening the inventory. */
     @Inject(method = "extractItemHotbar", at = @At("TAIL"))
-    private void skyblockSimplified$hotbarSlotLocks(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$hotbarSlotLocks(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotbarSlotLocks")) {
             sbs.modid.client.helper.inventory.render.SlotLockHud.renderHotbar(g);
         }
@@ -279,7 +277,7 @@ public class HudMixin {
 
     /** Ring around the Blaze dagger the Inferno fight needs – over the icons, like the locks. */
     @Inject(method = "extractItemHotbar", at = @At("TAIL"))
-    private void skyblockSimplified$blazeDagger(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$blazeDagger(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.blazeDagger")) {
             sbs.modid.client.combat.slayer.render.BlazeDaggerHighlight.renderHotbar(g);
         }
@@ -985,21 +983,21 @@ public class HudMixin {
     }
 
     @Inject(method = "extractItemHotbar", at = @At("RETURN"))
-    private void skyblockSimplified$hotbarReturn(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$hotbarReturn(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.hotbarReturn")) {
             HudLayout.end(g);
         }
     }
 
     @Inject(method = "extractChat", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$chatHead(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$chatHead(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.chatHead")) {
             sbs$beginOrHide(g, HudElement.CHAT, ci);
         }
     }
 
     @Inject(method = "extractChat", at = @At("RETURN"))
-    private void skyblockSimplified$chatReturn(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$chatReturn(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.chatReturn")) {
             HudLayout.end(g);
             // After end(), i.e. in untransformed HUD space - the same space ChatGeometry hit-tests in,
@@ -1009,7 +1007,7 @@ public class HudMixin {
     }
 
     @Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$scoreboardHead(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$scoreboardHead(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.scoreboardHead")) {
             // Custom Scoreboard: swallow the vanilla sidebar and draw the SBS one instead. Its render()
             // does its own begin/end, so cancelling here (which also skips the RETURN end()) stays balanced.
@@ -1023,21 +1021,21 @@ public class HudMixin {
     }
 
     @Inject(method = "extractScoreboardSidebar", at = @At("RETURN"))
-    private void skyblockSimplified$scoreboardReturn(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$scoreboardReturn(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.scoreboardReturn")) {
             HudLayout.end(g);
         }
     }
 
     @Inject(method = "extractBossOverlay", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$bossHead(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$bossHead(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.bossHead")) {
             sbs$beginOrHide(g, HudElement.BOSS_BAR, ci);
         }
     }
 
     @Inject(method = "extractBossOverlay", at = @At("RETURN"))
-    private void skyblockSimplified$bossReturn(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$bossReturn(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.bossReturn")) {
             HudLayout.end(g);
         }
@@ -1048,14 +1046,14 @@ public class HudMixin {
     // ------------------------------------------------------------------
 
     @Inject(method = "extractOverlayMessage", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$actionBarHead(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$actionBarHead(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.actionBarHead")) {
             sbs$beginOrHide(g, HudElement.HYPIXEL_ACTION_BAR, ci);
         }
     }
 
     @Inject(method = "extractOverlayMessage", at = @At("RETURN"))
-    private void skyblockSimplified$actionBarReturn(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$actionBarReturn(GuiGraphicsExtractor g, CallbackInfo ci) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.actionBarReturn")) {
             HudLayout.end(g);
         }
@@ -1123,7 +1121,8 @@ public class HudMixin {
      * {@code @Inject} here, in the same (declaration) order Mixin ran them in.
      */
     @Inject(method = "extractHotbarAndDecorations", at = @At("TAIL"))
-    private void skyblockSimplified$hudTail(GuiGraphicsExtractor g, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void skyblockSimplified$hudTail(GuiGraphicsExtractor g, CallbackInfo ci) {
+        DeltaTracker deltaTracker = g.deltaTracker();
         skyblockSimplified$hudExtras(g, deltaTracker);
         skyblockSimplified$perfOverlay(g, deltaTracker);
         skyblockSimplified$questGuide(g, deltaTracker);

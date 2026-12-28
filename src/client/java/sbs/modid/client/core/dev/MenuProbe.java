@@ -446,7 +446,7 @@ public final class MenuProbe {
     /** Each styled run of a line as {@code "text"[styles]}, so formatting survives in plain text. */
     private static String segments(Component component) {
         StringBuilder out = new StringBuilder();
-        component.visit((style, text) -> {
+        component.visitUnbounded((style, text) -> {
             if (!text.isEmpty()) {
                 if (out.length() > 0) {
                     out.append(" | ");

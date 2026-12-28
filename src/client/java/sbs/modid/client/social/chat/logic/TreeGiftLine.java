@@ -193,7 +193,7 @@ public final class TreeGiftLine {
         int start = end - visible;
         MutableComponent out = Component.empty();
         int[] at = {0};
-        stored.visit((style, part) -> {
+        stored.visitUnbounded((style, part) -> {
             StringBuilder kept = new StringBuilder();
             for (int i = 0; i < part.length(); i++) {
                 if (part.charAt(i) == ChatFormatting.PREFIX_CODE && i + 1 < part.length()) {
@@ -220,7 +220,7 @@ public final class TreeGiftLine {
     }
 
     private static HoverEvent.ShowText hoverOf(Component message) {
-        return message.visit((style, text) -> style.getHoverEvent() instanceof HoverEvent.ShowText shown
+        return message.visitUnbounded((style, text) -> style.getHoverEvent() instanceof HoverEvent.ShowText shown
                 ? Optional.of(shown) : Optional.empty(), Style.EMPTY).orElse(null);
     }
 
@@ -228,7 +228,7 @@ public final class TreeGiftLine {
     private static List<Component> lines(Component text) {
         List<Component> lines = new ArrayList<>();
         MutableComponent[] current = {Component.empty()};
-        text.visit((style, part) -> {
+        text.visitUnbounded((style, part) -> {
             String[] pieces = part.split("\n", -1);
             for (int i = 0; i < pieces.length; i++) {
                 if (i > 0) {

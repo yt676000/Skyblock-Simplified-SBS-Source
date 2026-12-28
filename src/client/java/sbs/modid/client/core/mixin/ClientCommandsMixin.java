@@ -8,13 +8,14 @@
 
 package sbs.modid.client.core.mixin;
 
+import net.minecraft.commands.SuggestionBox;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import sbs.modid.client.core.command.CommandRegistry;
@@ -53,18 +54,21 @@ import sbs.modid.client.helper.build.command.BuildCommandTree;
  * player), {@code /sbstest}, {@code /sbsdev} and {@code /sbs terminaltest}, which is a solver
  * self-check rather than something to play with.
  */
-@Mixin(ClientPacketListener.class)
+@Mixin(ClientCommonPacketListenerImpl.class)
 public class ClientCommandsMixin {
 
     @Shadow
-    private CommandDispatcher<SharedSuggestionProvider> commands;
+    protected SuggestionBox commandSuggestions;
 
     @Inject(method = "handleCommands", at = @At("TAIL"))
     private void skyblockSimplified$registerClientCommands(ClientboundCommandsPacket packet, CallbackInfo ci) {
         PacketThreadCheck.check("ClientCommandsMixin.registerClientCommands");
-        ShortCommands.declare(this.commands.getRoot());
-        LiteralArgumentBuilder<SharedSuggestionProvider> sbs =
-                LiteralArgumentBuilder.<SharedSuggestionProvider>literal("sbs").executes(context -> 0);
+        @SuppressWarnings("unchecked")
+        CommandDispatcher<SuggestionContext> commands =
+                ((CommandBoxAccessor<SuggestionContext>) this.commandSuggestions).skyblockSimplified$dispatcher();
+        ShortCommands.declare(commands.getRoot());
+        LiteralArgumentBuilder<SuggestionContext> sbs =
+                LiteralArgumentBuilder.<SuggestionContext>literal("sbs").executes(context -> 0);
         // PUBLIC entries only: developer and hidden commands never reach the suggestion tree.
         for (CommandRegistry.Command command : CommandRegistry.visible(false)) {
             if (command.tab() == null) {
@@ -83,47 +87,47 @@ public class ClientCommandsMixin {
                     if (!SBSCommands.claimsRoot(root)) {
                         continue;
                     }
-                    this.commands.register(skyblockSimplified$node(root, command.tab(), command.argumentName())
+                    commands.register(skyblockSimplified$node(root, command.tab(), command.argumentName())
                             .requires(source -> SBSCommands.claimsRoot(root)));
                 }
             }
         }
         skyblockSimplified$playerNotes(sbs);
-        this.commands.register(sbs);
+        commands.register(sbs);
 
         // Build Tools: /.. and its verbs. Saved names come from the library's cached listing and
         // block ids from the registry - both read on the client, nothing asked of the server.
-        this.commands.register(BuildCommandTree.<SharedSuggestionProvider>build(
+        commands.register(BuildCommandTree.<SuggestionContext>build(
                 BuildLibrary::slugsForCompletion, BuildCommandTree::registryBlockIds));
         // The // verbs: one "/<verb>" root each. A server may declare the same root (a server-side
         // build plugin would); register() merges into it, and the chat path only claims the line
         // while Build Tools is on - so the clash is logged once here, never silently taken over.
         java.util.Set<String> declared = new java.util.HashSet<>();
-        for (LiteralArgumentBuilder<SharedSuggestionProvider> root : BuildCommandTree.<SharedSuggestionProvider>slashRoots(
+        for (LiteralArgumentBuilder<SuggestionContext> root : BuildCommandTree.<SuggestionContext>slashRoots(
                 BuildLibrary::slugsForCompletion, BuildCommandTree::registryBlockIds)) {
-            if (this.commands.getRoot().getChild(root.getLiteral()) != null) {
+            if (commands.getRoot().getChild(root.getLiteral()) != null) {
                 declared.add(root.getLiteral());
                 SkyblockSimplifiedSBS.LOGGER.info("[SBS][Build] The server also declares /{} - "
                         + "Build Tools claims it only while the module is on", root.getLiteral());
             }
-            this.commands.register(root);
+            commands.register(root);
         }
         BuildCommandTree.setServerDeclared(declared);
         // /sendcoords, under both its names: the four channels suggest, and each one takes a free-text
         // note after it. The alias is registered identically on purpose - one that never completes is
         // one nobody discovers, which defeats the point of having it.
         for (String alias : new String[] {"sendcoords", "sbssendcoords"}) {
-            LiteralArgumentBuilder<SharedSuggestionProvider> coords =
-                    LiteralArgumentBuilder.<SharedSuggestionProvider>literal(alias)
+            LiteralArgumentBuilder<SuggestionContext> coords =
+                    LiteralArgumentBuilder.<SuggestionContext>literal(alias)
                             .executes(context -> 0);
             for (String channel : new String[] {"party", "guild", "coop", "all"}) {
-                coords.then(LiteralArgumentBuilder.<SharedSuggestionProvider>literal(channel)
-                        .then(RequiredArgumentBuilder.<SharedSuggestionProvider, String>argument(
+                coords.then(LiteralArgumentBuilder.<SuggestionContext>literal(channel)
+                        .then(RequiredArgumentBuilder.<SuggestionContext, String>argument(
                                         "note", StringArgumentType.greedyString())
                                 .executes(context -> 0))
                         .executes(context -> 0));
             }
-            this.commands.register(coords);
+            commands.register(coords);
         }
     }
 
@@ -133,58 +137,58 @@ public class ClientCommandsMixin {
      * notes alone. The suggestion providers run on the client and ask the server nothing.
      */
     @Unique
-    private static void skyblockSimplified$playerNotes(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
-        SuggestionProvider<SharedSuggestionProvider> anyName = (context, builder) ->
-                SharedSuggestionProvider.suggest(
+    private static void skyblockSimplified$playerNotes(LiteralArgumentBuilder<SuggestionContext> root) {
+        SuggestionProvider<SuggestionContext> anyName = (context, builder) ->
+                SuggestionContext.suggest(
                         sbs.modid.client.social.notes.logic.PlayerNotesCommands.suggestableNames(), builder);
-        SuggestionProvider<SharedSuggestionProvider> notedName = (context, builder) ->
-                SharedSuggestionProvider.suggest(
+        SuggestionProvider<SuggestionContext> notedName = (context, builder) ->
+                SuggestionContext.suggest(
                         sbs.modid.client.social.notes.logic.PlayerNotesCommands.notedNames(), builder);
         for (String verb : new String[] {"note", "avoid", "trust"}) {
-            LiteralArgumentBuilder<SharedSuggestionProvider> node =
-                    LiteralArgumentBuilder.<SharedSuggestionProvider>literal(verb).executes(context -> 0);
+            LiteralArgumentBuilder<SuggestionContext> node =
+                    LiteralArgumentBuilder.<SuggestionContext>literal(verb).executes(context -> 0);
             if (verb.equals("note")) {
-                node.then(LiteralArgumentBuilder.<SharedSuggestionProvider>literal("remove")
-                        .then(RequiredArgumentBuilder.<SharedSuggestionProvider, String>argument(
+                node.then(LiteralArgumentBuilder.<SuggestionContext>literal("remove")
+                        .then(RequiredArgumentBuilder.<SuggestionContext, String>argument(
                                         "player", StringArgumentType.word())
                                 .suggests(notedName).executes(context -> 0))
                         .executes(context -> 0));
             }
-            node.then(RequiredArgumentBuilder.<SharedSuggestionProvider, String>argument(
+            node.then(RequiredArgumentBuilder.<SuggestionContext, String>argument(
                             "player", StringArgumentType.word())
                     .suggests(anyName)
                     .executes(context -> 0)
-                    .then(RequiredArgumentBuilder.<SharedSuggestionProvider, String>argument(
+                    .then(RequiredArgumentBuilder.<SuggestionContext, String>argument(
                             "text", StringArgumentType.greedyString()).executes(context -> 0)));
             root.then(node);
         }
-        root.then(LiteralArgumentBuilder.<SharedSuggestionProvider>literal("notes")
+        root.then(LiteralArgumentBuilder.<SuggestionContext>literal("notes")
                 .executes(context -> 0)
-                .then(RequiredArgumentBuilder.<SharedSuggestionProvider, String>argument(
+                .then(RequiredArgumentBuilder.<SuggestionContext, String>argument(
                         "search", StringArgumentType.greedyString()).executes(context -> 0)));
     }
 
     /** One subcommand node, with whatever its {@code follows} column asks for. */
     @Unique
-    private static LiteralArgumentBuilder<SharedSuggestionProvider> skyblockSimplified$node(
+    private static LiteralArgumentBuilder<SuggestionContext> skyblockSimplified$node(
             String name, String follows, String argumentName) {
-        LiteralArgumentBuilder<SharedSuggestionProvider> node =
-                LiteralArgumentBuilder.<SharedSuggestionProvider>literal(name).executes(context -> 0);
+        LiteralArgumentBuilder<SuggestionContext> node =
+                LiteralArgumentBuilder.<SuggestionContext>literal(name).executes(context -> 0);
         if (follows == null || follows.isEmpty()) {
             return node;   // the command stands alone
         }
         if (follows.equals("<word>")) {
-            return node.then(RequiredArgumentBuilder.<SharedSuggestionProvider, String>argument(
+            return node.then(RequiredArgumentBuilder.<SuggestionContext, String>argument(
                     argumentName, StringArgumentType.word()).executes(context -> 0));
         }
         if (follows.equals("<text>")) {
-            return node.then(RequiredArgumentBuilder.<SharedSuggestionProvider, String>argument(
+            return node.then(RequiredArgumentBuilder.<SuggestionContext, String>argument(
                     "text", StringArgumentType.greedyString()).executes(context -> 0));
         }
         // Fixed choices: registered as literals so they are suggested in turn once the subcommand
         // is typed - the difference between knowing a command exists and knowing how to use it.
         for (String choice : follows.split("\\|")) {
-            node.then(LiteralArgumentBuilder.<SharedSuggestionProvider>literal(choice)
+            node.then(LiteralArgumentBuilder.<SuggestionContext>literal(choice)
                     .executes(context -> 0));
         }
         return node;

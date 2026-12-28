@@ -49,7 +49,7 @@ public final class DevLogText {
             return null;
         }
         StringBuilder out = new StringBuilder(64);
-        component.visit((Style style, String text) -> {
+        component.visitUnbounded((Style style, String text) -> {
             if (!text.isEmpty()) {
                 out.append(codes(style)).append(text);
             }

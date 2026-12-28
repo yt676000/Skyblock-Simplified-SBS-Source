@@ -106,7 +106,7 @@ public final class RecipeViewerModuleScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = RecipeViewerModuleScreen.this.font;
 
             g.fill(0, 0, RecipeViewerModuleScreen.this.width, RecipeViewerModuleScreen.this.height, SBSTheme.BG_TINT);

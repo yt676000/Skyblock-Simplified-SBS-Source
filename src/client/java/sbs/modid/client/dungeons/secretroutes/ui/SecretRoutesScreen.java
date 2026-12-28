@@ -241,7 +241,9 @@ public final class SecretRoutesScreen extends Screen implements TypingScreen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             Font font = SecretRoutesScreen.this.font;
             buttonRects.clear();
             buttonActions.clear();

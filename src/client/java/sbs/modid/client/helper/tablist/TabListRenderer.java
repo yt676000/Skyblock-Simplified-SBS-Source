@@ -8,13 +8,13 @@
 
 package sbs.modid.client.helper.tablist;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.StyledFormat;
 import net.minecraft.resources.Identifier;
@@ -312,7 +312,7 @@ public final class TabListRenderer {
         }
         int latency = row.info().getLatency();
         switch (pingMode(cfg)) {
-            case SBSConfig.TabListSettings.PING_BARS -> g.blitSprite(RenderPipelines.GUI_TEXTURED,
+            case SBSConfig.TabListSettings.PING_BARS -> g.blitSprite(GuiPipeline.TEXTURED,
                     pingSprite(latency), rightX - 10, cellY, 10, ROW_H, tint);
             case SBSConfig.TabListSettings.PING_NUMBER -> {
                 String text = latency < 0 ? "?" : Integer.toString(latency);

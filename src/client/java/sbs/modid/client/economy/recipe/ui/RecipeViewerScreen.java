@@ -738,7 +738,9 @@ public final class RecipeViewerScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = RecipeViewerScreen.this.font;
             priceKeyHovered = null; // re-established below by whichever icon/row is hovered
             npcLink = null;

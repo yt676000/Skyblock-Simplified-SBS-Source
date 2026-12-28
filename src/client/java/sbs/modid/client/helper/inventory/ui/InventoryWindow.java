@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.inventory.ui;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -135,8 +136,11 @@ public final class InventoryWindow {
     /** Vanilla's own {@code leftPos}, recomputed - it is overwritten while the window is applied. */
     private static int vanillaLeft(AbstractContainerScreen<?> s, int imageWidth) {
         if (s instanceof AbstractRecipeBookScreen<?>) {
-            return ((AbstractRecipeBookScreenAccessor) s).skyblockSimplified$recipeBookComponent()
-                    .updateScreenPosition(s.width, imageWidth);
+            // As AbstractRecipeBookScreen.updateScreenPositions does, which writes it instead of returning it.
+            var book = ((AbstractRecipeBookScreenAccessor) s).skyblockSimplified$recipeBookComponent();
+            if (book.isVisible() && !book.isWidthTooNarrow()) {
+                return 177 + (s.width - imageWidth - 200) / 2;
+            }
         }
         return (s.width - imageWidth) / 2;
     }
@@ -181,6 +185,7 @@ public final class InventoryWindow {
         int top = folded ? FOLDED : barY + InventoryWindowGeometry.BAR_HEIGHT;
         bounds.skyblockSimplified$setLeftPos(left);
         bounds.skyblockSimplified$setTopPos(top);
+        ((SlotScreen) s).skyblockSimplified$placeSlots();
         moveRecipeButton(s, left, top);
     }
 
@@ -201,6 +206,7 @@ public final class InventoryWindow {
         int top = (s.height - bounds.skyblockSimplified$imageHeight()) / 2;
         bounds.skyblockSimplified$setLeftPos(left);
         bounds.skyblockSimplified$setTopPos(top);
+        ((SlotScreen) s).skyblockSimplified$placeSlots();
         if (s instanceof RecipeBookButtonHolder holder) {
             AbstractWidget button = holder.skyblockSimplified$recipeBookButton();
             if (button != null) {

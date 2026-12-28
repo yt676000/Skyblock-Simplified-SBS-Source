@@ -35,8 +35,8 @@ import sbs.modid.client.helper.visual.logic.EndVisuals;
  *
  * <p>{@code putQuadWithTint} is the one place every vanilla-meshed block quad passes on its way into
  * a section buffer, and it runs after the lighter has filled {@code quadInstance} with the quad's
- * colours and light coordinates but before they are written out - so injecting at its head is the
- * last moment at which either can still be changed. It is also where vanilla itself applies the
+ * brightness and light coordinates but before they are written out. Since 26.4 its first step sets the
+ * quad's one colour, so the injection sits right before the write: at the head the tint would be lost. It is also where vanilla itself applies the
  * block tint, which is the same kind of edit: {@link EndVisuals} multiplies a colour on and raises
  * the block light, exactly as a tinted block or a light source would.
  *
@@ -47,12 +47,13 @@ import sbs.modid.client.helper.visual.logic.EndVisuals;
 @Mixin(ModelBlockRenderer.class)
 public abstract class EndBlockShadeMixin {
 
-    /** The quad being emitted: its per-vertex colours and light, still editable at this point. */
+    /** The quad being emitted: its colour, per-vertex brightness and light, still editable at this point. */
     @Shadow
     @Final
     private QuadInstance quadInstance;
 
-    @Inject(method = "putQuadWithTint", at = @At("HEAD"))
+    @Inject(method = "putQuadWithTint", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/block/BlockQuadOutput;put(FFFLnet/minecraft/client/resources/model/geometry/BakedQuad;Lcom/mojang/blaze3d/vertex/QuadInstance;)V"))
     private void skyblockSimplified$endShading(BlockQuadOutput output, float x, float y, float z,
                                                BlockAndTintGetter level, BlockState state, BlockPos pos,
                                                BakedQuad quad, CallbackInfo ci) {

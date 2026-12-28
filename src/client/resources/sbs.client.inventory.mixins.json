@@ -14,6 +14,8 @@
     "ChestPaneSlotsMixin",
     "ContainerContentMixin",
     "ContainerSearchBarMixin",
+    "ContainerScrollLayerMixin",
+    "ContainerSlotsMixin",
     "ContainerTooltipSuppressMixin",
     "EnderChestCommandMixin",
     "HotmWatchKeyMixin",
@@ -36,12 +38,14 @@
     "MousematSignMixin",
     "StorageBackgroundMixin",
     "StorageWorkspaceMixin",
+    "SignScreenLayerMixin",
     "SignSearchMixin",
     "SlotBindingInputMixin",
     "SlotHotkeyMixin",
     "SlotLockDropMixin",
     "SlotLockGuardMixin",
     "SlotLockInputMixin",
+    "SlotWidgetMixin",
     "TransparentInventoryMixin"
   ],
   "injectors": {

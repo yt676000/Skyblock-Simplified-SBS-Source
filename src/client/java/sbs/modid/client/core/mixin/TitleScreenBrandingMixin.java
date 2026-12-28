@@ -62,13 +62,12 @@ public abstract class TitleScreenBrandingMixin extends Screen {
             method = "extractRenderState",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/screens/TitleScreen;extractPanorama"
-                            + "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V"))
-    private void skyblockSimplified$blackBackground(TitleScreen screen, GuiGraphicsExtractor g,
-                                                    float partialTick) {
+                            + "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void skyblockSimplified$blackBackground(TitleScreen screen, GuiGraphicsExtractor g) {
         if (!TitleBranding.enabled()) {
             // extractPanorama is protected on Screen, which this mixin extends, so the original call
             // is reachable directly - and `screen` is this very instance.
-            this.extractPanorama(g, partialTick);
+            this.extractPanorama(g);
             return;
         }
         TitleBranding.renderBackground(g, this.width, this.height);

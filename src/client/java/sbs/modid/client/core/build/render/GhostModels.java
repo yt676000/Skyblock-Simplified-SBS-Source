@@ -13,7 +13,7 @@ import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Transformation;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
@@ -169,7 +169,7 @@ public final class GhostModels {
         LevelRenderEvents.COLLECT_SUBMITS.register(GhostModels::onCollectSubmits);
     }
 
-    private static void onCollectSubmits(LevelRenderContext context) {
+    private static void onCollectSubmits(LevelSubmitContext context) {
         // Recorded before any early-out: it proves the Fabric event is actually wired at runtime,
         // which is what hookAlive() reports to the HUD fallback - independent of whether we draw.
         lastHookNanos = System.nanoTime();
@@ -336,7 +336,7 @@ public final class GhostModels {
      * head without a readable profile gets the default skin; vanilla mob skulls draw through their
      * cutout render type, which ignores the ghost alpha, so those show solid.
      */
-    private static boolean submitHead(LevelRenderContext context, Minecraft minecraft, AbstractSkullBlock skull,
+    private static boolean submitHead(LevelSubmitContext context, Minecraft minecraft, AbstractSkullBlock skull,
                                       BlockState state, String entity, float x, float y, float z,
                                       float scale, int light, int alpha) {
         SkullBlock.Type type = skull.getType();

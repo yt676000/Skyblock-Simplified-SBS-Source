@@ -199,7 +199,9 @@ public final class InventoryButtonsEditScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = InventoryButtonsEditScreen.this.font;
             g.fill(0, 0, InventoryButtonsEditScreen.this.width, InventoryButtonsEditScreen.this.height,
                     SBSTheme.BG_TINT);

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SignLines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -31,13 +32,6 @@ public abstract class AhFlipDeskSignMixin implements FlipDeskSign {
     @Shadow
     private String[] messages;
 
-    @Shadow
-    private int line;
-
-    @Shadow
-    private void setMessage(String message) {
-    }
-
     @Override
     public String[] sbs$signLines() {
         return messages;
@@ -45,8 +39,7 @@ public abstract class AhFlipDeskSignMixin implements FlipDeskSign {
 
     @Override
     public void sbs$writeFirstLine(String text) {
-        line = 0;
-        setMessage(text);
+        SignLines.write((AbstractSignEditScreen) (Object) this, 0, text);
     }
 
     private boolean sbs$covered() {
@@ -54,7 +47,9 @@ public abstract class AhFlipDeskSignMixin implements FlipDeskSign {
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void sbs$flipDeskRender(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    private void sbs$flipDeskRender(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         if (sbs$covered()) {
             AhFlipDesk.getInstance().render(null, g, mouseX, mouseY);
             ci.cancel();

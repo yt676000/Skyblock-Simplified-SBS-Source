@@ -8,7 +8,6 @@
 
 package sbs.modid.client.core.mixin;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.contextualbar.ExperienceBar;
@@ -42,8 +41,7 @@ public abstract class XpBarMixin {
 
     /** First pass (background sprite): draw the whole SBS bar instead, then cancel vanilla. */
     @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$sbsXpBar(GuiGraphicsExtractor g, DeltaTracker deltaTracker,
-                                             CallbackInfo ci) {
+    private void skyblockSimplified$sbsXpBar(GuiGraphicsExtractor g, CallbackInfo ci) {
         XpBarMode mode = sbs$mode();
         if (!mode.rendersBar()) {
             return;
@@ -62,8 +60,7 @@ public abstract class XpBarMixin {
 
     /** Second pass (progress sprite): already covered by the SBS bar – suppress it. */
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$suppressProgress(GuiGraphicsExtractor g, DeltaTracker deltaTracker,
-                                                     CallbackInfo ci) {
+    private void skyblockSimplified$suppressProgress(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (sbs$mode().rendersBar()) {
             ci.cancel();
         }

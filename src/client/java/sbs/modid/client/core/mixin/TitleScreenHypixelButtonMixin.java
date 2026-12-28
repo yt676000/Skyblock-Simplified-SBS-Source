@@ -118,17 +118,16 @@ public abstract class TitleScreenHypixelButtonMixin extends Screen {
             method = "extractRenderState",
             at = @At(value = "INVOKE",
                     target = "Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;"
-                            + "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+                            + "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private void skyblockSimplified$shiftRealmsIcons(RealmsNotificationsScreen notifications,
-                                                     GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                     float partialTick) {
+                                                     GuiGraphicsExtractor g) {
         if (skyblockSimplified$rowShift == 0) {
-            notifications.extractRenderState(g, mouseX, mouseY, partialTick);
+            notifications.extractRenderState(g);
             return;
         }
         g.pose().pushMatrix();
         g.pose().translate(0.0F, skyblockSimplified$rowShift);
-        notifications.extractRenderState(g, mouseX, mouseY, partialTick);
+        notifications.extractRenderState(g);
         g.pose().popMatrix();
     }
 

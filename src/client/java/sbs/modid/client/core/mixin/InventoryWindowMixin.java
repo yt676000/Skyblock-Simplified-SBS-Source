@@ -33,8 +33,7 @@ public abstract class InventoryWindowMixin {
     }
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
-    private void skyblockSimplified$inventoryWindowFrame(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                         float a, CallbackInfo ci) {
+    private void skyblockSimplified$inventoryWindowFrame(GuiGraphicsExtractor g, CallbackInfo ci) {
         InventoryWindow.apply((Screen) (Object) this);
     }
 }

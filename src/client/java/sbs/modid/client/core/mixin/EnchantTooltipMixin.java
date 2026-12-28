@@ -340,7 +340,7 @@ public abstract class EnchantTooltipMixin {
                                                    ChromaText.Params ultimate) {
         List<String> texts = new ArrayList<>();
         List<Style> styles = new ArrayList<>();
-        line.visit((style, text) -> {
+        line.visitUnbounded((style, text) -> {
             texts.add(text);
             styles.add(style);
             return Optional.empty();

@@ -32,12 +32,14 @@ public final class AhFlipScreen extends Screen implements KeyedScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor g) {
         // the desk fills the window itself
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         AhFlipDesk.getInstance().render(null, g, mouseX, mouseY);
     }
 

@@ -548,8 +548,10 @@ public final class MenuButtonsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        super.extractRenderState(g);
         // Drawn over the widgets: the icons on the list rows and on the preset buttons.
         for (int i = 0; i < rowIcon.length; i++) {
             drawItem(g, icon(rowIcon[i]), listX, listY + i * ROW_H, ROW_H - 2);
@@ -577,7 +579,9 @@ public final class MenuButtonsScreen extends Screen {
     private final class Backdrop implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = MenuButtonsScreen.this.font;
             g.fill(0, 0, MenuButtonsScreen.this.width, MenuButtonsScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);

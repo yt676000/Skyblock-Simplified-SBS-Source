@@ -100,7 +100,7 @@ public final class ScrollableTooltipsScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = ScrollableTooltipsScreen.this.font;
 
             g.fill(0, 0, ScrollableTooltipsScreen.this.width, ScrollableTooltipsScreen.this.height, SBSTheme.BG_TINT);

@@ -80,8 +80,8 @@ public abstract class PauseScreenMixin extends Screen {
         if (skyblockSimplified$editor != null) {
             PauseMenuEditor editor = skyblockSimplified$editor;
             // Boxes first, then the editor's buttons, so the chrome stays on top of them.
-            addRenderableOnly((g, mouseX, mouseY, partialTick) ->
-                    editor.render(g, mouseX, mouseY, this.width, this.height));
+            addRenderableOnly(g ->
+                    editor.render(g, g.mouseX(), g.mouseY(), this.width, this.height));
             editor.createChrome(this.width, this.height, this::addRenderableWidget);
         }
     }

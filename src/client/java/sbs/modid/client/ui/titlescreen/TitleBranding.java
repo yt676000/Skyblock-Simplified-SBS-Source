@@ -140,7 +140,7 @@ public final class TitleBranding {
         int top = Integer.MAX_VALUE;
         int bottom = Integer.MIN_VALUE;
         for (GuiEventListener child : screen.children()) {
-            if (!(child instanceof AbstractWidget widget) || !widget.visible) {
+            if (!(child instanceof AbstractWidget widget) || !widget.isVisible()) {
                 continue;
             }
             int widgetCentre = widget.getX() + widget.getWidth() / 2;

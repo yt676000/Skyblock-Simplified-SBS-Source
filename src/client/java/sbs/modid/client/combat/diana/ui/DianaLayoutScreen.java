@@ -338,7 +338,9 @@ public final class DianaLayoutScreen extends Screen implements KeyedScreen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = DianaLayoutScreen.this.font;
 
             g.fill(0, 0, DianaLayoutScreen.this.width, DianaLayoutScreen.this.height, SBSTheme.BG_TINT);
@@ -414,7 +416,9 @@ public final class DianaLayoutScreen extends Screen implements KeyedScreen {
     private static final class DragRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             ReorderableList.renderDrag(g, mouseX, mouseY);
         }
     }

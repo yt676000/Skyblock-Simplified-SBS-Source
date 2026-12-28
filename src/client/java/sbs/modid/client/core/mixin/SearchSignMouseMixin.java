@@ -63,8 +63,8 @@ public abstract class SearchSignMouseMixin {
         MouseHandler self = (MouseHandler) (Object) this;
         // The panel is laid out in GUI-scaled coordinates, so the raw cursor has to be scaled the
         // same way vanilla scales it before handing a click to a screen.
-        double x = MouseHandler.getScaledXPos(win, self.xpos());
-        double y = MouseHandler.getScaledYPos(win, self.ypos());
+        double x = self.getScaledXPos(win);
+        double y = self.getScaledYPos(win);
         if (covered) {
             desk.click(null, new MouseButtonEvent(x, y, info), false);
             ci.cancel();

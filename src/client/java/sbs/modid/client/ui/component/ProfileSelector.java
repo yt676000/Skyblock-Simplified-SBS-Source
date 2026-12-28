@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.component;
 
+import sbs.modid.client.core.gui.GuiMouse;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -173,7 +174,10 @@ public final class ProfileSelector extends AbstractWidget {
     // ------------------------------------------------------------------
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         Font font = Minecraft.getInstance().font;
         boolean hovered = isHovered();
         boolean lit = hovered || mode != Mode.CLOSED;
@@ -184,7 +188,7 @@ public final class ProfileSelector extends AbstractWidget {
         int textY = getY() + (getHeight() - font.lineHeight) / 2;
         if (isEditing() && nameBox != null) {
             // While naming, the field IS the input – no label competing for the width.
-            nameBox.extractRenderState(g, mouseX, mouseY, partialTick);
+            GuiMouse.draw(nameBox, g, mouseX, mouseY);
             return;
         }
 

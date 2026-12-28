@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.experiment.logic;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -216,7 +217,7 @@ public final class HarpHelper {
         if (song.isEmpty() || !logging() || songOf(titleOf(screen)) == null) {
             return;
         }
-        Slot slot = ((AbstractContainerScreenAccessor) screen).skyblockSimplified$hoveredSlot();
+        Slot slot = SlotScreen.hovered(screen);
         int index = slot == null ? -1 : screen.getMenu().slots.indexOf(slot);
         lastClickAt = System.currentTimeMillis();
         SkyblockSimplifiedSBS.LOGGER.info("[SBS][Harp] click t={} slot={} button={} grid={}", lastClickAt,

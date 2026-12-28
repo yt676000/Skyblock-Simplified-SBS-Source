@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.wardrobe;
 
+import sbs.modid.client.core.gui.GuiEntity;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,7 +16,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -336,7 +336,7 @@ public final class ArmorSetsOverlay implements sbs.modid.client.core.config.Prof
             for (Component line : tooltip) {
                 parts.add(ClientTooltipComponent.create(line.getVisualOrderText()));
             }
-            g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle(), true);
+            g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle(), 1);
         }
     }
 
@@ -365,7 +365,7 @@ public final class ArmorSetsOverlay implements sbs.modid.client.core.config.Prof
             if (stand != null) {
                 dress(entry);
                 int scale = Math.max(6, (cellH - 12) * 22 / 54);
-                InventoryScreen.extractEntityInInventoryFollowsMouse(g, cx + 2, cy + 10, standRight, cy + cellH - 2,
+                GuiEntity.extractEntityInInventoryFollowsMouse(g, cx + 2, cy + 10, standRight, cy + cellH - 2,
                         scale, 0.0625F, mouseX, mouseY, stand);
             }
             if (showPieces) {

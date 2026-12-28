@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.component;
 
+import sbs.modid.client.core.gui.GuiMouse;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -377,7 +378,10 @@ public class SciFiRangeSlider extends AbstractSliderButton {
     // ------------------------------------------------------------------
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         var font = Minecraft.getInstance().font;
         int x = getX();
         int y = getY();
@@ -385,7 +389,7 @@ public class SciFiRangeSlider extends AbstractSliderButton {
         int h = getHeight();
         int textY = y + (h - font.lineHeight) / 2;
 
-        boolean hovered = isHoveredOrFocused() && this.active;
+        boolean hovered = isHighlighted() && this.active;
         SciFiRender.roundedRectWithBorder(g, x, y, w, h, SBSTheme.CORNER_RADIUS,
                 hovered ? SBSTheme.CARD_BG_HOVER : SBSTheme.CARD_BG,
                 hovered ? SBSTheme.ACCENT_BRIGHT : SBSTheme.CARD_BORDER);
@@ -430,7 +434,7 @@ public class SciFiRangeSlider extends AbstractSliderButton {
         SciFiRender.roundedRectWithBorder(g, boxX, y + INSET_Y, boxW, h - INSET_Y * 2, 3,
                 SBSTheme.CARD_BG_DISABLED, boxHot ? SBSTheme.ACCENT_BRIGHT : SBSTheme.CARD_BORDER);
         if (editor != null) {
-            editor.extractRenderState(g, mouseX, mouseY, partialTick);
+            GuiMouse.draw(editor, g, mouseX, mouseY);
             return;
         }
         g.centeredText(font, Component.literal(shown(intValue()) + unit), boxX + boxW / 2, textY,

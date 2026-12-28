@@ -255,8 +255,8 @@ public final class StreamerAliasScreen extends Screen {
      * this the editor would hide the very names it exists to let you set.
      */
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        DisplayedText.runRaw(() -> super.extractRenderState(g, mouseX, mouseY, partialTick));
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        DisplayedText.runRaw(() -> super.extractRenderState(g));
     }
 
     @Override
@@ -267,7 +267,7 @@ public final class StreamerAliasScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = StreamerAliasScreen.this.font;
 
             g.fill(0, 0, StreamerAliasScreen.this.width, StreamerAliasScreen.this.height, SBSTheme.BG_TINT);

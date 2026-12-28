@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SignLines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
@@ -39,13 +40,6 @@ public abstract class MousematSignMixin {
     @Shadow
     private String[] messages;
 
-    @Shadow
-    private int line;
-
-    @Shadow
-    private void setMessage(String message) {
-    }
-
     /** Whether this sign is the Mousemat's - decided once, at open. */
     @Unique
     private boolean skyblockSimplified$angleSign;
@@ -67,25 +61,19 @@ public abstract class MousematSignMixin {
         }
     }
 
-    /**
-     * Types one line of the sign. {@code setMessage} always writes the line the cursor is on, so the
-     * cursor is moved, the line written, and then parked back on the first input - which is where a
-     * player who wants to retype the value expects to find it.
-     */
+    /** Types one line of the sign; the cursor stays on the first, where a player retypes the value. */
     @Unique
     private void skyblockSimplified$writeLine(int index, String text) {
         if (messages == null || index < 0 || index >= messages.length) {
             return;
         }
-        int previous = this.line;
-        this.line = index;
-        setMessage(text);
-        this.line = previous;
+        SignLines.write((AbstractSignEditScreen) (Object) this, index, text);
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void skyblockSimplified$renderCrops(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                 float partialTick, CallbackInfo ci) {
+    private void skyblockSimplified$renderCrops(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         if (skyblockSimplified$angleSign) {
             MousematSign.getInstance().render(g, Minecraft.getInstance().font, mouseX, mouseY);
         }

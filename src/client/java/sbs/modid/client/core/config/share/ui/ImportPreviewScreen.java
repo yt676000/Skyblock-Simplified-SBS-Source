@@ -195,7 +195,7 @@ public final class ImportPreviewScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = ImportPreviewScreen.this.font;
             g.fill(0, 0, ImportPreviewScreen.this.width, ImportPreviewScreen.this.height,
                     SBSTheme.BG_TINT);

@@ -8,12 +8,12 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -36,9 +36,6 @@ import sbs.modid.client.helper.itemprotection.logic.ItemProtection;
  */
 @Mixin(value = AbstractContainerScreen.class, priority = 800)
 public abstract class ItemProtectionInputMixin {
-
-    @Shadow
-    protected Slot hoveredSlot;
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$toggleProtectionKey(KeyEvent event,
@@ -71,7 +68,7 @@ public abstract class ItemProtectionInputMixin {
         if (!ConfigManager.getInstance().get().itemProtection.enabled) {
             return false;
         }
-        Slot slot = this.hoveredSlot;
+        Slot slot = SlotScreen.hovered(this);
         return ItemProtection.toggle(slot == null ? net.minecraft.world.item.ItemStack.EMPTY : slot.getItem());
     }
 }

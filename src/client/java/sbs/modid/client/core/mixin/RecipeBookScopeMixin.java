@@ -33,13 +33,12 @@ public abstract class RecipeBookScopeMixin {
     @WrapOperation(method = "extractRenderState",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;"
-                            + "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+                            + "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private void skyblockSimplified$recipeBookScope(RecipeBookComponent<?> book, GuiGraphicsExtractor g,
-                                                    int mouseX, int mouseY, float partialTick,
                                                     Operation<Void> original) {
         RecipeBookSkin.begin(book);
         try {
-            original.call(book, g, mouseX, mouseY, partialTick);
+            original.call(book, g);
         } finally {
             RecipeBookSkin.end();
         }

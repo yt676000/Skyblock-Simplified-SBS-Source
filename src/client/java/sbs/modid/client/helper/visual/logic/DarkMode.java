@@ -179,7 +179,7 @@ public final class DarkMode {
         if (active == null) {
             return;
         }
-        quad.multiplyColor(active.blockTint());
+        quad.setColor(ARGB.multiply(quad.getColor(), active.blockTint()));
         DARKENED_QUADS.incrementAndGet();
     }
 

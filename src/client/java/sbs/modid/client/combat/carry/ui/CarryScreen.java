@@ -151,7 +151,7 @@ public final class CarryScreen extends Screen implements TypingScreen {
         privacyButton = new SciFiButton(0, 0, this.font.width(privacyLabel) + 16, SBSTheme.SEARCH_HEIGHT,
                 privacyLabel, () -> sbs.modid.client.ui.settings.PrivacyRows.openSettings(
                         sbs.modid.client.core.licence.privacy.ConsentScope.CARRY_TICKETS));
-        privacyButton.visible = false;
+        privacyButton.setVisible(false);
         addRenderableWidget(privacyButton);
         refresh();
     }
@@ -526,7 +526,9 @@ public final class CarryScreen extends Screen implements TypingScreen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             Font font = CarryScreen.this.font;
             buttonRects.clear();
             buttonActions.clear();
@@ -580,7 +582,7 @@ public final class CarryScreen extends Screen implements TypingScreen {
                 checkedStatus = shown;
                 statusRefused = sbs.modid.client.core.api.ApiFailure.isConsentMessage(shown);
             }
-            privacyButton.visible = statusRefused;
+            privacyButton.setVisible(statusRefused);
             if (statusRefused) {
                 // The board has nothing to show without consent: the message and the way to the
                 // setting take the middle of the panel instead of the one-line status slot.

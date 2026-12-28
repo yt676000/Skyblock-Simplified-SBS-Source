@@ -58,7 +58,7 @@ public final class ClickableAlert {
         if (message == null) {
             return null;
         }
-        return message.visit((style, part) -> {
+        return message.visitUnbounded((style, part) -> {
             if (style.getClickEvent() instanceof ClickEvent.RunCommand run) {
                 String command = run.command().strip();
                 if (!command.isEmpty()) {

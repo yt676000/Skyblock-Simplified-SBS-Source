@@ -8,6 +8,7 @@
 
 package sbs.modid.client.helper.enchants.combine;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -21,7 +22,6 @@ import net.minecraft.world.item.ItemStack;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.item.SkyblockItem;
 import sbs.modid.client.core.item.StackCache;
-import sbs.modid.client.core.mixin.AbstractContainerScreenAccessor;
 import sbs.modid.client.economy.prices.BazaarPriceCache;
 import sbs.modid.client.economy.recipe.logic.EnchantmentRecipeProvider;
 import sbs.modid.client.helper.enchants.EnchantNames;
@@ -118,7 +118,7 @@ public final class BookCombineDecorator implements SlotDecorator {
         if (shown.isEmpty()) {
             return;
         }
-        Slot hoveredSlot = ((AbstractContainerScreenAccessor) screen).skyblockSimplified$hoveredSlot();
+        Slot hoveredSlot = SlotScreen.hovered(screen);
         Book hovered = hoveredSlot == null ? null : book(hoveredSlot.getItem());
         for (Slot slot : menu.slots) {
             Book book = slot.container instanceof Inventory ? book(slot.getItem()) : null;

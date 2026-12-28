@@ -97,7 +97,7 @@ public final class ChatOptionsScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = ChatOptionsScreen.this.font;
 
             g.fill(0, 0, ChatOptionsScreen.this.width, ChatOptionsScreen.this.height, SBSTheme.BG_TINT);

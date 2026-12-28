@@ -25,9 +25,8 @@ public abstract class StorageBackgroundMixin {
 
     @Inject(method = "extractBackground", cancellable = true,
             at = @At(value = "INVOKE", shift = At.Shift.AFTER,
-                    target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void skyblockSimplified$noChestBehindStorage(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                         float partialTick, CallbackInfo ci) {
+                    target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void skyblockSimplified$noChestBehindStorage(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (StorageOverviewOverlay.getInstance().isWorkspaceActive((ContainerScreen) (Object) this)) {
             ci.cancel();
         }

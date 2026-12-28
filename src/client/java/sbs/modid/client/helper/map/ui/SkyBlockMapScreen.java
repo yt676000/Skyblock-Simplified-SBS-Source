@@ -353,7 +353,9 @@ public final class SkyBlockMapScreen extends Screen implements TypingScreen, sbs
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             Font font = SkyBlockMapScreen.this.font;
             markerRects.clear();
             markerLocations.clear();

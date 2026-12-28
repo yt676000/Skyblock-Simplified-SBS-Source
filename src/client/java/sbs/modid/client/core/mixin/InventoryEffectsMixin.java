@@ -36,8 +36,7 @@ public class InventoryEffectsMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$hideInventoryEffects(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                         CallbackInfo ci) {
+    private void skyblockSimplified$hideInventoryEffects(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (sbs$hidden()) {
             ci.cancel();
         }

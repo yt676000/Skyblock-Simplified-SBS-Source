@@ -25,14 +25,12 @@ import sbs.modid.client.ui.theme.ScreenOpacity;
 public abstract class ScreenOpacityMixin {
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
-    private void sbs$screenOpacity(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick,
-                                   CallbackInfo ci) {
+    private void sbs$screenOpacity(GuiGraphicsExtractor g, CallbackInfo ci) {
         ScreenOpacity.enter((Screen) (Object) this);
     }
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("TAIL"))
-    private void sbs$screenOpacityNotice(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick,
-                                         CallbackInfo ci) {
+    private void sbs$screenOpacityNotice(GuiGraphicsExtractor g, CallbackInfo ci) {
         ScreenOpacity.drawNotice(g);
     }
 }

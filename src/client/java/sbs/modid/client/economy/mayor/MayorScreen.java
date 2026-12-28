@@ -359,7 +359,7 @@ public final class MayorScreen extends Screen {
 
     private final class PanelRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             Font font = MayorScreen.this.font;
             g.fill(0, 0, MayorScreen.this.width, MayorScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);

@@ -14,7 +14,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import sbs.modid.client.core.config.ConfigManager;
@@ -230,7 +229,7 @@ public final class PingManager {
                 return ping;   // standing inside it: there is no direction, and it is plainly the one
             }
             double angle = Math.toDegrees(Math.acos(
-                    Mth.clamp(look.dot(toPing.scale(1.0 / length)), -1.0, 1.0)));
+                    Math.clamp(look.dot(toPing.scale(1.0 / length)), -1.0, 1.0)));
             if (angle < bestAngle) {
                 bestAngle = angle;
                 best = ping;

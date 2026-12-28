@@ -8,6 +8,9 @@
 
 package sbs.modid.client.core.mixin;
 
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import org.spongepowered.asm.mixin.Unique;
+import sbs.modid.client.core.gui.SlotScreen;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -52,10 +55,7 @@ public abstract class SlotBindingInputMixin {
     public abstract AbstractContainerMenu getMenu();
 
     @Shadow
-    protected Slot hoveredSlot;
-
-    @Shadow
-    protected abstract void slotClicked(Slot slot, int slotId, int buttonNum, ContainerInput input);
+    protected abstract void slotClicked(SlotWidget slot, int slotId, int buttonNum, ContainerInput input);
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$slotBindingClick(MouseButtonEvent event, boolean doubled,
@@ -63,7 +63,7 @@ public abstract class SlotBindingInputMixin {
         if (!SlotBindings.enabled()) {
             return;
         }
-        int index = SlotBindings.inventoryIndexOf(this.hoveredSlot);
+        int index = SlotBindings.inventoryIndexOf(SlotScreen.hovered(this));
         if (SlotBindings.bindKeyDown() && (Keys.button(event) == 0 || Keys.button(event) == 1)) {
             if (index < 0) {
                 return;   // not a player-inventory slot - nothing bindable here
@@ -76,10 +76,10 @@ public abstract class SlotBindingInputMixin {
             cir.setReturnValue(true);
             return;
         }
-        if (Keys.button(event) != 0 || !event.hasShiftDown() || this.hoveredSlot == null) {
+        if (Keys.button(event) != 0 || !event.hasShiftDown() || SlotScreen.hovered(this) == null) {
             return;
         }
-        SlotBindings.Swap swap = SlotBindings.resolve(getMenu(), this.hoveredSlot);
+        SlotBindings.Swap swap = SlotBindings.resolve(getMenu(), SlotScreen.hovered(this));
         if (swap == null) {
             return;   // not bound (or an item is on the cursor): vanilla shift-click, untouched
         }
@@ -87,8 +87,8 @@ public abstract class SlotBindingInputMixin {
         // with a hotbar index, so the hotbar side travels as the button.
         sbs.modid.SkyblockSimplifiedSBS.LOGGER.info(
                 "[SBS][Stacking] SlotBindingInputMixin rewrote QUICK_MOVE slot={} into SWAP slot={} button={}",
-                this.hoveredSlot.index, swap.menuSlotId(), swap.hotbarIndex());
-        slotClicked(getMenu().getSlot(swap.menuSlotId()), swap.menuSlotId(), swap.hotbarIndex(),
+                SlotScreen.hovered(this).index, swap.menuSlotId(), swap.hotbarIndex());
+        slotClicked(null, swap.menuSlotId(), swap.hotbarIndex(),
                 ContainerInput.SWAP);
         SlotBindings.swapped();
         cir.setReturnValue(true);
@@ -106,14 +106,21 @@ public abstract class SlotBindingInputMixin {
     private void skyblockSimplified$slotBindingRelease(MouseButtonEvent event,
                                                        CallbackInfoReturnable<Boolean> cir) {
         if (Keys.button(event) == 0
-                && SlotBindings.dragReleased(SlotBindings.inventoryIndexOf(this.hoveredSlot))) {
+                && SlotBindings.dragReleased(SlotBindings.inventoryIndexOf(SlotScreen.hovered(this)))) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "extractSlots", at = @At("TAIL"))
-    private void skyblockSimplified$drawSlotBindings(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                     CallbackInfo ci) {
+    private void skyblockSimplified$drawSlotBindings(GuiGraphicsExtractor g, CallbackInfo ci) {
+        SlotScreen.inMenuSpace((AbstractContainerScreen<?>) (Object) this, g,
+                () -> skyblockSimplified$paintSlotBindings(g));
+    }
+
+    @Unique
+    private void skyblockSimplified$paintSlotBindings(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         if (!SlotBindings.enabled()) {
             return;
         }
@@ -126,9 +133,9 @@ public abstract class SlotBindingInputMixin {
                 AbstractContainerScreenAccessor bounds = (AbstractContainerScreenAccessor) this;
                 int endX = mouseX - bounds.skyblockSimplified$leftPos();
                 int endY = mouseY - bounds.skyblockSimplified$topPos();
-                if (SlotBindings.inventoryIndexOf(this.hoveredSlot) >= 0) {
-                    endX = this.hoveredSlot.x + 8;
-                    endY = this.hoveredSlot.y + 8;
+                if (SlotBindings.inventoryIndexOf(SlotScreen.hovered(this)) >= 0) {
+                    endX = SlotScreen.hovered(this).x + 8;
+                    endY = SlotScreen.hovered(this).y + 8;
                 }
                 SlotBindingIcon.drawPending(g, slot.x, slot.y);
                 SlotBindingIcon.drawLine(g, slot.x + 8, slot.y + 8, endX, endY);

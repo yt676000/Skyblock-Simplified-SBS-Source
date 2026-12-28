@@ -26,16 +26,16 @@ import sbs.modid.client.social.chat.logic.BetterChat;
 public abstract class ChatPreviewMixin {
 
     @WrapOperation(method = "extractChat", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/components/ChatComponent;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V"))
+            target = "Lnet/minecraft/client/gui/components/ChatComponent;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V"))
     private void skyblockSimplified$previewChat(ChatComponent chat, GuiGraphicsExtractor graphics, Font font,
-                                                int tickCount, int mouseX, int mouseY,
-                                                ChatComponent.DisplayMode mode, boolean focused,
+                                                int tickCount, ChatComponent.DisplayMode mode, boolean focused,
                                                 Operation<Void> original) {
         BetterChat.getInstance().afterPreview(chat);
         if (BetterChat.getInstance().previewing()) {
-            original.call(chat, graphics, font, tickCount, -1, -1, ChatComponent.DisplayMode.FOREGROUND, focused);
+            graphics.extractWithoutMouse(() -> original.call(chat, graphics, font, tickCount,
+                    ChatComponent.DisplayMode.FOREGROUND, focused));
         } else {
-            original.call(chat, graphics, font, tickCount, mouseX, mouseY, mode, focused);
+            original.call(chat, graphics, font, tickCount, mode, focused);
         }
     }
 }

@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -177,7 +178,7 @@ public final class EndVisuals {
         // A plain field read on the state - the whole decision for both effects is this one lookup.
         MapColor color = state.getMapColor(level, pos);
         if (active.darkTint() != 0 && isPale(color)) {
-            quad.multiplyColor(active.darkTintOf(state));
+            quad.setColor(ARGB.multiply(quad.getColor(), active.darkTintOf(state)));
             DARKENED_QUADS.incrementAndGet();
             return true;
         }
@@ -187,9 +188,11 @@ public final class EndVisuals {
                         quad.getLightCoords(vertex), active.emission()));
                 // Strips the face shading and the ambient occlusion: a self-lit block is equally
                 // bright on every side, which is what reads as "glowing" once the light is capped.
-                quad.setColor(vertex, ARGB.srgbLerp(active.flatten(), quad.getColor(vertex), UNSHADED));
+                quad.setBrightness(vertex, (short) Math.round(
+                        Mth.lerp(active.flatten(), quad.getBrightness(vertex), 255f)));
             }
-            quad.multiplyColor(active.glowTint());
+            quad.setColor(ARGB.srgbLerp(active.flatten(), quad.getColor(), UNSHADED));
+            quad.setColor(ARGB.multiply(quad.getColor(), active.glowTint()));
             GLOWING_QUADS.incrementAndGet();
             return true;
         }

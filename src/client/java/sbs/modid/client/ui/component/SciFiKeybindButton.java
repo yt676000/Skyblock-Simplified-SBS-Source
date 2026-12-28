@@ -146,7 +146,7 @@ public class SciFiKeybindButton extends AbstractButton implements KeyCaptureWidg
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor g) {
         var font = Minecraft.getInstance().font;
         int x = getX();
         int y = getY();
@@ -154,7 +154,7 @@ public class SciFiKeybindButton extends AbstractButton implements KeyCaptureWidg
         int h = getHeight();
         int textY = y + (h - font.lineHeight) / 2;
 
-        boolean hovered = isHoveredOrFocused() && this.active;
+        boolean hovered = isHighlighted() && this.active;
         int bg = hovered ? SBSTheme.CARD_BG_HOVER : SBSTheme.CARD_BG;
         int border = this.listening
                 ? SBSTheme.ACCENT

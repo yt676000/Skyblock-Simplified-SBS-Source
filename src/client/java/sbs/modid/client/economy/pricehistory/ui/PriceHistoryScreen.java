@@ -223,7 +223,9 @@ public final class PriceHistoryScreen extends Screen implements TypingScreen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = PriceHistoryScreen.this.font;
 
             g.fill(0, 0, PriceHistoryScreen.this.width, PriceHistoryScreen.this.height, SBSTheme.BG_TINT);

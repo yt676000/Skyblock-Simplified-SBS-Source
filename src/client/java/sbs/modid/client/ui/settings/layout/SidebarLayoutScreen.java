@@ -417,7 +417,9 @@ public final class SidebarLayoutScreen extends Screen {
 
     private final class Chrome implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             followSelection();
             resetButton.setMessage(Component.literal(resetConfirm.state("§cClick again!", "Reset to default")));
             SidebarLayout.Category shown = working.find(shownId);
@@ -452,7 +454,9 @@ public final class SidebarLayoutScreen extends Screen {
     /** Drawn last: the dragged entry and the open dropdown list sit above everything else. */
     private final class Overlay implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             ReorderableList.renderDrag(g, mouseX, mouseY);
             if (otherPicker != null) {
                 otherPicker.renderOverlay(g, mouseX, mouseY);

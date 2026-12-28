@@ -8,6 +8,7 @@
 
 package sbs.modid.client.ui.component;
 
+import sbs.modid.client.core.gui.GuiMouse;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -58,15 +59,17 @@ public class SciFiSegmentedRow extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                            float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         var font = Minecraft.getInstance().font;
         int x = getX();
         int y = getY();
         int w = getWidth();
         int h = getHeight();
 
-        boolean hovered = isHoveredOrFocused() && this.active;
+        boolean hovered = isHighlighted() && this.active;
         SciFiRender.roundedRectWithBorder(g, x, y, w, h, SBSTheme.CORNER_RADIUS,
                 hovered ? SBSTheme.CARD_BG_HOVER : SBSTheme.CARD_BG,
                 hovered ? SBSTheme.ACCENT_BRIGHT : SBSTheme.CARD_BORDER);
@@ -75,7 +78,7 @@ public class SciFiSegmentedRow extends AbstractWidget {
         int textY = y + (h - font.lineHeight) / 2;
         g.text(font, RowText.fit(font, label, control.getX() - (x + 8) - 6), x + 8, textY,
                 SBSTheme.TEXT);
-        control.extractRenderState(g, mouseX, mouseY, partialTick);
+        GuiMouse.draw(control, g, mouseX, mouseY);
     }
 
     /**

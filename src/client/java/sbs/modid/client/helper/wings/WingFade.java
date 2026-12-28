@@ -8,9 +8,13 @@
 
 package sbs.modid.client.helper.wings;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
@@ -55,7 +59,18 @@ final class WingFade {
     }
 
     private static Function<Identifier, RenderType> types(String name, boolean cull) {
-        RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+        // 26.4 has no entity snippet any more: this is what RenderPipelines.entity puts together for a lit, solid model.
+        RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                .withBindGroupLayout(BindGroupLayouts.FOG)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+                .withBindGroupLayout(BindGroupLayouts.LIGHTING)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER2)
+                .withVertexShader("core/entity")
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .withDepthStencilState(DepthStencilState.DEFAULT)
                 .withLocation(SkyblockSimplifiedSBS.id("pipeline/" + name))
                 .withFragmentShader(SkyblockSimplifiedSBS.id("core/wings_faded"))
                 .withShaderDefine("NO_OVERLAY")
@@ -66,6 +81,6 @@ final class WingFade {
         }
         RenderPipeline pipeline = builder.build();
         return Util.memoize(texture -> RenderType.create(name,
-                RenderSetup.builder(pipeline).withTexture("Sampler0", texture).useLightmap().createRenderSetup()));
+                RenderSetup.nonOitBuilder(pipeline).withTexture("Sampler0", texture).useLightmap().createRenderSetup()));
     }
 }

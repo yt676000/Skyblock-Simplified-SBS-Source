@@ -285,7 +285,7 @@ public final class MenuButtonEditScreen extends Screen {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = MenuButtonEditScreen.this.font;
             g.fill(0, 0, MenuButtonEditScreen.this.width, MenuButtonEditScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);

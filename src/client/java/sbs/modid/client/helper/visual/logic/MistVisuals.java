@@ -132,7 +132,7 @@ public final class MistVisuals {
             return false;
         }
         if (isWhite(state.getMapColor(level, pos))) {
-            quad.multiplyColor(active.blockTint());
+            quad.setColor(ARGB.multiply(quad.getColor(), active.blockTint()));
             DIMMED_QUADS.incrementAndGet();
             return true;
         }

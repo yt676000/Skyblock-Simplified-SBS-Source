@@ -840,9 +840,11 @@ public final class WardrobeScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         rowList.syncAvailability();
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
         // After super: a rebuild appends its rows behind anything registered in init.
         grid.renderScrollbar(g, mouseX, mouseY);
         rowList.renderScrollbar(g, mouseX, mouseY);
@@ -864,7 +866,7 @@ public final class WardrobeScreen extends Screen {
 
     private final class PanelRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = WardrobeScreen.this.font;
             g.fill(0, 0, WardrobeScreen.this.width, WardrobeScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);

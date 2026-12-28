@@ -126,7 +126,7 @@ public final class VisualsScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = VisualsScreen.this.font;
 
             g.fill(0, 0, VisualsScreen.this.width, VisualsScreen.this.height, SBSTheme.BG_TINT);

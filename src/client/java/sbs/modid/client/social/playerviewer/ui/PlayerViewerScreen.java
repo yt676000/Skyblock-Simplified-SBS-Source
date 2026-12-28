@@ -252,14 +252,14 @@ public final class PlayerViewerScreen extends Screen {
         Component privacyLabel = Component.translatable("sbs.api.failure.no_consent.button");
         privacyButton = new SciFiButton(0, 0, this.font.width(privacyLabel) + 16, SBSTheme.SEARCH_HEIGHT,
                 privacyLabel, () -> sbs.modid.client.ui.settings.PrivacyRows.openSettings(refusedScope));
-        privacyButton.visible = false;
+        privacyButton.setVisible(false);
         addRenderableWidget(privacyButton);
 
         // The open profile list lies over the page, tooltips included; only the windows go above it.
-        addRenderableOnly((g, mouseX, mouseY, partialTick) -> {
+        addRenderableOnly(g -> {
             if (profileDropdown.isOpen()) {
                 g.nextStratum();
-                profileDropdown.renderOverlay(g, mouseX, mouseY);
+                profileDropdown.renderOverlay(g, g.mouseX(), g.mouseY());
             }
         });
 
@@ -859,7 +859,9 @@ public final class PlayerViewerScreen extends Screen {
     private final class BrowserRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             PriceBrowserManager.getInstance().renderAll(PlayerViewerScreen.this, g, mouseX, mouseY);
         }
     }
@@ -867,8 +869,9 @@ public final class PlayerViewerScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int screenMouseX, int screenMouseY,
-                                       float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int screenMouseX = g.mouseX();
+            int screenMouseY = g.mouseY();
             var font = PlayerViewerScreen.this.font;
             profileDropdown.active = !profileLabels().isEmpty();
             // While the profile list is open the page below it does not answer the mouse, so nothing
@@ -903,12 +906,12 @@ public final class PlayerViewerScreen extends Screen {
                     g.centeredText(font, line, panelX + panelW / 2, y, SBSTheme.TEXT_MUTED);
                     y += font.lineHeight + 2;
                 }
-                privacyButton.visible = consentRefused;
+                privacyButton.setVisible(consentRefused);
                 privacyButton.setX(panelX + (panelW - privacyButton.getWidth()) / 2);
                 privacyButton.setY(y + 4);
                 return;
             }
-            privacyButton.visible = false;
+            privacyButton.setVisible(false);
             drawCaption(g, profile);
             drawSidebar(g, mouseX, mouseY);
 

@@ -8,6 +8,7 @@
 
 package sbs.modid.client.economy.auctions.ui;
 
+import sbs.modid.client.core.gui.GuiMouse;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -188,9 +189,9 @@ final class FlipDeskSellPanel {
             g.text(font, "Time", f.x(), textY + row, SBSTheme.TEXT_MUTED, false);
         }
         g.text(font, "Hours", f.x(), textY + row * 2, SBSTheme.TEXT_MUTED, false);
-        priceField.extractRenderState(g, mx, my, 0);
-        presets.extractRenderState(g, mx, my, 0);
-        hoursField.extractRenderState(g, mx, my, 0);
+        GuiMouse.draw(priceField, g, mx, my);
+        GuiMouse.draw(presets, g, mx, my);
+        GuiMouse.draw(hoursField, g, mx, my);
 
         int cell = parts.cell();
         int hover = cellAt(mx, my);

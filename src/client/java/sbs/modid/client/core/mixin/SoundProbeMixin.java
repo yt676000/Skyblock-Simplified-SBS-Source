@@ -38,13 +38,13 @@ import sbs.modid.client.core.sound.SoundListeners;
 public class SoundProbeMixin {
 
     /**
-     * Right after the engine resolved the sound, never at HEAD: until {@code getOrResolve} has run,
+     * Right after the engine resolved the sound, never at HEAD: until {@code resolveAndSelectSound} has run,
      * {@code AbstractSoundInstance.sound} is null and {@code getPitch()}/{@code getVolume()} throw.
      * At HEAD that crashed the game with the probe armed, and silently cost every
      * {@link SoundListeners} feature that reads a pitch or a volume its sounds.
      */
-    @Inject(method = "play", at = @At(value = "INVOKE_ASSIGN",
-            target = "Lnet/minecraft/client/resources/sounds/SoundInstance;getOrResolve(Lnet/minecraft/client/sounds/SoundManager;)Lnet/minecraft/client/sounds/WeighedSoundEvents;"))
+    @Inject(method = "play", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/resources/sounds/SoundInstance;getSoundEvent()Lnet/minecraft/client/sounds/WeighedSoundEvents;"))
     private void skyblockSimplified$observeSound(SoundInstance instance,
                                                  CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
         if (SoundProbe.ARMED) {

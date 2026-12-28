@@ -36,7 +36,7 @@ import sbs.modid.client.helper.tablist.TabListRenderer;
 @Mixin(PlayerTabOverlay.class)
 public abstract class PlayerTabOverlayMixin {
 
-    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "extractContents", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$sbsTabList(GuiGraphicsExtractor g, int guiWidth,
                                                Scoreboard scoreboard, Objective objective,
                                                CallbackInfo ci) {

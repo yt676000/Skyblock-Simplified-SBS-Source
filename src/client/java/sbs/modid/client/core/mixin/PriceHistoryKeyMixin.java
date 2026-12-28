@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
+import sbs.modid.client.core.gui.SlotScreen;
 import sbs.modid.client.core.keybind.Keys;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -15,7 +16,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -36,9 +36,6 @@ import sbs.modid.client.economy.recipe.logic.SearchHighlightState;
 @Mixin(AbstractContainerScreen.class)
 public abstract class PriceHistoryKeyMixin {
 
-    @Shadow
-    protected Slot hoveredSlot;
-
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$priceHistoryKey(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         var settings = ConfigManager.getInstance().get().priceHistory;
@@ -55,7 +52,7 @@ public abstract class PriceHistoryKeyMixin {
                 || manager.isAnyTypingFocused()) {
             return; // never steal keystrokes from a text field / the browser page
         }
-        Slot slot = this.hoveredSlot;
+        Slot slot = SlotScreen.hovered(this);
         ItemStack stack = slot != null ? slot.getItem() : null;
         sbs.modid.client.economy.recipe.model.ItemRef panelItem = sbs.modid.client.economy.recipe.ui.RecipeOverlay
                 .getInstance().hoveredItem();

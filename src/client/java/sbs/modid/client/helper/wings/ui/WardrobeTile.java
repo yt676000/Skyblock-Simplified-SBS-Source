@@ -7,13 +7,13 @@
  */
 package sbs.modid.client.helper.wings.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import sbs.modid.client.helper.wings.WardrobePictures;
@@ -66,15 +66,15 @@ final class WardrobeTile extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor g) {
         boolean on = worn.getAsBoolean();
-        boolean hovered = isHoveredOrFocused();
+        boolean hovered = isHighlighted();
         SciFiRender.roundedRectWithBorder(g, getX(), getY(), getWidth(), getHeight(), SBSTheme.CORNER_RADIUS,
                 hovered || on ? SBSTheme.CARD_BG_HOVER : SBSTheme.CARD_BG,
                 on ? SBSTheme.ACCENT_BRIGHT : hovered ? SBSTheme.ACCENT : SBSTheme.CARD_BORDER);
         Identifier picture = WardrobePictures.get(item, pixels);
         if (picture != null) {
-            g.blit(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, picture, pictureX, getY() + INSET, 0, 0,
+            g.blit(GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA, picture, pictureX, getY() + INSET, 0, 0,
                     pictureSize, pictureSize, 1, 1, 1, 1);
         }
         int bottom = getY() + getHeight();

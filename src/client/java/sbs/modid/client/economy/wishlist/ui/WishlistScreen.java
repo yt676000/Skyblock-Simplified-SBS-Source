@@ -305,7 +305,9 @@ public final class WishlistScreen extends Screen {
     private final class Panel implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             paintPanel(g, font, width, height, panelX, panelY, panelW, panelH, "AH Wishlist");
             int backY = panelY + panelH - pad(panelW) - ROW_H;
             int statusY = backY - GAP - font.lineHeight;

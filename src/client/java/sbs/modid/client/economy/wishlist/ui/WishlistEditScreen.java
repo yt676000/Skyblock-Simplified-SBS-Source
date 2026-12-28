@@ -342,7 +342,9 @@ public final class WishlistEditScreen extends Screen {
     private final class Panel implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             WishlistScreen.paintPanel(g, font, width, height, panelX, panelY, panelW, panelH,
                     draft.itemName.isBlank() ? "New Wishlist Entry" : draft.itemName);
             int rowW = rowW();

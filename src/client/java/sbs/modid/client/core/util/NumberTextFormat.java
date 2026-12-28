@@ -157,7 +157,7 @@ public enum NumberTextFormat {
 
         static Flat of(Component input) {
             Flat flat = new Flat();
-            input.visit((style, string) -> {
+            input.visitUnbounded((style, string) -> {
                 // Legacy codes only carry within one component's own content, so the active set
                 // starts empty for every run rather than leaking in from the previous one.
                 StringBuilder active = new StringBuilder(4);

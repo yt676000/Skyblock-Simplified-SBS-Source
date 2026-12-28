@@ -8,10 +8,10 @@
 
 package sbs.modid.client.social.playerviewer.ui;
 
+import sbs.modid.client.core.gui.GuiEntity;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -74,7 +74,7 @@ public final class PvPreviewPlayer {
                 p.setItemSlot(ARMOR[i], piece);
             }
         }
-        InventoryScreen.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625F,
+        GuiEntity.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625F,
                 mouseX, mouseY, p);
     }
 

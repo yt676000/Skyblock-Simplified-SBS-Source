@@ -33,7 +33,7 @@ public final class SciFiLabel extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
         Font font = Minecraft.getInstance().font;
         List<FormattedCharSequence> lines = font.split(getMessage(), Math.max(10, getWidth() - 4));
         int maxLines = Math.max(1, getHeight() / font.lineHeight);

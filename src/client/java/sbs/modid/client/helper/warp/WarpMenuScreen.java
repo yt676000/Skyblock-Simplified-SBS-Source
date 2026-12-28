@@ -183,7 +183,9 @@ public final class WarpMenuScreen extends Screen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = WarpMenuScreen.this.font;
             hitRects.clear();
             hitCommands.clear();

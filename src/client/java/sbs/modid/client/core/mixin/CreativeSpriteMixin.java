@@ -8,7 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,18 +26,18 @@ import sbs.modid.client.ui.theme.CreativeSkin;
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class CreativeSpriteMixin {
 
-    @Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;"
+    @Inject(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;"
             + "Lnet/minecraft/resources/Identifier;IIII)V", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$creativeSprite(RenderPipeline pipeline, Identifier sprite, int x, int y,
+    private void skyblockSimplified$creativeSprite(GuiPipeline pipeline, Identifier sprite, int x, int y,
                                                    int width, int height, CallbackInfo ci) {
         if (CreativeSkin.draw((GuiGraphicsExtractor) (Object) this, sprite, x, y, width, height)) {
             ci.cancel();
         }
     }
 
-    @Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;"
+    @Inject(method = "blit(Lnet/minecraft/client/gui/GuiPipeline;"
             + "Lnet/minecraft/resources/Identifier;IIFFIIII)V", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$creativeTexture(RenderPipeline pipeline, Identifier texture, int x, int y,
+    private void skyblockSimplified$creativeTexture(GuiPipeline pipeline, Identifier texture, int x, int y,
                                                     float u, float v, int width, int height,
                                                     int textureWidth, int textureHeight, CallbackInfo ci) {
         if (CreativeSkin.draw((GuiGraphicsExtractor) (Object) this, texture, x, y, width, height)) {

@@ -9,7 +9,7 @@
 package sbs.modid.client.core.mixin;
 
 import net.minecraft.client.gui.components.SpriteIconButton;
-import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.gui.components.ScaledWidgetSprites;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
@@ -21,11 +21,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface SpriteIconButtonAccessor {
 
     @Accessor("sprite")
-    WidgetSprites skyblockSimplified$sprite();
-
-    @Accessor("spriteWidth")
-    int skyblockSimplified$spriteWidth();
-
-    @Accessor("spriteHeight")
-    int skyblockSimplified$spriteHeight();
+    ScaledWidgetSprites skyblockSimplified$sprite();
 }

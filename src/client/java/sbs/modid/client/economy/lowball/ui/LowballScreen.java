@@ -32,12 +32,14 @@ public final class LowballScreen extends Screen implements KeyedScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor g) {
         // no dim: the world stays visible behind the window
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         LowballWindow window = LowballWindow.getInstance();
         if (!window.isOpen()) {
             Minecraft.getInstance().setScreenAndShow(null);

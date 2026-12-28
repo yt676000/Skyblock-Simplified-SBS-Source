@@ -325,9 +325,11 @@ public final class PlayerNotesScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         rowList.syncAvailability();
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
         // After super, not as a registered renderable: a rebuild appends its rows after anything
         // registered at init, so only this is reliably drawn over them.
         rowList.renderScrollbar(g, mouseX, mouseY);
@@ -350,7 +352,7 @@ public final class PlayerNotesScreen extends Screen {
 
     private final class PanelRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
             var font = PlayerNotesScreen.this.font;
             g.fill(0, 0, PlayerNotesScreen.this.width, PlayerNotesScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER,

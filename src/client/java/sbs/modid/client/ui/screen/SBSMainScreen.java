@@ -511,7 +511,9 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
      * A render override cannot be overtaken that way - nothing this screen draws happens after it.
      */
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         // A fold made from somewhere other than this sidebar - the Categories row on the SBS
         // Settings page is the one that does it - only reaches the list through here. Rebuilding the
         // rows is refilter's job alone; no widget is touched, so this is safe before the drain.
@@ -526,7 +528,7 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
         // A row greyed out by another setting follows it live: flipping IRC Chat brings the IRC Tab
         // row back on this frame, on the Favourites page too, without a rebuild.
         rowList.syncAvailability();
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
         if (rowsPending) {
             // Drawn after super so it sits on the panel rather than under it. There are no row
             // widgets to draw over while this is up - the list is empty by construction.
@@ -1215,7 +1217,9 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
     /** Draws the setting hover tooltip last (deferred), so it sits over every widget. */
     private final class SettingTooltipRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             renderFavoriteStars(g, mouseX, mouseY);
             renderJumpHighlight(g);
             renderSettingTooltip(g, mouseX, mouseY);
@@ -1225,7 +1229,9 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
     /** Draws the open profile list over everything – it extends far outside its widget's bounds. */
     private final class ProfileOverlayRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             if (profileSelector != null) {
                 profileSelector.renderOverlay(g, mouseX, mouseY);
             }
@@ -1239,7 +1245,9 @@ public final class SBSMainScreen extends Screen implements sbs.modid.client.ui.t
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = SbsFonts.ui();
 
             g.fill(0, 0, SBSMainScreen.this.width, SBSMainScreen.this.height, SBSTheme.BG_TINT);

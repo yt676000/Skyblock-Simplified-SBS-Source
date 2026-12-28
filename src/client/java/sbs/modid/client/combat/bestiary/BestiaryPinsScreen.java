@@ -211,7 +211,9 @@ public final class BestiaryPinsScreen extends Screen implements KeyedScreen {
     private final class PanelRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             var font = BestiaryPinsScreen.this.font;
             g.fill(0, 0, BestiaryPinsScreen.this.width, BestiaryPinsScreen.this.height, SBSTheme.BG_TINT);
             SciFiRender.glow(g, panelX, panelY, panelW, panelH, SBSTheme.PANEL_CORNER, SBSTheme.PANEL_GLOW, 2);
@@ -241,7 +243,9 @@ public final class BestiaryPinsScreen extends Screen implements KeyedScreen {
     private static final class DragRenderable implements Renderable {
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             ReorderableList.renderDrag(g, mouseX, mouseY);
         }
     }

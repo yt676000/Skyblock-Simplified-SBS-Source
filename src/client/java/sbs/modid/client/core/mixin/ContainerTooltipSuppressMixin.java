@@ -8,6 +8,8 @@
 
 package sbs.modid.client.core.mixin;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,11 +21,11 @@ import sbs.modid.client.economy.recipe.ui.RecipeOverlay;
 /**
  * Stops the vanilla hovered-slot tooltip from bleeding out from BEHIND an SBS overlay.
  *
- * <p>{@code AbstractContainerScreen.extractTooltip} draws the tooltip of whatever slot the mouse is
+ * <p>{@code SlotWidget.extractTooltipForNextRenderPass} draws the tooltip of whatever slot the mouse is
  * over - it has no idea an overlay (the Recipe Viewer panel / window) is painted on top of that slot.
  * The overlay renders later in the frame, so it visually covers the slot but the vanilla tooltip
  * still flushes and pokes out beside the overlay (an item's tooltip showing under the recipe grid).
- * This cancels {@code extractTooltip} whenever the cursor is over such an overlay, so only the
+ * This cancels it whenever the cursor is over such an overlay, so only the
  * overlay's own tooltip shows.
  *
  * <p><b>Every {@code coversForTooltip} here answers for the FOREGROUND only.</b> An overlay may
@@ -33,7 +35,7 @@ import sbs.modid.client.economy.recipe.ui.RecipeOverlay;
  * With developer mode on, a cancellation is logged (throttled) naming the overlay responsible, so
  * "my tooltips are gone" is one grep rather than a guess.
  */
-@Mixin(AbstractContainerScreen.class)
+@Mixin(SlotWidget.class)
 public abstract class ContainerTooltipSuppressMixin {
 
     /** Last logged culprit and when, so a per-frame path does not write 60 lines a second. */
@@ -43,10 +45,14 @@ public abstract class ContainerTooltipSuppressMixin {
     /** Quiet period between two identical dev-mode reports. */
     private static final long SBS_LOG_INTERVAL_MS = 3_000L;
 
-    @Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$suppressTooltipBehindOverlay(GuiGraphicsExtractor g, int mouseX, int mouseY,
-                                                                 CallbackInfo ci) {
-        AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
+    @Inject(method = "extractTooltipForNextRenderPass", at = @At("HEAD"), cancellable = true)
+    private void skyblockSimplified$suppressTooltipBehindOverlay(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        if (!((SlotWidget) (Object) this).isHovered()
+                || !(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> self)) {
+            return;
+        }
         String reason = sbs$suppressor(self, mouseX, mouseY);
         if (reason == null) {
             return;

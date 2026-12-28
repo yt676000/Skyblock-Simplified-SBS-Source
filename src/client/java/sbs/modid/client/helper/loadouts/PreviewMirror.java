@@ -25,7 +25,7 @@ import sbs.modid.client.core.mixin.SwingStateAccessor;
  * never copied; the card keeps the loadout's own.
  *
  * <p><b>Copy fields, never tick.</b> The preview is a {@code RemotePlayer} that is deliberately never
- * ticked or added to the level. {@code InventoryScreen.extractEntityInInventoryFollowsMouse} builds its
+ * ticked or added to the level. {@code GuiEntity.extractEntityInInventoryFollowsMouse} builds its
  * render state from scratch at partial tick 1.0 (javap-verified, 26.2), so the <i>current</i> value
  * of each field is exactly what gets drawn - setting them before the call is the whole mechanism. No
  * allocation: every value copied is a primitive or an existing stack reference (stacks are only
@@ -114,12 +114,12 @@ final class PreviewMirror {
 
     /** The live player's head yaw relative to their body, clamped to what the model can show. */
     static float relativeYaw(Player live) {
-        return Mth.clamp(Mth.wrapDegrees(live.getYHeadRot() - live.yBodyRot), -MAX_HEAD_TURN, MAX_HEAD_TURN);
+        return Math.clamp(Mth.wrapDegrees(live.getYHeadRot() - live.yBodyRot), -MAX_HEAD_TURN, MAX_HEAD_TURN);
     }
 
     /** The live player's pitch, clamped the same way. */
     static float pitch(Player live) {
-        return Mth.clamp(live.getXRot(), -MAX_HEAD_TURN, MAX_HEAD_TURN);
+        return Math.clamp(live.getXRot(), -MAX_HEAD_TURN, MAX_HEAD_TURN);
     }
 
     static float lookX(float cx, float relativeYaw) {

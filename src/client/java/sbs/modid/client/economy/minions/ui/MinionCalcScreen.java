@@ -268,8 +268,8 @@ public final class MinionCalcScreen extends Screen implements sbs.modid.client.u
                 () -> Minecraft.getInstance().setScreenAndShow(new MinionPlanScreen())));
 
         // Last of all: an open dropdown list draws over every widget added above it.
-        addRenderableOnly((g, mouseX, mouseY, partialTick) ->
-                dropdowns.forEach(dropdown -> dropdown.renderOverlay(g, mouseX, mouseY)));
+        addRenderableOnly(g ->
+                dropdowns.forEach(dropdown -> dropdown.renderOverlay(g, g.mouseX(), g.mouseY())));
 
         MinionCalcService.request(false);
     }
@@ -668,7 +668,9 @@ public final class MinionCalcScreen extends Screen implements sbs.modid.client.u
 
     private final class PanelRenderable implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             // Keeps the projection at most 30s behind the market, and tells the LBIN cache the
             // screen is alive (the signal decays on its own - no close hook to forget).
             MinionCalcService.touchScreen();

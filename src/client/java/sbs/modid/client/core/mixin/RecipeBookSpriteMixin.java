@@ -8,7 +8,7 @@
 
 package sbs.modid.client.core.mixin;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,18 +29,18 @@ import sbs.modid.client.ui.theme.RecipeBookSkin;
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class RecipeBookSpriteMixin {
 
-    @Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;"
+    @Inject(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;"
             + "Lnet/minecraft/resources/Identifier;IIII)V", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$recipeBookSprite(RenderPipeline pipeline, Identifier sprite, int x, int y,
+    private void skyblockSimplified$recipeBookSprite(GuiPipeline pipeline, Identifier sprite, int x, int y,
                                                      int width, int height, CallbackInfo ci) {
         if (RecipeBookSkin.draw((GuiGraphicsExtractor) (Object) this, sprite, x, y, width, height)) {
             ci.cancel();
         }
     }
 
-    @Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;"
+    @Inject(method = "blit(Lnet/minecraft/client/gui/GuiPipeline;"
             + "Lnet/minecraft/resources/Identifier;IIFFIIII)V", at = @At("HEAD"), cancellable = true)
-    private void skyblockSimplified$recipeBookTexture(RenderPipeline pipeline, Identifier texture, int x, int y,
+    private void skyblockSimplified$recipeBookTexture(GuiPipeline pipeline, Identifier texture, int x, int y,
                                                       float u, float v, int width, int height,
                                                       int textureWidth, int textureHeight, CallbackInfo ci) {
         if (RecipeBookSkin.draw((GuiGraphicsExtractor) (Object) this, texture, x, y, width, height)) {
