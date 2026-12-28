@@ -106,7 +106,7 @@ public final class FloorDropParticles {
         if (!LISTENING || packet == null) {
             return;
         }
-        String type = typeId(packet.particle());
+        String type = typeId(packet.getParticle());
         int[] count = tally.get(type);
         if (count != null) {
             count[0]++;
@@ -116,9 +116,9 @@ public final class FloorDropParticles {
         if (!compiled().contains(type)) {
             return;
         }
-        xs[next] = packet.x();
-        ys[next] = packet.y();
-        zs[next] = packet.z();
+        xs[next] = packet.getX();
+        ys[next] = packet.getY();
+        zs[next] = packet.getZ();
         at[next] = System.currentTimeMillis();
         next = (next + 1) % MAX_POINTS;
     }

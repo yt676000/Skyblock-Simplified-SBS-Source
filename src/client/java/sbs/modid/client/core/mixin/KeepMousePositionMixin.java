@@ -11,16 +11,13 @@ package sbs.modid.client.core.mixin;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
-import org.lwjgl.sdl.SDLMouse;
-import org.lwjgl.system.MemoryStack;
+import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sbs.modid.client.core.input.MouseKeeper;
-
-import java.nio.FloatBuffer;
 
 /**
  * "Keep Mouse Position": the cursor stays where it was across menu switches.
@@ -62,8 +59,7 @@ public abstract class KeepMousePositionMixin {
      * the accumulated deltas.
      */
     @Inject(method = "onMove", at = @At("HEAD"), cancellable = true)
-    private void sbs$guardMove(long windowHandle, double x, double y, double dx, double dy,
-                               CallbackInfo ci) {
+    private void sbs$guardMove(long windowHandle, double x, double y, CallbackInfo ci) {
         if (!this.mouseGrabbed) {
             String reason = MouseKeeper.teleportReason(x, y);
             if (reason != null) {
@@ -103,7 +99,8 @@ public abstract class KeepMousePositionMixin {
         this.mouseGrabbed = false;
         this.xpos = MouseKeeper.keptX();
         this.ypos = MouseKeeper.keptY();
-        InputConstants.releaseMouse(window, MouseKeeper.keptX(), MouseKeeper.keptY());
+        InputConstants.grabOrReleaseMouse(window, InputConstants.CURSOR_NORMAL,
+                MouseKeeper.keptX(), MouseKeeper.keptY());
         ci.cancel();
     }
 
@@ -125,7 +122,7 @@ public abstract class KeepMousePositionMixin {
 
     /**
      * The per-frame backstop: read where the cursor REALLY is and un-centre it. The transition's
-     * own cursor moves are set programmatically, and not every one of those reaches the callback – so a
+     * own cursor moves are set programmatically, and GLFW suppresses its callback for those – so a
      * centred cursor can sit there without {@code onMove} ever having said so.
      */
     @Inject(method = "handleAccumulatedMovement", at = @At("HEAD"))
@@ -147,33 +144,28 @@ public abstract class KeepMousePositionMixin {
         // then the window is over, so a check placed after it could never run. The absence of a
         // snap-back is the bug's whole footprint, and this is the only place it can be noticed.
         if (MouseKeeper.pendingMiss()) {
-            double[] now = cursor();
+            long handle = Minecraft.getInstance().getWindow().handle();
+            double[] mx = new double[1];
+            double[] my = new double[1];
+            GLFW.glfwGetCursorPos(handle, mx, my);
             sbs.modid.SkyblockSimplifiedSBS.LOGGER.info(
                     "[SBS][Mouse] Menu opened and the cursor was never corrected. kept={},{} "
                             + "expected centre={},{} cursor now={},{} (distance from kept {})",
                     Math.round(MouseKeeper.keptX()), Math.round(MouseKeeper.keptY()),
                     Math.round(MouseKeeper.guardCenterX()), Math.round(MouseKeeper.guardCenterY()),
-                    Math.round(now[0]), Math.round(now[1]),
-                    Math.round(Math.hypot(now[0] - MouseKeeper.keptX(), now[1] - MouseKeeper.keptY())));
+                    Math.round(mx[0]), Math.round(my[0]),
+                    Math.round(Math.hypot(mx[0] - MouseKeeper.keptX(), my[0] - MouseKeeper.keptY())));
         }
         if (!MouseKeeper.guarding()) {
             return;   // outside the post-open window - no native read on the ordinary frame
         }
         long handle = Minecraft.getInstance().getWindow().handle();
-        double[] now = cursor();
-        String reason = MouseKeeper.teleportReason(now[0], now[1]);
+        double[] cx = new double[1];
+        double[] cy = new double[1];
+        GLFW.glfwGetCursorPos(handle, cx, cy);
+        String reason = MouseKeeper.teleportReason(cx[0], cy[0]);
         if (reason != null) {
             snapBack(handle, reason);
-        }
-    }
-
-    /** Where the cursor really is, in window coordinates; only read inside the post-open window. */
-    private static double[] cursor() {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            FloatBuffer x = stack.callocFloat(1);
-            FloatBuffer y = stack.callocFloat(1);
-            SDLMouse.SDL_GetMouseState(x, y);
-            return new double[] {x.get(0), y.get(0)};
         }
     }
 
@@ -182,7 +174,7 @@ public abstract class KeepMousePositionMixin {
      *
      * <p><b>Refuses outright while the mouse is grabbed.</b> Both callers already check, so this is
      * belt and braces - but it is the check that matters most, because in grabbed mode the OS cursor
-     * is hidden and a cursor warp can turn into look movement. A snap-back that
+     * is hidden and GLFW turns a {@code glfwSetCursorPos} into look movement. A snap-back that
      * escaped into mouselook would not nudge a cursor, it would swing the camera by the distance
      * between the kept position and the centre, which on a 1080p screen is most of a full turn. The
      * mod is not allowed to move the player's view under any circumstances, so the prohibition lives
@@ -198,7 +190,7 @@ public abstract class KeepMousePositionMixin {
         MouseKeeper.consumeGuard();
         this.xpos = MouseKeeper.keptX();
         this.ypos = MouseKeeper.keptY();
-        SDLMouse.SDL_WarpMouseInWindow(windowHandle, (float) MouseKeeper.keptX(), (float) MouseKeeper.keptY());
+        GLFW.glfwSetCursorPos(windowHandle, MouseKeeper.keptX(), MouseKeeper.keptY());
         MouseKeeper.debug("snap-back", MouseKeeper.keptX(), MouseKeeper.keptY(), reason);
         // Stays at debug: this is the feature working, once per menu open, and a Hypixel menu opens
         // on every click. The line worth having at info is the one in sbs$guardFrame, for the case

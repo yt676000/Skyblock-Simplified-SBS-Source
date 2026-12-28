@@ -39,9 +39,9 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.19.5",
-		"minecraft": "26.3",
+		"minecraft": "26.2",
 		"java": ">=25",
 		"fabric-api": "*",
-		"mcef-modern": ">=0.3.4"
+		"mcef-modern": ">=0.3.3"
 	}
 }

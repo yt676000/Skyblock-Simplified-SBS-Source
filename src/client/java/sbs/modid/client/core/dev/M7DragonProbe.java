@@ -265,7 +265,7 @@ public final class M7DragonProbe {
             return;
         }
         particlePackets++;
-        ParticleOptions options = packet.particle();
+        ParticleOptions options = packet.getParticle();
         String type = typeId(options);
         particleTally.computeIfAbsent(type, key -> new int[1])[0]++;
 
@@ -274,10 +274,10 @@ public final class M7DragonProbe {
         String verdict = FLAME.equals(type) ? score(packet) : null;
         record(String.format(Locale.ROOT,
                 "particle type=%s n=%d pos=%.4f,%.4f,%.4f off=%.4f,%.4f,%.4f spd=%.4f%s%s",
-                type, packet.count(), packet.x(), packet.y(), packet.z(),
-                packet.xDist(), packet.yDist(), packet.zDist(), packet.xMaxSpeed(),
+                type, packet.getCount(), packet.getX(), packet.getY(), packet.getZ(),
+                packet.getXDist(), packet.getYDist(), packet.getZDist(), packet.getMaxSpeed(),
                 verdict == null ? "" : "  flame[" + verdict + "]",
-                packet.overrideLimiter() ? " limiter=override" : ""));
+                packet.isOverrideLimiter() ? " limiter=override" : ""));
     }
 
     /**
@@ -287,13 +287,13 @@ public final class M7DragonProbe {
      */
     private String score(ClientboundLevelParticlesPacket packet) {
         List<String> failed = new ArrayList<>(3);
-        if (packet.xMaxSpeed() != 0.0) {
+        if (packet.getMaxSpeed() != 0.0) {
             failed.add("speed");
         }
-        if (!whole(packet.x()) || !whole(packet.z())) {
+        if (!whole(packet.getX()) || !whole(packet.getZ())) {
             failed.add("wholeXZ");
         }
-        if (packet.count() == 0) {
+        if (packet.getCount() == 0) {
             failed.add("count0");   // the directional form: not what a fixed-count effect looks like
         }
         for (String criterion : failed) {

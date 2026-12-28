@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Shared key / mouse handling for the SBS keybind config ints — the one place that decides what a
@@ -67,7 +67,7 @@ public final class Keys {
     private Keys() {
     }
 
-    /** The key behind an event as a bind code. The game's own number is an SDL one - see {@link Glfw}. */
+    /** The key behind an event as a bind code. See {@link Glfw}. */
     public static int code(KeyEvent event) {
         return Glfw.fromSdl(event.key());
     }
@@ -124,7 +124,7 @@ public final class Keys {
     /**
      * Whether the bound key / mouse button is currently held.
      *
-     * <p>Mouse buttons are read straight from SDL rather than from {@code MouseHandler}'s
+     * <p>Mouse buttons are read straight from GLFW rather than from {@code MouseHandler}'s
      * left/right/middle flags: those are only updated while no screen is open, so a hold-and-click
      * feature inside a container (Slot Lock) would never see the button go down.
      */
@@ -134,8 +134,7 @@ public final class Keys {
         }
         int button = mouseButton(code);
         if (button >= 0) {
-            return Minecraft.getInstance().isWindowActive()
-                    && (SDLMouse.SDL_GetMouseState(null, null) & 1 << Glfw.buttonToSdl(button) - 1) != 0;
+            return GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), button) == GLFW.GLFW_PRESS;
         }
         return isKeyDown(code);
     }
@@ -163,7 +162,7 @@ public final class Keys {
             });
         }
         try {
-            return InputConstants.Type.KEYBOARD.getOrCreate(Glfw.toSdl(code)).getDisplayName();
+            return InputConstants.Type.KEYSYM.getOrCreate(Glfw.toSdl(code)).getDisplayName();
         } catch (Throwable t) {
             return Component.literal("Key " + code);
         }
@@ -172,7 +171,7 @@ public final class Keys {
     /**
      * The modifier bits ({@code SHIFT|CTRL|ALT}) currently held, in the stored layout.
      *
-     * <p>SDL hands modifiers to the key and mouse-button callbacks but not to the scroll one, so a
+     * <p>GLFW hands modifiers to the key and mouse-button callbacks but not to the scroll one, so a
      * wheel bind has to ask the keyboard itself. Same bit values as {@link #modifiers},
      * which is what {@link CommandKeybind#modifiers()} compares against.
      */
@@ -191,7 +190,6 @@ public final class Keys {
     }
 
     private static boolean isKeyDown(int key) {
-        int scancode = Glfw.toSdl(key);
-        return scancode != 0 && InputConstants.isKeyDown(scancode);
+        return key != 0 && InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
     }
 }

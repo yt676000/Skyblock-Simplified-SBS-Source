@@ -166,8 +166,10 @@ public final class GardenPlotsOverlay {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
-                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
+                com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
+                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
+                        com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
     }
 
     /** Whether the cursor sits over the window, so the container suppresses its own tooltip. */

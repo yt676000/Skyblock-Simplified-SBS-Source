@@ -10,7 +10,7 @@ package sbs.modid.client.core.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.resources.Identifier;
@@ -28,7 +28,7 @@ import sbs.modid.client.helper.visual.render.GradientPanes;
 public abstract class ChestPaneSlotsMixin {
 
     @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE", ordinal = 0,
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"))
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"))
     private void skyblockSimplified$chestWithoutPaneSlots(GuiGraphicsExtractor g, RenderPipeline pipeline,
             Identifier texture, int x, int y, float u, float v, int width, int height,
             int textureWidth, int textureHeight, Operation<Void> original) {

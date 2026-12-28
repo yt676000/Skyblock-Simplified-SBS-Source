@@ -76,18 +76,18 @@ public final class RiftOrbs {
     }
 
     public void onParticlePacket(ClientboundLevelParticlesPacket packet) {
-        if (packet.particle().getType() != ParticleTypes.WITCH) {
+        if (packet.getParticle().getType() != ParticleTypes.WITCH) {
             return;
         }
         long now = System.currentTimeMillis();
-        add(packet.x(), packet.y(), packet.z(), now);
+        add(packet.getX(), packet.getY(), packet.getZ(), now);
         if (!logged && !centres(now).isEmpty()) {
             logged = true;
             Vec3 at = centres(now).getFirst();
             SkyblockSimplifiedSBS.LOGGER.info(
                     "[SBS][RiftOrb] first orb at {} {} {}; packet count={} speed={} spread={} {} {}",
-                    Math.round(at.x), Math.round(at.y), Math.round(at.z), packet.count(),
-                    packet.xMaxSpeed(), packet.xDist(), packet.yDist(), packet.zDist());
+                    Math.round(at.x), Math.round(at.y), Math.round(at.z), packet.getCount(),
+                    packet.getMaxSpeed(), packet.getXDist(), packet.getYDist(), packet.getZDist());
         }
     }
 

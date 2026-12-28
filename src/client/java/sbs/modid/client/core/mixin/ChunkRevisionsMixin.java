@@ -44,7 +44,7 @@ public class ChunkRevisionsMixin {
 
     @Inject(method = "handleLevelChunkWithLight", at = @At("TAIL"))
     private void skyblockSimplified$chunkRevision(ClientboundLevelChunkWithLightPacket packet, CallbackInfo ci) {
-        ChunkRevisions.bump(packet.x(), packet.z());
+        ChunkRevisions.bump(packet.getX(), packet.getZ());
     }
 
     @Inject(method = "handleForgetLevelChunk", at = @At("TAIL"))

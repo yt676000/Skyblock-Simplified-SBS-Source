@@ -336,7 +336,7 @@ public final class ArmorSetsOverlay implements sbs.modid.client.core.config.Prof
             for (Component line : tooltip) {
                 parts.add(ClientTooltipComponent.create(line.getVisualOrderText()));
             }
-            g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle(), true);
+            g.tooltip(font, parts, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, SBSTheme.tooltipStyle());
         }
     }
 

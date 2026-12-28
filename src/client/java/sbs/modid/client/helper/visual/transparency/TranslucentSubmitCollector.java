@@ -24,9 +24,8 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
-import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -42,7 +41,7 @@ import java.util.List;
  * (body, armour, trims, cape, elytra, worn skull - all of them end in {@code submitModel}) gets its
  * colour alpha scaled, and held items, which carry no render type of their own here, are re-drawn
  * as translucent geometry. The render types themselves are swapped to their translucent twins by
- * the {@code RenderTypes} mixin while {@link OwnPlayerTransparency#scope} is set.
+ * the {@code RenderTypes} / {@code Sheets} mixins while {@link OwnPlayerTransparency#scope} is set.
  *
  * <p>One instance per collector order, reused every frame (render thread only), so the wrapper
  * itself allocates nothing while on. Name tags, text and shadows pass through untouched.
@@ -79,10 +78,15 @@ public final class TranslucentSubmitCollector implements SubmitNodeCollector {
     // ------------------------------------------------------------------ the faded submits
 
     static <S> void model(OrderedSubmitNodeCollector to, int alpha, Model<? super S> model, S state, PoseStack pose,
-                          RenderType renderType, int light, int overlay, int color, UvMapping uv,
-                          int outline) {
+                          RenderType renderType, int light, int overlay, int color, TextureAtlasSprite sprite,
+                          int outline, ModelFeatureRenderer.CrumblingOverlay crumbling) {
+        // The enchant glint is an additive pass that ignores alpha: drawn at full strength over a
+        // faded piece it would read as a solid shimmer, so it is left out while faded.
+        if (renderType == RenderTypes.armorEntityGlint() || renderType == RenderTypes.entityGlint()) {
+            return;
+        }
         to.submitModel(model, state, pose, renderType, light, overlay,
-                OwnPlayerTransparency.multiplyAlpha(color, alpha), uv, outline);
+                OwnPlayerTransparency.multiplyAlpha(color, alpha), sprite, outline, crumbling);
     }
 
     /**
@@ -119,14 +123,15 @@ public final class TranslucentSubmitCollector implements SubmitNodeCollector {
 
     @Override
     public <S> void submitModel(Model<? super S> model, S state, PoseStack pose, RenderType renderType, int light,
-                                int overlay, int color, UvMapping uv, int outline) {
-        model(delegate, alpha, model, state, pose, renderType, light, overlay, color, uv, outline);
+                                int overlay, int color, TextureAtlasSprite sprite, int outline,
+                                ModelFeatureRenderer.CrumblingOverlay crumbling) {
+        model(delegate, alpha, model, state, pose, renderType, light, overlay, color, sprite, outline, crumbling);
     }
 
     @Override
     public void submitItem(PoseStack pose, ItemDisplayContext context, int light, int overlay, int outline,
-                           int[] tints, ItemQuads quads, ItemStackRenderState.FoilType foil) {
-        item(delegate, alpha, pose, light, overlay, tints, quads.all());
+                           int[] tints, List<BakedQuad> quads, ItemStackRenderState.FoilType foil) {
+        item(delegate, alpha, pose, light, overlay, tints, quads);
     }
 
     // ------------------------------------------------------------------ passed through
@@ -146,19 +151,6 @@ public final class TranslucentSubmitCollector implements SubmitNodeCollector {
     public void submitText(PoseStack pose, float x, float y, FormattedCharSequence text, boolean shadow,
                            Font.DisplayMode mode, int light, int color, int background, int outline) {
         delegate.submitText(pose, x, y, text, shadow, mode, light, color, background, outline);
-    }
-
-    @Override
-    public void submitTextBackground(PoseStack pose, float x0, float y0, float x1, float y1, int color,
-                                     Font.DisplayMode mode, int light) {
-        delegate.submitTextBackground(pose, x0, y0, x1, y1, color, mode, light);
-    }
-
-    @Override
-    public <S> void submitCrumblingOverlay(Model<? super S> model, S state, PoseStack pose, RenderType renderType,
-                                           int light, int overlay, int color,
-                                           ModelFeatureRenderer.CrumblingOverlay crumbling) {
-        delegate.submitCrumblingOverlay(model, state, pose, renderType, light, overlay, color, crumbling);
     }
 
     @Override
@@ -183,8 +175,8 @@ public final class TranslucentSubmitCollector implements SubmitNodeCollector {
     }
 
     @Override
-    public void submitBreakingBlockModel(PoseStack pose, List<BlockStateModelPart> parts, int progress, boolean flag) {
-        delegate.submitBreakingBlockModel(pose, parts, progress, flag);
+    public void submitBreakingBlockModel(PoseStack pose, List<BlockStateModelPart> parts, int progress) {
+        delegate.submitBreakingBlockModel(pose, parts, progress);
     }
 
     @Override
@@ -222,14 +214,15 @@ public final class TranslucentSubmitCollector implements SubmitNodeCollector {
 
         @Override
         public <S> void submitModel(Model<? super S> model, S state, PoseStack pose, RenderType renderType, int light,
-                                    int overlay, int color, UvMapping uv, int outline) {
-            model(delegate, alpha, model, state, pose, renderType, light, overlay, color, uv, outline);
+                                    int overlay, int color, TextureAtlasSprite sprite, int outline,
+                                    ModelFeatureRenderer.CrumblingOverlay crumbling) {
+            model(delegate, alpha, model, state, pose, renderType, light, overlay, color, sprite, outline, crumbling);
         }
 
         @Override
         public void submitItem(PoseStack pose, ItemDisplayContext context, int light, int overlay, int outline,
-                               int[] tints, ItemQuads quads, ItemStackRenderState.FoilType foil) {
-            item(delegate, alpha, pose, light, overlay, tints, quads.all());
+                               int[] tints, List<BakedQuad> quads, ItemStackRenderState.FoilType foil) {
+            item(delegate, alpha, pose, light, overlay, tints, quads);
         }
 
         @Override
@@ -247,19 +240,6 @@ public final class TranslucentSubmitCollector implements SubmitNodeCollector {
         public void submitText(PoseStack pose, float x, float y, FormattedCharSequence text, boolean shadow,
                                Font.DisplayMode mode, int light, int color, int background, int outline) {
             delegate.submitText(pose, x, y, text, shadow, mode, light, color, background, outline);
-        }
-
-        @Override
-        public void submitTextBackground(PoseStack pose, float x0, float y0, float x1, float y1, int color,
-                                         Font.DisplayMode mode, int light) {
-            delegate.submitTextBackground(pose, x0, y0, x1, y1, color, mode, light);
-        }
-
-        @Override
-        public <S> void submitCrumblingOverlay(Model<? super S> model, S state, PoseStack pose, RenderType renderType,
-                                               int light, int overlay, int color,
-                                               ModelFeatureRenderer.CrumblingOverlay crumbling) {
-            delegate.submitCrumblingOverlay(model, state, pose, renderType, light, overlay, color, crumbling);
         }
 
         @Override
@@ -284,8 +264,8 @@ public final class TranslucentSubmitCollector implements SubmitNodeCollector {
         }
 
         @Override
-        public void submitBreakingBlockModel(PoseStack pose, List<BlockStateModelPart> parts, int progress, boolean flag) {
-            delegate.submitBreakingBlockModel(pose, parts, progress, flag);
+        public void submitBreakingBlockModel(PoseStack pose, List<BlockStateModelPart> parts, int progress) {
+            delegate.submitBreakingBlockModel(pose, parts, progress);
         }
 
         @Override

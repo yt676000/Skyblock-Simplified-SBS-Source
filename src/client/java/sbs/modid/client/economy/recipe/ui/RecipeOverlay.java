@@ -219,8 +219,10 @@ public final class RecipeOverlay {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
-                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
+                com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
+                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,
+                        com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
     }
 
     // ------------------------------------------------------------------
@@ -538,7 +540,7 @@ public final class RecipeOverlay {
             components.add(ClientTooltipComponent.create(line.getVisualOrderText()));
         }
         g.tooltip(font, components, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,
-                sbs.modid.client.ui.theme.SBSTheme.tooltipStyle(), true);
+                sbs.modid.client.ui.theme.SBSTheme.tooltipStyle());
     }
 
     /**

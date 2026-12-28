@@ -1,26 +1,25 @@
 #version 330
-#extension GL_ARB_separate_shader_objects : require
 
 // Wings with less than full opacity: as many pixels as the vertex alpha says stay, the others are left out
 // in an even pattern on the screen. What stays is solid and writes its depth, what is left out does not.
 
-#include <minecraft:fog.glsl>
-#include <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
 
 uniform sampler2D Sampler0;
 
-layout(location = 0) in float sphericalVertexDistance;
-layout(location = 1) in float cylindricalVertexDistance;
+in float sphericalVertexDistance;
+in float cylindricalVertexDistance;
 #ifdef PER_FACE_LIGHTING
-layout(location = 2) in vec4 vertexPerFaceColorBack;
-layout(location = 3) in vec4 vertexPerFaceColorFront;
+in vec4 vertexPerFaceColorBack;
+in vec4 vertexPerFaceColorFront;
 #else
-layout(location = 2) in vec4 vertexColor;
+in vec4 vertexColor;
 #endif
-layout(location = 4) in vec4 lightMapColor;
-layout(location = 6) in vec2 texCoord0;
+in vec4 lightMapColor;
+in vec2 texCoord0;
 
-layout(location = 0) out vec4 fragColor;
+out vec4 fragColor;
 
 // 0..63/64, every value once in 8 x 8 pixels and neighbours far apart.
 float threshold(ivec2 pixel) {

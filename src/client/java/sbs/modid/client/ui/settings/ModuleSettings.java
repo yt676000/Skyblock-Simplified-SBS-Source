@@ -585,7 +585,7 @@ public final class ModuleSettings {
                             java.nio.file.Path dir = sbs.modid.client.core.config.SBSFiles.scannerDir();
                             try {
                                 java.nio.file.Files.createDirectories(dir);
-                                com.mojang.blaze3d.Blaze3D.openPath(dir);
+                                net.minecraft.util.Util.getPlatform().openPath(dir);
                             } catch (Exception e) {
                                 sbs.modid.SkyblockSimplifiedSBS.LOGGER.warn("[SBS][Scanner] could not open {}: {}",
                                         dir, e.toString());

@@ -98,7 +98,7 @@ public final class ArmorLayer extends RenderLayer<AvatarRenderState, PlayerModel
 
     private static void turnAround(PoseStack pose, float x, float y, float z, float xRot, float zRot) {
         pose.translate(x, y, z);
-        pose.rotate(TURN.rotationX(xRot).rotateZ(zRot));
+        pose.mulPose(TURN.rotationX(xRot).rotateZ(zRot));
         pose.translate(-x, -y, -z);
     }
 }

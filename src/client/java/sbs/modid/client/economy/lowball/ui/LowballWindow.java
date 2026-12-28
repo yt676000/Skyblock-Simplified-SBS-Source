@@ -600,8 +600,8 @@ public final class LowballWindow {
 
     private static boolean isCtrlDown() {
         var window = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
-                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
+        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
     }
 
     private static int clamp(int value, int min, int max) {

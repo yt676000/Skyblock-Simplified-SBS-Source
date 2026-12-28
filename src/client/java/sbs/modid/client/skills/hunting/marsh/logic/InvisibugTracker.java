@@ -63,11 +63,11 @@ public final class InvisibugTracker {
         LocalPlayer player = Minecraft.getInstance().player;
         // Two blocks more than the range, so a circle is known by the time the player is near enough.
         double reach = MAX_RANGE + 2;
-        if (player == null || packet.count() != 1 || packet.particle().getType() != ParticleTypes.CRIT
-                || player.distanceToSqr(packet.x(), packet.y(), packet.z()) > reach * reach) {
+        if (player == null || packet.getCount() != 1 || packet.getParticle().getType() != ParticleTypes.CRIT
+                || player.distanceToSqr(packet.getX(), packet.getY(), packet.getZ()) > reach * reach) {
             return;
         }
-        circles.add(packet.x(), packet.y(), packet.z(), System.currentTimeMillis());
+        circles.add(packet.getX(), packet.getY(), packet.getZ(), System.currentTimeMillis());
     }
 
     public void onClientTick() {

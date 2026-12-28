@@ -8,21 +8,19 @@
 
 package sbs.modid.client.helper.visual.logic;
 
-import com.mojang.blaze3d.platform.Monitor;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.sdl.SDLVideo;
-import org.lwjgl.system.MemoryStack;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWVidMode;
+import org.lwjgl.PointerBuffer;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.ConfigManager;
-
-import java.nio.IntBuffer;
 
 /**
  * Borderless window mode (Visuals): strips the window decorations and stretches the window over the
  * monitor it is on – alt-tab friendly "fullscreen" without the exclusive-fullscreen mode switch.
  *
- * <p>Pure SDL: window border off + position/size set to the monitor bounds; turning it off
+ * <p>Pure GLFW: {@code GLFW_DECORATED} off + position/size set to the monitor bounds; turning it off
  * restores the decorations and the exact windowed rectangle from before. Skipped entirely while the
  * game is in real fullscreen (F11) – the two modes would fight over the window. Applied on toggle
  * and once at startup (deferred to the client thread, after the window exists).
@@ -33,13 +31,8 @@ import java.nio.IntBuffer;
  * anything else that takes the foreground, minimises the game instead of just leaving it behind the
  * Start menu. Making the window a single pixel taller than the monitor fails that test, so Windows
  * treats it as the ordinary window it is – and the extra row of pixels sits below the bottom edge of
- * the screen, where nothing is visible anyway.
- *
- * <h2>Why a maximized window is restored first</h2>
- * SDL does not move or resize a maximized window: the request is kept until the window leaves that
- * state. The border goes and nothing else happens, so the player sees a window without a title bar
- * that still stops at the taskbar. {@link #leaveMaximized} takes the window out of it before any
- * geometry is set, and switching borderless off maximizes it again.
+ * the screen, where nothing is visible anyway. {@code GLFW_AUTO_ICONIFY} is switched off for the
+ * same reason on the GLFW side.
  *
  * <p>Because "the window changed size on its own" can also come from the desktop environment (a
  * resolution or DPI change, a monitor waking up), {@link #onClientTick} re-asserts the rectangle
@@ -57,8 +50,6 @@ public final class BorderlessWindow {
     private static int restoreY;
     private static int restoreW;
     private static int restoreH;
-    /** Whether the window was maximized when borderless took it over. */
-    private static boolean restoreMaximized;
 
     /** The rectangle borderless mode last asked for – what {@link #onClientTick} holds the window to. */
     private static int targetX;
@@ -89,7 +80,7 @@ public final class BorderlessWindow {
         try {
             Minecraft minecraft = Minecraft.getInstance();
             Window window = minecraft.getWindow();
-            if (window == null || fullscreen(window)) {
+            if (window == null || window.isFullscreen()) {
                 return; // real fullscreen owns the window - the toggle applies after leaving it
             }
             long handle = window.handle();
@@ -98,30 +89,31 @@ public final class BorderlessWindow {
                 restoreY = window.getY();
                 restoreW = window.getWidth();
                 restoreH = window.getHeight();
-                Monitor monitor = window.findBestMonitor();
-                if (monitor == null) {
+                long monitor = monitorUnder(window);
+                GLFWVidMode mode = GLFW.glfwGetVideoMode(monitor);
+                if (mode == null) {
                     return;
                 }
-                restoreMaximized = leaveMaximized(handle);
-                if (restoreMaximized) {
-                    readRestoreRectangle(handle);
-                }
-                targetX = monitor.x();
-                targetY = monitor.y();
-                targetW = monitor.w();
+                int[] mx = new int[1];
+                int[] my = new int[1];
+                GLFW.glfwGetMonitorPos(monitor, mx, my);
+                targetX = mx[0];
+                targetY = my[0];
+                targetW = mode.width();
                 // The overhanging pixel that keeps Windows from managing this as a fullscreen app.
-                targetH = monitor.h() + (WINDOWS ? 1 : 0);
-                SDLVideo.SDL_SetWindowBordered(handle, false);
-                SDLVideo.SDL_SetWindowPosition(handle, targetX, targetY);
-                SDLVideo.SDL_SetWindowSize(handle, targetW, targetH);
+                targetH = mode.height() + (WINDOWS ? 1 : 0);
+                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
+                // Only meaningful for real fullscreen windows, but harmless here and free insurance
+                // against GLFW itself iconifying the game the moment it loses focus.
+                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_AUTO_ICONIFY, GLFW.GLFW_FALSE);
+                GLFW.glfwSetWindowPos(handle, targetX, targetY);
+                GLFW.glfwSetWindowSize(handle, targetW, targetH);
                 applied = true;
             } else if (!on && applied) {
-                SDLVideo.SDL_SetWindowBordered(handle, true);
-                SDLVideo.SDL_SetWindowPosition(handle, restoreX, restoreY);
-                SDLVideo.SDL_SetWindowSize(handle, Math.max(320, restoreW), Math.max(240, restoreH));
-                if (restoreMaximized) {
-                    SDLVideo.SDL_MaximizeWindow(handle);
-                }
+                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
+                GLFW.glfwSetWindowAttrib(handle, GLFW.GLFW_AUTO_ICONIFY, GLFW.GLFW_TRUE);
+                GLFW.glfwSetWindowPos(handle, restoreX, restoreY);
+                GLFW.glfwSetWindowSize(handle, Math.max(320, restoreW), Math.max(240, restoreH));
                 applied = false;
                 // The decorations are back, so there is a title bar to paint again - and the frame
                 // Windows just rebuilt is not guaranteed to have kept our caption colours.
@@ -143,59 +135,46 @@ public final class BorderlessWindow {
         }
         try {
             Window window = Minecraft.getInstance().getWindow();
-            if (window == null || fullscreen(window)) {
+            if (window == null || window.isFullscreen()) {
                 return;
             }
             long handle = window.handle();
-            if (window.isIconified()) {
+            if (GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE) {
                 return;
             }
             if (window.getX() == targetX && window.getY() == targetY
                     && window.getWidth() == targetW && window.getHeight() == targetH) {
                 return;
             }
-            leaveMaximized(handle);
-            SDLVideo.SDL_SetWindowPosition(handle, targetX, targetY);
-            SDLVideo.SDL_SetWindowSize(handle, targetW, targetH);
+            GLFW.glfwSetWindowPos(handle, targetX, targetY);
+            GLFW.glfwSetWindowSize(handle, targetW, targetH);
         } catch (Throwable t) {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS] borderless window re-apply failed", t);
         }
     }
 
-    /**
-     * Takes the window out of the maximized state, in which SDL holds back every size and position
-     * request. Waits for the window system, so the caller's next call acts on a normal window.
-     *
-     * @return whether the window was maximized
-     */
-    private static boolean leaveMaximized(long handle) {
-        if ((SDLVideo.SDL_GetWindowFlags(handle) & SDLVideo.SDL_WINDOW_MAXIMIZED) == 0) {
-            return false;
+    /** The monitor whose area contains the window centre; primary monitor when none matches. */
+    private static long monitorUnder(Window window) {
+        long primary = GLFW.glfwGetPrimaryMonitor();
+        int cx = window.getX() + window.getWidth() / 2;
+        int cy = window.getY() + window.getHeight() / 2;
+        PointerBuffer monitors = GLFW.glfwGetMonitors();
+        if (monitors == null) {
+            return primary;
         }
-        SDLVideo.SDL_RestoreWindow(handle);
-        SDLVideo.SDL_SyncWindow(handle);
-        return true;
-    }
-
-    /** The normal rectangle a just un-maximized window went back to. Read from SDL: the game's own
-     * copy is only updated once the window events are processed. */
-    private static void readRestoreRectangle(long handle) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            IntBuffer a = stack.mallocInt(1);
-            IntBuffer b = stack.mallocInt(1);
-            if (SDLVideo.SDL_GetWindowPosition(handle, a, b)) {
-                restoreX = a.get(0);
-                restoreY = b.get(0);
+        for (int i = 0; i < monitors.limit(); i++) {
+            long monitor = monitors.get(i);
+            GLFWVidMode mode = GLFW.glfwGetVideoMode(monitor);
+            if (mode == null) {
+                continue;
             }
-            if (SDLVideo.SDL_GetWindowSize(handle, a, b)) {
-                restoreW = a.get(0);
-                restoreH = b.get(0);
+            int[] mx = new int[1];
+            int[] my = new int[1];
+            GLFW.glfwGetMonitorPos(monitor, mx, my);
+            if (cx >= mx[0] && cx < mx[0] + mode.width() && cy >= my[0] && cy < my[0] + mode.height()) {
+                return monitor;
             }
         }
-    }
-
-    /** Whether the game itself holds the window in fullscreen, exclusive or its own borderless one. */
-    private static boolean fullscreen(Window window) {
-        return Minecraft.getInstance().options.fullscreen().get() || window.isExclusiveFullscreen();
+        return primary;
     }
 }

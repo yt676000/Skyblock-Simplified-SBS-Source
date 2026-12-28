@@ -108,11 +108,11 @@ public final class ParticleLimiter {
 
     /** {@code handleParticleEvent}, main-thread invocation, before the particles are spawned. */
     public static void beginPacket(ClientboundLevelParticlesPacket p) {
-        if (!cfg().limitSpam || p == null || p.particle() == null) {
+        if (!cfg().limitSpam || p == null || p.getParticle() == null) {
             return;
         }
         packet = p;
-        packetSlot = BuiltInRegistries.PARTICLE_TYPE.getId(p.particle().getType());
+        packetSlot = BuiltInRegistries.PARTICLE_TYPE.getId(p.getParticle().getType());
         packetVerdict = 0;
     }
 

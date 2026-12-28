@@ -2188,7 +2188,7 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
             }
             g.tooltip(font, parts, mouseX, mouseY,
                     net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
-                    SBSTheme.tooltipStyle(), true);
+                    SBSTheme.tooltipStyle());
         }
     }
 

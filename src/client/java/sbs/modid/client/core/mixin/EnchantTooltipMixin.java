@@ -143,8 +143,8 @@ public abstract class EnchantTooltipMixin {
 
     private static boolean sbs$shiftDown() {
         var window = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)
-                || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+        return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
+                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
     }
 
     // ------------------------------------------------------------------

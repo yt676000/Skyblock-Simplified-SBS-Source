@@ -184,7 +184,7 @@ public final class ParticleProbe {
         }
         packets++;
 
-        ParticleOptions options = packet.particle();
+        ParticleOptions options = packet.getParticle();
         String type = typeId(options);
         tally.computeIfAbsent(type, k -> new int[1])[0]++;
 
@@ -199,18 +199,18 @@ public final class ParticleProbe {
         StringBuilder line = new StringBuilder(160);
         line.append("t=").append(System.currentTimeMillis() - armedAt)
                 .append(" type=").append(type)
-                .append(" n=").append(packet.count())
+                .append(" n=").append(packet.getCount())
                 .append(String.format(Locale.ROOT, " pos=%.3f,%.3f,%.3f",
-                        packet.x(), packet.y(), packet.z()))
+                        packet.getX(), packet.getY(), packet.getZ()))
                 .append(String.format(Locale.ROOT, " off=%.4f,%.4f,%.4f",
-                        packet.xDist(), packet.yDist(), packet.zDist()))
-                .append(String.format(Locale.ROOT, " spd=%.4f", packet.xMaxSpeed()));
-        if (packet.count() == 0) {
+                        packet.getXDist(), packet.getYDist(), packet.getZDist()))
+                .append(String.format(Locale.ROOT, " spd=%.4f", packet.getMaxSpeed()));
+        if (packet.getCount() == 0) {
             // The directional form: the offsets are a velocity, so spell the unit vector out rather
             // than leaving whoever reads this file to normalise three columns by hand.
             appendDirection(line, packet);
         }
-        if (packet.overrideLimiter()) {
+        if (packet.isOverrideLimiter()) {
             line.append(" limiter=override");
         }
         if (packet.alwaysShow()) {
@@ -223,9 +223,9 @@ public final class ParticleProbe {
 
     /** The normalised offset vector, which for a {@code count == 0} packet is the direction it points. */
     private static void appendDirection(StringBuilder line, ClientboundLevelParticlesPacket packet) {
-        double dx = packet.xDist();
-        double dy = packet.yDist();
-        double dz = packet.zDist();
+        double dx = packet.getXDist();
+        double dy = packet.getYDist();
+        double dz = packet.getZDist();
         double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (length <= 1.0E-6) {
             line.append(" dir=none");

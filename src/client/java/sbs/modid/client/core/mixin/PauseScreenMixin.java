@@ -87,8 +87,9 @@ public abstract class PauseScreenMixin extends Screen {
     }
 
     /** Persists the per-button layout however the editor is left – Escape included. */
-    @Inject(method = "removed", at = @At("HEAD"))
-    private void skyblockSimplified$saveLayout(CallbackInfo ci) {
+    @Override
+    public void removed() {
+        super.removed();
         if (skyblockSimplified$editor != null) {
             PauseMenuStyles.save();
         }

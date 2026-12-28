@@ -168,7 +168,7 @@ public final class WardrobePictures {
         View view = view(item);
         PoseStack pose = new PoseStack();
         pose.scale(-PIXELS_PER_BLOCK, PIXELS_PER_BLOCK, PIXELS_PER_BLOCK);
-        pose.rotate(new Quaternionf().rotateX((float) Math.toRadians(view.pitch)).rotateY((float) Math.toRadians(view.yaw)));
+        pose.mulPose(new Quaternionf().rotateX((float) Math.toRadians(view.pitch)).rotateY((float) Math.toRadians(view.yaw)));
         PoseStack.Pose at = pose.last();
         figure(item, at, canvas);
         canvas.frame(true);

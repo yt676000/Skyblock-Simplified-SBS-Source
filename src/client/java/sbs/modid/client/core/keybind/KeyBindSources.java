@@ -91,7 +91,7 @@ public final class KeyBindSources {
         int button = Keys.mouseButton(code);
         InputConstants.Key key = code == 0 ? InputConstants.UNKNOWN
                 : button >= 0 ? InputConstants.Type.MOUSE.getOrCreate(Glfw.buttonToSdl(button))
-                : InputConstants.Type.KEYBOARD.getOrCreate(Glfw.toSdl(code));
+                : InputConstants.Type.KEYSYM.getOrCreate(Glfw.toSdl(code));
         mapping.setKey(key);
         KeyMapping.resetMapping();
         options.save();
@@ -106,7 +106,7 @@ public final class KeyBindSources {
             return 0;
         }
         return switch (key.getType()) {
-            case KEYBOARD -> Math.max(0, Glfw.fromSdl(key.getValue()));
+            case KEYSYM -> Math.max(0, Glfw.fromSdl(key.getValue()));
             case MOUSE -> Keys.ofMouseButton(Glfw.buttonFromSdl(key.getValue()));
             default -> 0;
         };

@@ -1,5 +1,4 @@
 #version 330
-#extension GL_ARB_separate_shader_objects : require
 
 // Frame Warp (developer prototype): re-aims the finished world image by the mouse movement that
 // arrived after the frame's camera was fixed. Pure rotation, so no depth is needed: every output
@@ -16,9 +15,9 @@ layout(std140) uniform FrameWarpInfo {
     vec4 Col2;
 };
 
-layout(location = 0) in vec2 texCoord;
+in vec2 texCoord;
 
-layout(location = 0) out vec4 fragColor;
+out vec4 fragColor;
 
 void main() {
     vec2 ndc = texCoord * 2.0 - 1.0;
