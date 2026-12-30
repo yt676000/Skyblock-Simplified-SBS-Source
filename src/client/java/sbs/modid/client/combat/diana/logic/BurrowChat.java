@@ -232,9 +232,14 @@ public final class BurrowChat {
         // Payouts are booked first and the line still falls through: a burrow's reward line also
         // classifies the burrow below. Mob drops only in the Hub, where the creatures are.
         DianaLoot.Loot loot = DianaLoot.parse(text);
-        if (loot != null && (loot.source() != DianaLoot.Source.MOB || SkyBlockLocation.onIsland("Hub"))) {
+        if (loot != null && loot.source() == DianaLoot.Source.MOB && !SkyBlockLocation.onIsland("Hub")) {
+            loot = null;
+        }
+        if (loot != null) {
             DianaTracker.getInstance().onLoot(loot);
         }
+        // The party-command counts read every line: loot share, shard and dye lines as well.
+        DianaStats.getInstance().onChat(text, loot);
 
         // The finish line carries "(10/10)" too, so it is tested before the progress line.
         if (CHAIN_DONE.matcher(text).matches()) {

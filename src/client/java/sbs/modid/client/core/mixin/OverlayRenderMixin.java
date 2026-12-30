@@ -95,6 +95,10 @@ public abstract class OverlayRenderMixin {
             if (sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().covers(container)) {
                 return;
             }
+            // And the case opening: its backdrop is see-through, and a chest total would name the drops.
+            if (sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance().isActive(container)) {
+                return;
+            }
             // Worked out once and handed to the three Bazaar passes below. Each of them used to ask
             // the same question of the same screen, separately, every frame.
             boolean bazaar = BazaarOrderTracker.isBazaarGui(frame.normalised());

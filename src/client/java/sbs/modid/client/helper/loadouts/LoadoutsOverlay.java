@@ -2393,6 +2393,7 @@ public final class LoadoutsOverlay implements sbs.modid.client.core.config.Profi
             PreviewMirror.clear(preview);
             previewMirrored = false;
         }
+        sbs.modid.client.helper.wings.CyberWings.setLoadoutMirrors(mirror);
         float lookX = mouseX;
         float lookY = mouseY;
         if (hud != null) {

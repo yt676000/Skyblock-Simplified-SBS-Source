@@ -30,6 +30,12 @@ final class BodyParticles {
     private static final float WING_LAG = 0.45f;
     /** Aura particles are carried along for the most part. */
     private static final float AURA_LAG = 0.22f;
+    /** Glyphs live long and are large: left further behind, they would reach the camera of a runner and fill the view. */
+    private static final float GLYPH_LAG = 0.04f;
+
+    /** The glyphs' cells in {@code textures/wings/particles.png}, its third row. */
+    static final int FIRST_GLYPH = 16;
+    static final int GLYPHS = 8;
 
     private final SplittableRandom random = new SplittableRandom();
     private final float[] x = new float[CAPACITY];
@@ -81,7 +87,7 @@ final class BodyParticles {
                 remove(i);
                 continue;
             }
-            float own = lag * (aura[i] ? AURA_LAG : WING_LAG);
+            float own = lag * (aura[i] ? AURA_LAG : cell[i] >= FIRST_GLYPH ? GLYPH_LAG : WING_LAG);
             float turn = orbit[i] * dt;
             float px = x[i];
             x[i] = px - z[i] * turn + vx[i] * dt - movedX * own;
@@ -107,8 +113,31 @@ final class BodyParticles {
         return random.nextInt(bound);
     }
 
-    /** One particle off a feather; {@code at} is in the wearer's space, {@code painted} = in its own colours. */
+    /** A letter that comes off a page to its front or its back, floats up and fades, like those around an enchanting table. */
+    private void shedGlyph(Vector3f at, int rgb) {
+        // Mostly backwards, or the wings would hide most of them from the camera behind the wearer.
+        float away = random(3) == 0 ? 1 : -1;
+        int i = add(at.add(0, away * 2.5f, 0), random(1.8f, 3f));
+        if (i < 0) {
+            return;
+        }
+        float speed = away * random(1f, 3f);
+        vx[i] = -sin * speed + random(-1f, 1f);
+        vz[i] = cos * speed + random(-1f, 1f);
+        vy[i] = random(4f, 7.5f);
+        cell[i] = FIRST_GLYPH + random(GLYPHS);
+        color[i] = rgb;
+        size[i] = random(0.45f, 0.65f);
+        spin[i] = random(-0.35f, 0.35f);
+        roll[i] = random(-0.25f, 0.25f);
+    }
+
+    /** One particle off a wing; {@code at} is in the wearer's space, {@code painted} = in its own colours. */
     void shed(WingStyle.Shed shed, Vector3f at, boolean painted, int rgb) {
+        if (shed == WingStyle.Shed.GLYPHS) {
+            shedGlyph(at, rgb);
+            return;
+        }
         boolean flame = shed == WingStyle.Shed.FLAMES;
         int i = add(at, flame ? random(0.8f, 1.6f) : random(1.2f, 2.2f));
         if (i < 0) {

@@ -17,7 +17,9 @@ import sbs.modid.client.core.command.SBSCommands;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.util.ChatTag;
+import sbs.modid.client.helper.timers.ServerWorldTime;
 import sbs.modid.client.social.chat.logic.ActiveChannel;
+import sbs.modid.client.social.chat.logic.ChatWaypoints;
 import sbs.modid.client.social.chat.logic.SBSChat;
 import sbs.modid.client.social.chat.model.SendChannel;
 
@@ -64,6 +66,11 @@ import java.util.regex.Pattern;
  * client puts into a channel other people read. It is plain text and sits before the coordinates, so
  * a pattern looking for the numbers still finds them; a player who would rather not carry it turns
  * it off in one place for the whole mod.
+ *
+ * <p>After the coordinates comes the server the player is on, {@code [mini24CD]}, so a receiving
+ * SBS draws the waypoint only on that instance and holds it until its player gets there - see
+ * {@code ChatWaypoints}. It sits before the note, so it is never what gets cut, and is left out while
+ * Streamer Mode hides the server id.
  *
  * <h2>Block position, not the camera</h2>
  *
@@ -210,8 +217,11 @@ public final class SendCoords {
         }
 
         BlockPos pos = player.blockPosition();
-        Fitted fitted = fit(coordinates(format, pos.getX(), pos.getY(), pos.getZ()),
-                clean(note), room(channel));
+        // The server travels with the coordinates, not the note: it is part of where the spot is,
+        // so it is never what gives way when the line is too long.
+        String coords = withServer(coordinates(format, pos.getX(), pos.getY(), pos.getZ()),
+                serverToSend());
+        Fitted fitted = fit(coords, clean(note), room(channel));
         if (fitted == null) {
             warn("Your coordinate format is too long to send - shorten it in the SBS settings.");
             return;
@@ -261,6 +271,35 @@ public final class SendCoords {
     static boolean usable(String format) {
         return format != null && format.contains("%x%") && format.contains("%y%")
                 && format.contains("%z%");
+    }
+
+    /**
+     * The instance to name after the coordinates, or {@code null} for none: the setting is off,
+     * Streamer Mode is hiding the server id (putting it in a chat line would undo exactly that), or
+     * the tab list names no server - outside Hypixel, or in the second after a warp.
+     */
+    private static String serverToSend() {
+        if (!cfg().includeServer) {
+            return null;
+        }
+        SBSConfig.StreamerSettings streamer = ConfigManager.getInstance().get().streamer;
+        if (streamer.enabled && streamer.hideServerId) {
+            return null;
+        }
+        return ServerWorldTime.serverName();
+    }
+
+    /**
+     * {@code coordinates} with {@code " [mini24CD]"} after them, or unchanged when {@code server} is
+     * not an instance name. Checked against the same pattern the receiving side reads, so nothing
+     * the tab list happens to say can put arbitrary text into the line. Pure.
+     */
+    static String withServer(String coordinates, String server) {
+        String id = ChatWaypoints.serverTagIn(server);
+        if (id == null || !id.equals(server)) {
+            return coordinates;
+        }
+        return coordinates + " [" + id + "]";
     }
 
     /** The block position through a format known to be {@link #usable}. */

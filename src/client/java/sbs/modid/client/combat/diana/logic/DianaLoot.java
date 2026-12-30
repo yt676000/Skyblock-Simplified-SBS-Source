@@ -87,6 +87,11 @@ public final class DianaLoot {
         SHIMMERING_WOOL("Shimmering Wool", "SHIMMERING_WOOL", Source.MOB),
         HILT_OF_REVELATIONS("Hilt of Revelations", "HILT_OF_REVELATIONS", Source.MOB),
         CRETAN_URN("Cretan Urn", "CRETAN_URN", Source.MOB),
+        /**
+         * The Sphinx's book. Neither its drop line nor its Bazaar id has been captured: the line is
+         * assumed to be "RARE DROP! Enchanted Book (Looting VII)" and the id the usual enchantment key.
+         */
+        LOOTING_7("Looting VII", "ENCHANTMENT_LOOTING_7", Source.MOB),
         /** Sack only - see {@link DianaLoot#sackGain}. */
         ANCIENT_CLAW("Ancient Claw", "ANCIENT_CLAW", Source.MOB, true),
         /** Sack only - see {@link DianaLoot#sackGain}. */
@@ -237,6 +242,7 @@ public final class DianaLoot {
             out.put(item.displayName().toLowerCase(Locale.ROOT), item);
         }
         out.put("chimera", Item.CHIMERA);
+        out.put("looting 7", Item.LOOTING_7);
         return Map.copyOf(out);
     }
 

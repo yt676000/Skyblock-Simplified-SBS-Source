@@ -34,7 +34,7 @@ final class WornPieces {
 
     private WingStyle wingStyle;
     /** {@code null} for none, or for wings that are no baked model. */
-    private WornPiece wings;
+    WornPiece wings;
     /** The Dragon Armour's own, {@code null} for none. */
     private WornPiece armorTail;
     private final Map<WornKind.Slot, WornKind> kinds = new EnumMap<>(WornKind.Slot.class);
@@ -59,8 +59,12 @@ final class WornPieces {
             wings.rig.update(input, new BakedRig.Tuning(settings.idleAnimation, settings.walkAnimation,
                     settings.sprintAnimation, settings.sneakAnimation, settings.jumpAnimation, settings.speedPercent / 100f,
                     settings.strengthPercent / 100f, settings.fallSpeed() / 100f,
-                    settings.fallSpeed() / 100f, settings.backAngle(), settings.sprintFold(), settings.rowingFlight), seconds);
+                    settings.fallSpeed() / 100f, settings.backAngle(), settings.sprintFold(), settings.rowingFlight,
+                    settings.stopSpeed() / 100f, settings.engineBackInSprint), seconds);
             wings.colors(settings, settings.originalColors, step(input, settings, seconds), light(wings, settings.glowPercent));
+            if (settings.separateCoreLight) {
+                wings.core(settings.coreFollowsPalette ? -1 : settings.coreColor & 0xFFFFFF, light(wings, settings.coreLightPercent));
+            }
             wings.place(settings.sizePercent / 100f, back - WingRenderer.BARE_BACK + settings.distance(), settings.height());
         }
         // Behind the middle of the wings, or the two would stand in each other.
@@ -72,6 +76,21 @@ final class WornPieces {
         WornPiece head = pieces.get(WornKind.Slot.HEAD);
         if (head != null) {
             head.look(kinds.get(WornKind.Slot.HEAD) == WornKind.HALO ? followed(pitch) - pitch : 0);
+        }
+    }
+
+    /** Puts every part whose colours run on the shared clock, if the player chose it. */
+    void syncColors(SBSConfig.WardrobeSettings wardrobe, long nowNanos) {
+        syncColors(wings, wardrobe, nowNanos);
+        syncColors(armorTail, wardrobe, nowNanos);
+        for (WornPiece piece : pieces.values()) {
+            syncColors(piece, wardrobe, nowNanos);
+        }
+    }
+
+    private static void syncColors(WornPiece piece, SBSConfig.WardrobeSettings wardrobe, long nowNanos) {
+        if (piece != null && piece.runs()) {
+            piece.chroma = ColorSync.chroma(wardrobe, piece.chroma, nowNanos);
         }
     }
 
@@ -90,6 +109,11 @@ final class WornPieces {
         }
         armorTail.rig.update(input, BakedRig.Tuning.DESIGNED, seconds);
         armorTail.colors(armor, armor.originalColors, step(input, armor, seconds), armor.glowPercent / 100f);
+    }
+
+    /** What is worn there now, {@code null} for nothing. @param slot {@code null} for wings */
+    WornPiece piece(WornKind.Slot slot) {
+        return slot == null ? wings : pieces.get(slot);
     }
 
     /** Hangs the model where it is worn. @param slot {@code null} for wings */

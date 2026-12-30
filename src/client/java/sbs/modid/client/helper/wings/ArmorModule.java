@@ -38,7 +38,7 @@ public final class ArmorModule implements SbsModule {
 
     @Override
     public String description() {
-        return "Aurora plates or dragon scales in place of the armour you wear - drawn by your own client, so only you see them";
+        return "Aurora plates, dragon scales or mecha steel in place of the armour you wear - drawn by your own client, so only you see them";
     }
 
     @Override
@@ -56,7 +56,7 @@ public final class ArmorModule implements SbsModule {
                 SettingRow.toggle("Cosmetic Armour", () -> armor().enabled, () -> {
                     armor().enabled = !armor().enabled;
                     ConfigManager.getInstance().save();
-                }).anchor("aurora_armour").describe("Draws the Aurora or the Dragon Armour on your player and hides the armour you wear. Your real armour "
+                }).anchor("aurora_armour").describe("Draws the Aurora, Dragon, Mecha or Mecha Blades Armour on your player and hides the armour you wear. Your real armour "
                         + "and its stats do not change. You see it in third person and in your inventory. "
                         + "Default: off."),
                 SettingRow.button("Open the wardrobe", WingsModule::openWardrobe)

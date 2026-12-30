@@ -28,6 +28,7 @@
     "HoverLeanStateMixin",
     "ItemEntityScaleMixin",
     "ItemModelReloadMixin",
+    "LightTrailMixin",
     "LightmapFullbrightMixin",
     "LivingEntityUseAccessor",
     "ParticleCleanupMixin",
@@ -40,6 +41,8 @@
     "TranslucentRenderTypesMixin",
     "ViewBobbingMixin",
     "SingleQuadParticleAccessor",
+    "RareCreatureFillMixin",
+    "RareCreatureOutlineMixin",
     "StarredMobOutlineMixin",
     "StreamerNametagMixin",
     "TeleportGlideCameraMixin",
@@ -48,7 +51,8 @@
     "SwingSpeedMixin",
     "ThirdPersonCrosshairMixin",
     "ThirdPersonItemMixin",
-    "WardrobeArmorMixin"
+    "WardrobeArmorMixin",
+    "WardrobeCapeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

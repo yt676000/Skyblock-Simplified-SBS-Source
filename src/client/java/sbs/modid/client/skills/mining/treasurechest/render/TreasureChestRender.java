@@ -69,7 +69,7 @@ public final class TreasureChestRender {
             if (cfg.lockpickMarker) {
                 LockpickSpot.Spot spot = chest.spot(now);
                 if (spot != null) {
-                    WorldRender.fillBox(g, viewProjection, camPos,
+                    WorldRender.fillBoxFaces(g, viewProjection, camPos,
                             spot.x() - SPOT_HALF, spot.y() - SPOT_HALF, spot.z() - SPOT_HALF,
                             spot.x() + SPOT_HALF, spot.y() + SPOT_HALF, spot.z() + SPOT_HALF,
                             SPOT_FILL);

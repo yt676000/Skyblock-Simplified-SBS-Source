@@ -69,6 +69,7 @@ public final class ScreenForeground {
         if (FloatingWindows.isContainerRaised()
                 || sbs.modid.client.dungeons.terminal.TerminalBoardOverlay.getInstance().isActive(container)
                 || sbs.modid.client.dungeons.run.ui.LeapScreenOverlay.getInstance().isActive(container)
+                || sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance().isActive(container)
                 || sbs.modid.client.helper.loadouts.LoadoutsOverlay.getInstance().isActive(container)
                 || sbs.modid.client.helper.wardrobe.ArmorSetsOverlay.getInstance().isActive(container)
                 || sbs.modid.client.helper.pets.PetsOverlay.getInstance().isActive(container)
@@ -149,6 +150,14 @@ public final class ScreenForeground {
             MenuRenderPriority.run("dungeon.leap_screen", RenderTier.RELEVANT,
                     () -> sbs.modid.client.dungeons.run.ui.LeapScreenOverlay.getInstance()
                             .renderTopMost(container, g, mouseX, mouseY));
+            return;
+        }
+        // The case opening hides a reward chest's contents until its reel has stopped, so nothing may
+        // draw over it either.
+        if (sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance().isActive(container)) {
+            MenuRenderPriority.run("dungeon.case_opening", RenderTier.RELEVANT,
+                    () -> sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance()
+                            .render(g, mouseX, mouseY));
             return;
         }
         MenuRenderPriority.run("storage.preview", RenderTier.RELEVANT,

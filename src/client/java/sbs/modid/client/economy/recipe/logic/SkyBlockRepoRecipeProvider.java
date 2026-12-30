@@ -340,9 +340,14 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                                 }
                             }
                         }
+                        // The Kat, trade and mob drop kinds joined the recipe cache later still. Every
+                        // archive has mob drop tables, so a cache without a single one predates them
+                        // and re-converts once, like the indexes above.
+                        boolean hasOtherKinds = recipes.values().stream()
+                                .anyMatch(r -> r != null && RepoRecipeKinds.MOB_DROP.equals(r.category));
                         // The NPC price and offer files joined the cache set later: an install without
                         // them re-downloads once, as the forge file did.
-                        if (!appearance.isEmpty() && hasModels && Files.exists(npcShopPath())
+                        if (!appearance.isEmpty() && hasModels && hasOtherKinds && Files.exists(npcShopPath())
                                 && Files.exists(npcOffersPath()) && hasPets && Files.exists(essencePath())
                                 && Files.exists(essenceShopsPath())
                                 && !loreIndex.isEmpty() && !forgeRecipes.isEmpty()) {
@@ -363,7 +368,7 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                             return;
                         }
                         SkyblockSimplifiedSBS.LOGGER.info(
-                                "[SBS][RecipeRepo] Cache predates the item-model/essence/pet/forge/perk index"
+                                "[SBS][RecipeRepo] Cache predates the item-model/essence/pet/forge/perk/recipe-kind index"
                                         + " - refreshing once.");
                         recipes.clear();
                         appearance.clear();
@@ -407,6 +412,7 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
             }
             int parsed = 0;
             collectedOffers.clear();
+            List<PendingKinds> pending = new ArrayList<>();
             try (ZipInputStream zip = new ZipInputStream(
                     SecureHttp.limit(response.body(), MessageSchemas.maxBytes(MessageTypes.REPO_ARCHIVE)))) {
                 ZipEntry entry;
@@ -439,7 +445,8 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                     if (!entryName.contains("/items/") || !entryName.endsWith(".json")) {
                         continue;
                     }
-                    RepoItem item = GSON.fromJson(readEntry(zip), RepoItem.class);
+                    com.google.gson.JsonElement tree = com.google.gson.JsonParser.parseString(readEntry(zip));
+                    RepoItem item = GSON.fromJson(tree, RepoItem.class);
                     collectAppearance(item);
                     collectLore(item);
                     collectForge(item);
@@ -447,8 +454,12 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
                     if (convert(item)) {
                         parsed++;
                     }
+                    rememberOtherKinds(item, tree, pending);
                 }
             }
+            // After the whole archive: whether "FROG;0" is a pet is only known once every pet file
+            // has been read, and the archive's file order puts NPC shops before the pets they sell.
+            int extra = convertOtherKinds(pending);
             save();
             saveAppearance();
             saveText(petTemplatesPath(), GSON.toJson(petTemplates, PET_TEMPLATE_TYPE));
@@ -461,9 +472,10 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
             publishAppearance();
             RecipeRegistry.getInstance().markDirty();
             SkyblockSimplifiedSBS.LOGGER.info(
-                    "[SBS][RecipeRepo] Converted {} recipe(s), {} item appearance(s) and {} forge "
-                            + "recipe(s) into the local database.",
-                    parsed, appearance.size(), forgeRecipes.size());
+                    "[SBS][RecipeRepo] Converted {} recipe(s), {} other recipe(s) (alternative crafting,"
+                            + " Kat, trade, mob drop), {} item appearance(s) and {} forge"
+                            + " recipe(s) into the local database.",
+                    parsed, extra, appearance.size(), forgeRecipes.size());
         } catch (Exception e) {
             SkyblockSimplifiedSBS.LOGGER.warn("[SBS][RecipeRepo] Recipe database download failed: {}", e.toString());
         }
@@ -626,6 +638,58 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
         recipe.ingredients = ingredients;
         recipes.put(recipe.key() + "|" + item.internalname, recipe);
         return true;
+    }
+
+    /** One item file's {@code recipes} array, held until the whole archive is read. */
+    private record PendingKinds(String internalname, String displayname, com.google.gson.JsonArray recipes,
+                                Map<String, String> topGrid) {
+    }
+
+    /** Keeps an item's {@code recipes} array for {@link #convertOtherKinds}; nothing else is held. */
+    private static void rememberOtherKinds(RepoItem item, com.google.gson.JsonElement tree, List<PendingKinds> pending) {
+        if (item == null || item.internalname == null || tree == null || !tree.isJsonObject()) {
+            return;
+        }
+        com.google.gson.JsonElement recipes = tree.getAsJsonObject().get("recipes");
+        if (recipes == null || !recipes.isJsonArray() || recipes.getAsJsonArray().isEmpty()) {
+            return;
+        }
+        Map<String, String> topGrid = item.recipe != null && !item.recipe.isEmpty() ? item.recipe : null;
+        pending.add(new PendingKinds(item.internalname, item.displayname, recipes.getAsJsonArray(), topGrid));
+    }
+
+    /**
+     * Stores every recipe of the held arrays that {@link #convert} did not: further crafting variants
+     * and the Kat, trade and mob drop entries ({@link RepoRecipeKinds}). Returns how
+     * many were stored.
+     */
+    private int convertOtherKinds(List<PendingKinds> pending) {
+        int stored = 0;
+        for (PendingKinds item : pending) {
+            // An item without a top-level grid had its first array crafting entry stored by convert().
+            List<SbsRecipe> converted = RepoRecipeKinds.convert(item.internalname(), item.displayname(),
+                    item.recipes(), item.topGrid() == null, item.topGrid(), SkyBlockRepoRecipeProvider::isPetKey,
+                    this::refOf);
+            for (int i = 0; i < converted.size(); i++) {
+                SbsRecipe recipe = converted.get(i);
+                recipes.put(recipe.key() + "|" + item.internalname() + "|" + i, recipe);
+                stored++;
+            }
+        }
+        return stored;
+    }
+
+    /** A fresh reference for a catalogue id: the official catalogue, else this archive's own index. */
+    private ItemRef refOf(String id, int count) {
+        SkyBlockItemCatalog.Entry entry = SkyBlockItemCatalog.getInstance().byId(id);
+        if (entry != null) {
+            return new ItemRef(id, entry.material, entry.name, count);
+        }
+        Appearance app = appearance.get(id);
+        if (app != null) {
+            return new ItemRef(id, materialOf(app.itemid), app.name, count);
+        }
+        return new ItemRef(id, null, prettify(id), count);
     }
 
     private static void merge(List<ItemRef> ingredients, ItemRef ref) {
@@ -1092,9 +1156,9 @@ public final class SkyBlockRepoRecipeProvider implements RecipeProvider {
         /** Free-text unlock note, e.g. a Heart of the Mountain tier. */
         String crafttext;
         /**
-         * The item's alternative recipes, of which only {@code type: "forge"} is read here. The
-         * crafting grid above is the same data in a different shape and stays the Recipe Viewer's
-         * source; this array is where the forge <b>durations</b> live and nowhere else does.
+         * The item's recipes array, read here for the forge ranking, the NPC shop prices and the
+         * first crafting entry of items without a top-level grid. Every other entry (further crafting
+         * variants, Kat, trade, mob drops) is converted from the raw JSON by {@link RepoRecipeKinds}.
          */
         java.util.List<RepoRecipeEntry> recipes;
     }

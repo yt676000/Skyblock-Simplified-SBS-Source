@@ -153,6 +153,13 @@ public final class RewardChestGlow {
             openMenu = null;
             return;
         }
+        if (sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance().isActive(screen)) {
+            // Not looked into yet as far as the player goes; keep the click for when it is uncovered.
+            if (System.currentTimeMillis() - clickedAt <= CLICK_FRESH_MS) {
+                clickedAt = System.currentTimeMillis();
+            }
+            return;
+        }
         AbstractContainerMenu menu = screen.getMenu();
         if (menu == openMenu && menu.getStateId() == openStateId) {
             return;

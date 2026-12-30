@@ -42,13 +42,16 @@ final class FlightBeat {
     private float strength = 1;
     /** 0..1, how far the rowing motion has taken over. */
     private float rowing;
+    /** 1 = the wings beat, 0 = they stay where a beat begins. */
+    private float beating = 1;
 
     /**
      * @param speed    of the beat, 1 as designed; 0 stops it
      * @param strength share of the full stroke, 1 as designed
      * @param rows     see {@link WingSettings#rowingFlight}
+     * @param stop     how fast the beat ends after a flight, 1 as designed
      */
-    void update(WingAnimator.Input in, float speed, float strength, boolean rows, float dt) {
+    void update(WingAnimator.Input in, float speed, float strength, boolean rows, float stop, float dt) {
         this.strength = strength;
         int does = in.verticalSpeed() > HOVER ? 0 : in.verticalSpeed() < -HOVER ? 2 : 1;
         if (in.flying() && share < 0.01f) {
@@ -57,7 +60,7 @@ final class FlightBeat {
             effort = EFFORTS[0];
             rate = RATES[0];
         }
-        share += ((in.flying() ? 1 : 0) - share) * (1 - (float) Math.exp(-EASE * dt));
+        share += ((in.flying() ? 1 : 0) - share) * (1 - (float) Math.exp(-EASE * (in.flying() ? 1 : stop) * dt));
         rowing += ((rows ? 1 : 0) - rowing) * (1 - (float) Math.exp(-EASE * dt));
         float ease = 1 - (float) Math.exp(-EFFORT_EASE * dt);
         effort += (EFFORTS[does] - effort) * ease;
@@ -66,14 +69,24 @@ final class FlightBeat {
         phase -= (float) Math.floor(phase);
     }
 
+    /** Lets the wings come to rest at the top of a beat, a pose they pass anyway, or beat again. */
+    void rest(boolean rests, float dt) {
+        beating += ((rests ? 0 : 1) - beating) * (1 - (float) Math.exp(-EASE * dt));
+    }
+
+    /** 0..1, how much of the beat is to be seen. */
+    float beating() {
+        return beating;
+    }
+
     /** 0 to the strength, how far down the wing is, for a part that follows {@code lag} of a beat behind; 0 without a flight. */
     float down(float lag) {
-        return (1 - rowing) * share * effort * strength * 0.5f * (1 - (float) Math.cos(angle(lag)));
+        return beating * (1 - rowing) * share * effort * strength * 0.5f * (1 - (float) Math.cos(angle(lag)));
     }
 
     /** 0 to the strength, how fast the wing is on its way up. */
     float rising() {
-        return (1 - rowing) * share * effort * strength * Math.max(0, -(float) Math.sin(angle(0)));
+        return beating * (1 - rowing) * share * effort * strength * Math.max(0, -(float) Math.sin(angle(0)));
     }
 
     /** 0..1, how strongly the wings row; holding the height takes nearly the whole stroke. */
@@ -93,7 +106,7 @@ final class FlightBeat {
 
     /** 0..1, how far down a rowing wing is. */
     float lowered(float lag) {
-        return 0.5f * (1 - (float) Math.cos(angle(lag)));
+        return beating * 0.5f * (1 - (float) Math.cos(angle(lag)));
     }
 
     /**
@@ -112,12 +125,12 @@ final class FlightBeat {
     /** 0..1..0 on the way up, 0 on the way down. */
     float gathered(float lag) {
         float up = (float) Math.sin(angle(lag));
-        return up < 0 ? up * up : 0;
+        return up < 0 ? beating * up * up : 0;
     }
 
     /** -1..1, where the body is in its own up and down: the push lifts it, on the wings' way up it sinks again. */
     float bob() {
-        return -share * effort * Math.min(1, strength) * (float) Math.sin(angle(0));
+        return -beating * share * effort * Math.min(1, strength) * (float) Math.sin(angle(0));
     }
 
     /** 0 at the top, half a turn at the bottom. */

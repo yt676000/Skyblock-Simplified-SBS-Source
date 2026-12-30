@@ -22,6 +22,10 @@ final class WornPiece {
     float chroma;
     /** 0..1, how bright the shining parts are. */
     float light = 1;
+    /** The same for the {@link BakedModel.Layer#core}. */
+    float coreLight = 1;
+    /** The core's own colour, 0xRRGGBB; -1 = it has those of the rest. */
+    int coreColor = -1;
     /** In the wearer's colours instead of the designed ones. */
     boolean recolored;
     private float size = 1;
@@ -49,8 +53,21 @@ final class WornPiece {
             colorCount = settings.palette().fill(settings, colors);
             colorCountLeft = settings.palette().fill(settings, colorsLeft);
         }
-        chroma = original && !head.run ? 0 : (chroma + chromaStep) % 1;
+        chroma = runs() ? (chroma + chromaStep) % 1 : 0;
         this.light = Math.clamp(light, 0, 1);
+        coreLight = this.light;
+        coreColor = -1;
+    }
+
+    /** Lights the core apart from the rest; call it after {@link #colors}. */
+    void core(int color, float light) {
+        coreColor = color;
+        coreLight = Math.clamp(light, 0, 1);
+    }
+
+    /** Some were designed in colours that stand still. */
+    boolean runs() {
+        return recolored || rig.model.head.run;
     }
 
     private static int copy(int[] from, int[] to) {

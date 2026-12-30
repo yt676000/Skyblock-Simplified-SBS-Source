@@ -36,6 +36,7 @@ import sbs.modid.client.economy.recipe.logic.RecipeLookup;
 import sbs.modid.client.economy.recipe.logic.RecipePricing;
 import sbs.modid.client.core.util.NumberDisplay;
 import sbs.modid.client.economy.recipe.logic.RecipeRegistry;
+import sbs.modid.client.economy.recipe.logic.RepoRecipeKinds;
 import sbs.modid.client.economy.recipe.model.SbsRecipe;
 import sbs.modid.client.economy.recipe.logic.SearchHighlightState;
 import sbs.modid.client.core.util.MathEval;
@@ -91,6 +92,10 @@ public final class RecipeViewerScreen extends Screen {
 
     private ItemRef selected;
     private List<SbsRecipe> recipes = List.of();
+    /** The "Obtain via" line for {@link #obtainFor}, rebuilt on a new item and at most once a second. */
+    private String obtainFor;
+    private String obtainLine;
+    private long obtainAt;
     private int recipeIndex;
 
     private EditBox searchBox;
@@ -298,7 +303,7 @@ public final class RecipeViewerScreen extends Screen {
         if (pendingSelect != null) {
             this.selected = pendingSelect;
             this.recipes = pendingUsages
-                    ? registry.usagesFor(pendingSelect.lookupId())
+                    ? registry.viewUsagesFor(pendingSelect.lookupId())
                     : registry.viewRecipesFor(pendingSelect.lookupId());
             this.recipeIndex = 0;
         }
@@ -721,10 +726,12 @@ public final class RecipeViewerScreen extends Screen {
         return sbs.modid.client.economy.recipe.logic.EnchantmentRecipeProvider.keyOf(ref.lookupId());
     }
 
-    /** Supercraft needs a selected SkyBlock item with a known recipe. */
+    /** Supercraft needs a selected SkyBlock item with a crafting recipe on screen (not a drop, shop, ...). */
     private boolean sbs$canSupercraft() {
+        SbsRecipe recipe = currentRecipe();
         return selected != null && selected.skyblockId != null && !selected.skyblockId.isEmpty()
-                && currentRecipe() != null && !NpcShopRecipes.CATEGORY.equals(currentRecipe().category);
+                && recipe != null && !NpcShopRecipes.CATEGORY.equals(recipe.category)
+                && !RepoRecipeKinds.isExtra(recipe.category);
     }
 
     private static int clamp(int value, int min, int max) {
@@ -939,7 +946,7 @@ public final class RecipeViewerScreen extends Screen {
             if (pet != null) {
                 // the pet section above replaces the recipe block
             } else if (recipe == null) {
-                g.text(font, Component.literal("No crafting recipe known for this item."),
+                g.text(font, Component.literal("No recipe known for this item."),
                         innerX, y, SBSTheme.TEXT_MUTED);
                 g.text(font, Component.literal("It may be obtained another way (see below)."),
                         innerX, y + font.lineHeight + 2, SBSTheme.TEXT_MUTED);
@@ -1008,11 +1015,18 @@ public final class RecipeViewerScreen extends Screen {
                 y = drawPriceTable(g, font, recipe, y + 3 * CELL + 4, mouseX, mouseY);
             }
 
-            // Acquisition methods.
-            List<String> methods = registry.acquisitionMethods(selected.lookupId());
-            if (!methods.isEmpty() && y + font.lineHeight <= (sbs$canSupercraft() ? supercraftY : navY)) {
-                g.text(font, Component.literal(font.plainSubstrByWidth(
-                                "Obtain via: " + String.join(", ", methods), contentWidth)),
+            // Acquisition methods, rebuilt on a new item and at most once a second (market prices
+            // decide the Bazaar / Auction House entries), never per frame.
+            long now = System.currentTimeMillis();
+            String obtainId = selected.lookupId();
+            if (!obtainId.equals(obtainFor) || now - obtainAt > 1000L) {
+                List<String> methods = registry.acquisitionMethods(obtainId);
+                obtainLine = methods.isEmpty() ? null : "Obtain via: " + String.join(", ", methods);
+                obtainFor = obtainId;
+                obtainAt = now;
+            }
+            if (obtainLine != null && y + font.lineHeight <= (sbs$canSupercraft() ? supercraftY : navY)) {
+                g.text(font, Component.literal(font.plainSubstrByWidth(obtainLine, contentWidth)),
                         innerX, y, SBSTheme.HUD_MANA);
             }
             drawFooter(g, font);
@@ -1034,7 +1048,8 @@ public final class RecipeViewerScreen extends Screen {
             int nameRight = instaX - PRICE_COL_W - 2;
 
             List<Object[]> rows = new ArrayList<>(); // {label, count or null, insta, order, item or null, colour, tag}
-            rows.add(new Object[] {(NpcShopRecipes.CATEGORY.equals(recipe.category) ? "Total" : "Craft total")
+            rows.add(new Object[] {(NpcShopRecipes.CATEGORY.equals(recipe.category)
+                    || RepoRecipeKinds.isExtra(recipe.category) ? "Total" : "Craft total")
                     + (table.complete() ? "" : " (partial)"), null,
                     table.totalInsta(), table.totalOrder(), null, SBSTheme.ACCENT_BRIGHT, ""});
             if (table.result() != null) {

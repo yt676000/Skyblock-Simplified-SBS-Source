@@ -131,11 +131,15 @@ public final class WardrobePictures {
                 textures.computeIfAbsent(layer.textureId, WardrobePictures::texture);
             }
             shape = baked;
+        } else if (item == WingStyle.VANILLA_DRAGON) {
+            textures.put(VanillaDragonTint.ORIGINAL, texture(VanillaDragonTint.ORIGINAL));
         } else if (item instanceof WingStyle style && style.texture() != null) {
             textures.put(style.texture(), texture(style.texture()));
         } else if (item instanceof ArmorKind kind) {
             textures.put(kind.texture, texture(kind.texture));
             shape = ArmorMesh.load(kind);
+        } else if (item instanceof FootprintKind) {
+            textures.put(Footprints.TEXTURE, texture(Footprints.TEXTURE));
         } else if (item == Single.SBS_CAPE) {
             textures.put(CapeModule.TEXTURE, texture(CapeModule.TEXTURE));
         }
@@ -175,6 +179,8 @@ public final class WardrobePictures {
             case WornKind kind -> piece(WornPieces.piece((BakedModel) source.shape, kind.slot), at, canvas);
             case ArmorKind kind -> armor(kind, (ArmorMesh) source.shape, at, canvas);
             case AuraShape shape -> aura(shape, at, canvas);
+            case TrailKind kind -> trail(kind, at, canvas);
+            case FootprintKind kind -> footprints(kind, at, canvas);
             default -> cape(at, canvas);
         }
         return canvas;
@@ -188,6 +194,8 @@ public final class WardrobePictures {
             case WornKind kind when kind.slot == WornKind.Slot.TAIL -> new View(-50, 8);
             case ArmorKind kind -> new View(155, 8);
             case AuraShape shape -> new View(155, 8);
+            case TrailKind kind -> new View(-60, 14);
+            case FootprintKind kind -> new View(-50, 42);
             default -> new View(-30, 8);
         };
     }
@@ -196,11 +204,13 @@ public final class WardrobePictures {
     private static void figure(Enum<?> item, PoseStack.Pose at, PictureCanvas canvas) {
         boolean head = item instanceof WornKind kind && kind.slot == WornKind.Slot.HEAD;
         boolean tail = item instanceof WornKind kind && kind.slot == WornKind.Slot.TAIL;
-        boolean whole = item instanceof ArmorKind || item instanceof AuraShape || item == Single.SBS_CAPE;
+        boolean feet = item instanceof FootprintKind;
+        boolean whole = item instanceof ArmorKind || item instanceof AuraShape || item instanceof TrailKind
+                || feet || item == Single.SBS_CAPE;
         canvas.paint(null, PictureCanvas.Kind.SOLID);
-        canvas.frame(!tail);
+        canvas.frame(!tail && !feet);
         box(at, canvas, -4, -8, -4, 8, 8, 8);
-        canvas.frame(!head);
+        canvas.frame(!head && !feet);
         box(at, canvas, -4, 0, -2, 8, 12, 4);
         box(at, canvas, -8, 0, -2, 4, 12, 4);
         box(at, canvas, 4, 0, -2, 4, 12, 4);
@@ -245,6 +255,9 @@ public final class WardrobePictures {
         if (style == WingStyle.CYBER) {
             canvas.paint(null, PictureCanvas.Kind.SOLID);
             WingRenderer.draw(rig, LightCoordsUtil.FULL_BRIGHT, 255, at, canvas);
+        } else if (style == WingStyle.VANILLA_DRAGON) {
+            canvas.paint(VanillaDragonTint.ORIGINAL, PictureCanvas.Kind.SHEET);
+            VanillaDragonWings.draw(rig, LightCoordsUtil.FULL_BRIGHT, 255, at, canvas);
         } else if (style == WingStyle.DRAGON) {
             canvas.paint(style.texture(), PictureCanvas.Kind.SHEET);
             DragonRenderer.draw(rig, LightCoordsUtil.FULL_BRIGHT, 255, at, canvas);
@@ -261,6 +274,45 @@ public final class WardrobePictures {
         AuraSettings aura = new AuraSettings();
         aura.shape = shape;
         particles(settled(new SBSConfig.WardrobeSettings(), null, aura), at, canvas);
+    }
+
+    /** Of someone who has just run a few blocks. */
+    private static void trail(TrailKind kind, PoseStack.Pose at, PictureCanvas canvas) {
+        TrailSettings settings = new TrailSettings();
+        settings.kind = kind;
+        LightTrail trail = new LightTrail();
+        float blocks = 2.6f;
+        for (float way = 0; way <= blocks; way += LightTrail.SPACING / 2) {
+            trail.move(0, 0, way, 0, way / blocks * settings.seconds(), settings.seconds() + 1);
+        }
+        int[] colors = new int[WingPalette.MAX_CUSTOM_COLORS];
+        TrailRenderer.Look look = new TrailRenderer.Look(settings, colors, settings.palette().fill(settings, colors), 0.3f,
+                settings.seconds(), 255);
+        canvas.paint(null, PictureCanvas.Kind.GLOW);
+        TrailRenderer.draw(trail, look, 0, 0, blocks, LightTrails.modelSpace(at), at, true, canvas);
+    }
+
+    /** The last prints of someone who takes short steps, closer together than in the game so that they are drawn large. */
+    private static void footprints(FootprintKind kind, PoseStack.Pose at, PictureCanvas canvas) {
+        FootprintSettings settings = new FootprintSettings();
+        settings.kind = kind;
+        FootprintTrail trail = new FootprintTrail();
+        FootprintTrail.Ground ground = new Footprints.FlatGround();
+        double blocks = 0;
+        for (double steps = 0.4; steps < 2.9; steps += 0.1) {
+            blocks = steps * 0.45;
+            trail.move(0, 0, blocks, 0, steps, true, false, 0.02, ground);
+        }
+        FootprintRenderer.Look look = new FootprintRenderer.Look(settings, new int[WingPalette.MAX_CUSTOM_COLORS], 1, 0, 0, 1, 1);
+        for (FootprintRenderer.Pass pass : FootprintRenderer.Pass.values()) {
+            if (!Footprints.needed(pass, look)) {
+                continue;
+            }
+            boolean solid = pass == FootprintRenderer.Pass.SOLID;
+            boolean glow = pass == FootprintRenderer.Pass.FLAT_GLOW || solid && FootprintRenderer.glows(kind);
+            canvas.paint(solid ? null : Footprints.TEXTURE, glow ? PictureCanvas.Kind.GLOW : PictureCanvas.Kind.CLEAR);
+            FootprintRenderer.draw(trail, pass, look, 0, 0, blocks, Footprints.modelSpace(at), at, true, canvas);
+        }
     }
 
     /** Whatever flies about must not make the rest smaller. */

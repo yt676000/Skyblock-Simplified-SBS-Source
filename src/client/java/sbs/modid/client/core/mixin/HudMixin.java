@@ -478,6 +478,9 @@ public class HudMixin {
             sbs.modid.client.helper.rift.render.RiftTimeHud.render(g);
         }
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.diana")) {
+            // Burrow tracer first, so the cards sit on top of the line. Target picked on the tick.
+            sbs.modid.client.combat.diana.logic.DianaGuard.run(sbs.modid.client.combat.diana.logic.DianaGuard.Hook.HUD, "Diana Tracer",
+                    sbs.modid.client.combat.diana.render.DianaTracer::render, g);
             // Diana's cards - self-hiding outside the Hub and while the ritual is not running.
             sbs.modid.client.combat.diana.logic.DianaGuard.run(sbs.modid.client.combat.diana.logic.DianaGuard.Hook.HUD, "Diana HUD",
                     sbs.modid.client.combat.diana.render.DianaHud::render, g);
@@ -703,6 +706,7 @@ public class HudMixin {
     private void skyblockSimplified$phaseTimer(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
         try (sbs.modid.client.core.perf.Perf.Section perf = sbs.modid.client.core.perf.Perf.hud("hud.phaseTimer")) {
             sbs.modid.client.dungeons.floorseven.render.FloorSevenPhaseHud.render(g);
+            sbs.modid.client.dungeons.splits.render.DungeonSplitsHud.render(g);
             // Storm pad / Goldor tick countdown: draws the model the tick task rebuilt.
             sbs.modid.client.dungeons.floorseven.render.M7TickTimersHud.render(g);
             sbs.modid.client.dungeons.floorseven.render.NecronHealerWaypoint.render(g);

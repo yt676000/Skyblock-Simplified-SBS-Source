@@ -28,8 +28,8 @@ import sbs.modid.client.helper.terrain.FarTerrainFog;
  * a shared struct that every fog environment writes - the air's own haze included, which is why
  * clearing this fog alone still left far terrain washed out. The air half lives in
  * {@code FarTerrainAtmosphericFogMixin}, hooked on {@code AtmosphericFogEnvironment} so that the
- * water, lava and blindness environments stay untouched by construction - moving those would let
- * you see through a lava bath, a cheat rather than a view.
+ * water, lava and blindness environments stay untouched by construction. Water, lava and powder snow
+ * have switches of their own, see {@code ClearViewFogMixin}.
  */
 @Mixin(FogRenderer.class)
 public class FarTerrainFogMixin {

@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import sbs.modid.client.dungeons.casing.ui.RewardChestReveal;
 import sbs.modid.client.helper.storage.StorageOverviewOverlay;
 
 /**
@@ -22,6 +23,14 @@ import sbs.modid.client.helper.storage.StorageOverviewOverlay;
  */
 @Mixin(ContainerScreen.class)
 public abstract class StorageBackgroundMixin {
+
+    /** The case opening shows the world itself and dims it on its own. */
+    @Inject(method = "extractBackground", cancellable = true, at = @At("HEAD"))
+    private void skyblockSimplified$noChestBehindCaseOpening(GuiGraphicsExtractor g, CallbackInfo ci) {
+        if (RewardChestReveal.getInstance().isActive((ContainerScreen) (Object) this)) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "extractBackground", cancellable = true,
             at = @At(value = "INVOKE", shift = At.Shift.AFTER,

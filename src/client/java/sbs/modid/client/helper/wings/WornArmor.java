@@ -16,6 +16,7 @@ import net.minecraft.world.item.Items;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.async.SbsExecutors;
 import sbs.modid.client.core.config.ConfigManager;
+import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.helper.loadouts.PreviewEntities;
 
 import java.util.EnumMap;
@@ -42,7 +43,8 @@ public final class WornArmor {
     public static void extract(Avatar entity, AvatarRenderState state) {
         WingWearer wearer = (WingWearer) state;
         wearer.sbs$setArmor(null);
-        ArmorSettings settings = ConfigManager.getInstance().get().wardrobe.armor;
+        SBSConfig.WardrobeSettings wardrobe = ConfigManager.getInstance().get().wardrobe;
+        ArmorSettings settings = wardrobe.armor;
         // Invisible, the worn armour is what others see of you, so it stays as it is.
         if (!settings.enabled || state.isInvisible) {
             return;
@@ -54,7 +56,9 @@ public final class WornArmor {
         if (worn == null) {
             return;
         }
-        worn.update(settings, System.nanoTime());
+        long now = System.nanoTime();
+        worn.update(settings, now);
+        worn.showChroma(ColorSync.chroma(wardrobe, worn.chroma, now));
         wearer.sbs$setArmor(worn);
         hideSkinLayers(state);
         if (settings.covers(EquipmentSlot.CHEST) && !state.chestEquipment.is(Items.ELYTRA)) {
@@ -76,7 +80,7 @@ public final class WornArmor {
             return;
         }
         ArmorSettings settings = worn.settings;
-        if (worn.kind == ArmorKind.DRAGON && settings.covers(EquipmentSlot.HEAD)) {
+        if (worn.kind.inPieces && settings.covers(EquipmentSlot.HEAD)) {
             state.showHat = false;
         }
         if (settings.covers(EquipmentSlot.CHEST)) {

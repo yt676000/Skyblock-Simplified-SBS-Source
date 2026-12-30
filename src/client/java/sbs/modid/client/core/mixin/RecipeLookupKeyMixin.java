@@ -100,7 +100,7 @@ public abstract class RecipeLookupKeyMixin {
         // usages = Shift: like the overlay's right-click
         RecipeRegistry registry = RecipeRegistry.getInstance();
         String id = RecipeLookup.directId(ItemAnalysis.of(stack).id(),
-                lookup -> !(usages ? registry.usagesFor(lookup) : registry.viewRecipesFor(lookup)).isEmpty());
+                lookup -> !(usages ? registry.viewUsagesFor(lookup) : registry.viewRecipesFor(lookup)).isEmpty());
         SkyBlockItemCatalog catalog = SkyBlockItemCatalog.getInstance();
         String name = RecipeLookup.cleanName(stack.getHoverName().getString(),
                 known -> catalog.byName(known) != null);

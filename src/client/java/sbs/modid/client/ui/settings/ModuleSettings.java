@@ -42,6 +42,11 @@ import java.util.stream.Stream;
  */
 public final class ModuleSettings {
 
+    /** The choices of Case Opening's "Play From", in the order {@code fromTier} counts them. */
+    private static final List<String> CASE_EFFECTS = List.of("Off", "Normal", "Crazy");
+    private static final List<String> CHEST_TIERS =
+            List.of("Wood", "Gold", "Diamond", "Emerald", "Obsidian", "Bedrock");
+
     private ModuleSettings() {
     }
 
@@ -1337,6 +1342,13 @@ public final class ModuleSettings {
                             .describe("How many minutes such a marker lives. 0 keeps it until you "
                                     + "reach it or run /sbs waypoint clear."),
                     SettingRow.label("0 = keep until you reach it or run /sbs waypoint clear"),
+                    SettingRow.toggle("Bind Chat Waypoints to Server",
+                            () -> cfg().chatOptions.chatWaypointsBindServer,
+                            () -> { cfg().chatOptions.chatWaypointsBindServer = !cfg().chatOptions.chatWaypointsBindServer; save(); })
+                            .describe("A chat waypoint only shows on the server it belongs to. If "
+                                    + "the sender is on another server, it waits and appears once "
+                                    + "you join that server. Off = waypoints show on every server."),
+                    SettingRow.label("Waypoints from another server appear once you are there"),
                     SettingRow.toggle("IRC Chat", () -> cfg().chatOptions.ircEnabled,
                             () -> {
                                 cfg().chatOptions.ircEnabled = !cfg().chatOptions.ircEnabled;
@@ -1935,6 +1947,18 @@ public final class ModuleSettings {
                             .describe("Shrinks or hides the flame effect that covers your screen "
                                     + "while burning - in the Crimson Isle you burn a lot, and "
                                     + "the vanilla flames hide half the fight. Click to cycle."),
+                    SettingRow.toggle("Clear View Under Water", () -> cfg().visuals.clearViewWater,
+                            () -> { cfg().visuals.clearViewWater = !cfg().visuals.clearViewWater; save(); })
+                            .describe("Removes the fog and the water texture from your screen while "
+                                    + "your head is under water. Default: off."),
+                    SettingRow.toggle("Clear View In Lava", () -> cfg().visuals.clearViewLava,
+                            () -> { cfg().visuals.clearViewLava = !cfg().visuals.clearViewLava; save(); })
+                            .describe("Removes the orange fog while your head is in lava. The flames are "
+                                    + "Fire Overlay Height. Default: off."),
+                    SettingRow.toggle("Clear View In Powder Snow", () -> cfg().visuals.clearViewPowderSnow,
+                            () -> { cfg().visuals.clearViewPowderSnow = !cfg().visuals.clearViewPowderSnow; save(); })
+                            .describe("Removes the white fog while your head is in powder snow. "
+                                    + "Default: off."),
                     SettingRow.enumOptions("Explosion Opacity", () -> cfg().visuals.explosion,
                             value -> { cfg().visuals.explosion = value; save(); }, v -> v.displayName())
                             .describe("Fades or hides explosion particles - dungeon runs are full "
@@ -2361,6 +2385,13 @@ public final class ModuleSettings {
                     SettingRow.toggle("!boop", () -> cfg().partyCommands.boop,
                             () -> { cfg().partyCommands.boop = !cfg().partyCommands.boop; save(); })
                             .describe("!boop <name> sends that player a /boop."),
+                    SettingRow.toggle("Diana stats (!since, !chim, !stats ...)", () -> cfg().partyCommands.diana,
+                            () -> { cfg().partyCommands.diana = !cfg().partyCommands.diana; save(); })
+                            .describe("Answers Diana questions with your own tracker's numbers: "
+                                    + "!since inq, !since chim, !inq, !chim, !stick, !relic, !profit, "
+                                    + "!stats <name> and more - !diana lists them. Counted per "
+                                    + "profile while the Diana tracker is on; lootshared drops and "
+                                    + "kills count separately (!chimls, !inqls)."),
                     SettingRow.toggle("!help", () -> cfg().partyCommands.help,
                             () -> { cfg().partyCommands.help = !cfg().partyCommands.help; save(); })
                             .describe("!help lists the available !commands in party chat."),
@@ -3549,6 +3580,11 @@ public final class ModuleSettings {
                             () -> { cfg().shortCommands.party = !cfg().shortCommands.party; save(); })
                             .describe("Two-letter party commands: /pw = party warp, /pt = "
                                     + "transfer, /pk = kick, /pi = invite, and so on."),
+                    SettingRow.toggle("Dungeon floors: /f1 - /f7, /m1 - /m7",
+                            () -> cfg().shortCommands.floors,
+                            () -> { cfg().shortCommands.floors = !cfg().shortCommands.floors; save(); })
+                            .describe("/f7 enters Catacombs Floor 7 and /m7 Master Mode Floor 7, for "
+                                    + "every floor. For !f7 in party chat, switch on Party Commands."),
                     SettingRow.toggle("/pa accepts the last invite", () -> cfg().shortCommands.acceptLastInvite,
                             () -> { cfg().shortCommands.acceptLastInvite = !cfg().shortCommands.acceptLastInvite; save(); })
                             .describe("/pa with no name accepts the most recent party invite - "
@@ -4517,21 +4553,44 @@ public final class ModuleSettings {
             case ModuleManager.CASE_OPENING_ID -> List.of(
                     SettingRow.toggle("Enable Animation", () -> cfg().caseOpening.enabled,
                             () -> { cfg().caseOpening.enabled = !cfg().caseOpening.enabled; save(); })
-                            .describe("Plays a case-opening style spinner over dungeon reward "
-                                    + "chests. Purely cosmetic - the reward is decided by the "
-                                    + "server long before the animation runs."),
+                            .describe("Covers a dungeon reward chest with a slot machine the "
+                                    + "first time you look into it: one reel per item, with drops "
+                                    + "that chest can hold on your floor. SPIN stops them on what "
+                                    + "is inside. Croesus shows all chests of a run at once. It "
+                                    + "never buys a chest."),
+                    SettingRow.toggle("Hide RNG Meter Messages", () -> cfg().caseOpening.hideRngMeter,
+                            () -> { cfg().caseOpening.hideRngMeter = !cfg().caseOpening.hideRngMeter; save(); })
+                            .describe("Hides Hypixel's RNG Meter chat lines in dungeons while the "
+                                    + "animation is on, so they do not name the drop first."),
+                    SettingRow.options("Play From", () -> CHEST_TIERS,
+                            () -> CHEST_TIERS.get(Math.clamp(cfg().caseOpening.fromTier, 0, CHEST_TIERS.size() - 1)),
+                            v -> { cfg().caseOpening.fromTier = CHEST_TIERS.indexOf(v); save(); })
+                            .describe("The cheapest chest that plays the animation. Better chests "
+                                    + "always play it."),
                     SettingRow.label("§8Cosmetic only - never changes the reward."),
-                    SettingRow.intField("Duration", 2000, 5000, () -> cfg().caseOpening.durationMs,
-                            v -> { cfg().caseOpening.durationMs = v; save(); }, "ms")
-                            .describe("How long the spinner runs, in milliseconds."),
-                    SettingRow.toggle("Top-Tier Effects", () -> cfg().caseOpening.topTierEffects,
-                            () -> { cfg().caseOpening.topTierEffects = !cfg().caseOpening.topTierEffects; save(); })
-                            .describe("Extra flash and sound when the spin lands on a top "
-                                    + "reward."),
+                    SettingRow.halfStepSlider("Spin Time", 2, 12, () -> cfg().caseOpening.spinMs / 500,
+                            v -> { cfg().caseOpening.spinMs = v * 500; save(); }, "s")
+                            .describe("Time from SPIN until the last reel stops. "
+                                    + "A near miss takes a little longer."),
+                    SettingRow.toggle("Near Misses", () -> cfg().caseOpening.nearMisses,
+                            () -> { cfg().caseOpening.nearMisses = !cfg().caseOpening.nearMisses; save(); })
+                            .describe("Now and then a reel stops right beside a rare item that chest "
+                                    + "could have held. It is never your drop: only the glowing "
+                                    + "line counts."),
+                    SettingRow.intField("Near Miss Frequency", 10, 200, () -> cfg().caseOpening.nearMissScale,
+                            v -> { cfg().caseOpening.nearMissScale = v; save(); }, "%")
+                            .describe("How often near misses come. The rarer the item, the rarer its "
+                                    + "near miss; this scales all of them."),
+                    SettingRow.options("Jackpot Effects", () -> CASE_EFFECTS,
+                            () -> CASE_EFFECTS.get(Math.clamp(cfg().caseOpening.effects, 0, CASE_EFFECTS.size() - 1)),
+                            v -> { cfg().caseOpening.effects = CASE_EFFECTS.indexOf(v); save(); })
+                            .describe("The big entrance of a valuable item over the whole screen. Normal "
+                                    + "leaves out lightning, fireworks and screen shake. Off keeps the "
+                                    + "small sparks."),
                     SettingRow.button("Preview Animation",
                             () -> sbs.modid.client.dungeons.casing.logic.CaseOpeningManager.preview())
-                            .describe("Plays the animation with dummy loot, so you can tune it "
-                                    + "outside a dungeon."));
+                            .describe("Plays the animation with dummy loot. Every second time without a "
+                                    + "jackpot, but with a near miss."));
 
             case ModuleManager.CONVENIENCE_ID -> List.of(
                     SettingRow.toggle("Keep Mouse Position", () -> cfg().convenience.keepMousePosition,

@@ -26,6 +26,10 @@ public final class WingRig {
     private static final float PARTICLE_PAUSE = 0.5f;
     private static final float WALK_BLOCKS = 4.3f;
     private static final float SPRINT_BLOCKS = 5.6f;
+    /** Few and slow, so that the glyphs do not hide what is in front of the wearer. */
+    private static final float GLYPHS_PER_SECOND = 9;
+    /** The texture of the layer they come off: the loose pages, without the binding, the stones and the book on the back. */
+    private static final String PAGES = "wardrobe/pages";
 
     final WingAnimator animator = new WingAnimator();
     private long lastUpdate;
@@ -36,6 +40,10 @@ public final class WingRig {
     private static final Matrix4f PLACE = new Matrix4f();
     private static final Vector3f POINT = new Vector3f();
 
+    /** Whether the model in the wardrobe leaves its light trail; the one in the world is not drawn with the player. */
+    boolean trail;
+    /** The same for its footprints. */
+    boolean footprints;
     /** The wings to draw, or {@code null} for none. */
     WingStyle style;
     WingSettings settings;
@@ -81,13 +89,14 @@ public final class WingRig {
             sweep[i] = (float) Math.toRadians(animator.sweepDegrees(i, settings));
             angle[i] = (float) Math.toRadians(animator.angleDegrees(i, settings));
         }
-        chroma = animator.chroma();
+        chroma = ColorSync.chroma(wardrobe, animator.chroma(), nowNanos);
         light = Math.clamp(animator.light(settings), 0, 1);
         size = settings.sizePercent / 100f;
         colorCount = settings.palette().fill(settings, colors);
         coreFollowsPalette = settings.coreFollowsPalette;
         coreColors[0] = settings.coreColor;
         pieces.update(input, style, wardrobe, backFree, back, -state.xRot, seconds);
+        pieces.syncColors(wardrobe, nowNanos);
         updateParticles(input, aura, state, real, seconds);
     }
 
@@ -116,14 +125,48 @@ public final class WingRig {
             auraChroma = (auraChroma + (aura.reversed ? -dt : dt) / 3 * aura.chromaSpeedPercent / 100f) % 1;
             particles.feedAura(aura, auraColorCount, dt);
         }
-        if (style != null && style.shedsParticles()) {
-            // Flames always burn; ice breaks off with the movement.
+        if (style != null && style.shedsParticles() && settings.showParticles) {
+            // Flames always burn and glyphs always rise; ice breaks off with the movement.
             float busy = Math.max(Math.clamp(input.walkSpeed(), 0, 1), input.onGround() ? 0 : 0.8f);
-            float perSecond = style.shed == WingStyle.Shed.FLAMES ? 26 : 9 + 26 * busy;
+            float perSecond = switch (style.shed) {
+                case FLAMES -> 26;
+                case GLYPHS -> GLYPHS_PER_SECOND;
+                default -> 9 + 26 * busy;
+            };
             for (int due = particles.dueFromWings(perSecond * settings.particlePercent / 100f, dt); due > 0; due--) {
-                shedOne();
+                if (style.shed == WingStyle.Shed.GLYPHS) {
+                    shedGlyph(pieces.piece(null));
+                } else {
+                    shedOne();
+                }
             }
         }
+    }
+
+    /** One glyph off a random place of the pages, in one of the colours of the ink. */
+    private void shedGlyph(WornPiece book) {
+        BakedModel.Layer pages = pages(book.rig.model);
+        if (pages == null) {
+            return;
+        }
+        float[] points = book.rig.points;
+        int at = pages.corners[particles.random(pages.corners.length)] * 3;
+        boolean left = particles.random(2) == 0;
+        POINT.set(left ? -points[at] : points[at], points[at + 1], points[at + 2]);
+        book.mounted(PLACE.identity()).transformPosition(POINT);
+        int[] ink = left ? book.colorsLeft : book.colors;
+        int inks = left ? book.colorCountLeft : book.colorCount;
+        particles.shed(style.shed, POINT, settings.originalColors,
+                WingPalette.sample(ink, inks, particles.random(0f, 1f) - book.chroma, 0.55f, 1));
+    }
+
+    private static BakedModel.Layer pages(BakedModel model) {
+        for (BakedModel.Layer layer : model.head.layers) {
+            if (PAGES.equals(layer.texture)) {
+                return layer;
+            }
+        }
+        return null;
     }
 
     private void shedOne() {

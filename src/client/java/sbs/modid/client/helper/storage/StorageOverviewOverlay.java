@@ -212,6 +212,7 @@ public final class StorageOverviewOverlay {
     }
 
     private StorageOverviewOverlay() {
+        sbs.modid.client.ui.hud.edit.logic.HudLayout.setCoversBottom(StorageOverviewOverlay::coversHotbar);
     }
 
     public static StorageOverviewOverlay getInstance() {
@@ -618,6 +619,15 @@ public final class StorageOverviewOverlay {
     public static boolean clearBehind(Screen screen) {
         return ConfigManager.getInstance().get().storageSearch.clearBackground
                 && screen instanceof AbstractContainerScreen<?> container
+                && getInstance().isWorkspaceActive(container);
+    }
+
+    /**
+     * Whether the workspace is up. Its inventory row sits where the HUD's hotbar and bars are, and the
+     * backdrop may be see-through, so {@code HudLayout} leaves those out meanwhile.
+     */
+    public static boolean coversHotbar() {
+        return sbs.modid.client.core.api.ScreenAccess.current() instanceof AbstractContainerScreen<?> container
                 && getInstance().isWorkspaceActive(container);
     }
 

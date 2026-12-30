@@ -14,12 +14,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import sbs.modid.client.dungeons.casing.ui.RewardChestReveal;
 import sbs.modid.client.helper.storage.StorageOverviewOverlay;
 
 /**
  * While the storage workspace covers a menu, the menu itself is not drawn: no slots, labels, carried
  * item or tooltip. The workspace draws its own, and its backdrop may be see-through, so anything left
- * here would show between the cards. {@code StorageBackgroundMixin} does the same for the texture.
+ * here would show between the cards. The same goes for the case opening over a reward chest. {@code StorageBackgroundMixin} does the same for the texture.
  *
  * <p>The hovered slot is cleared with it. Vanilla would otherwise keep the one from under the cursor
  * in the covered menu, and the drop and number keys would act on an item the player cannot see.
@@ -29,7 +30,9 @@ public abstract class StorageWorkspaceMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$coveredByStorage(GuiGraphicsExtractor g, CallbackInfo ci) {
-        if (StorageOverviewOverlay.getInstance().isWorkspaceActive((AbstractContainerScreen<?>) (Object) this)) {
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        if (StorageOverviewOverlay.getInstance().isWorkspaceActive(screen)
+                || RewardChestReveal.getInstance().isActive(screen)) {
             ci.cancel();
         }
     }

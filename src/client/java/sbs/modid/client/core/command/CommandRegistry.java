@@ -286,8 +286,9 @@ public final class CommandRegistry {
                 "/sbs trackcarry revenant PlayerName");
         sbs(l, "kuudra", List.of(), "mark|area|list|del|clear|reload|export|import",
                 "mark|area|list|del|clear|reload|export|import", "Manages your Kuudra pearl setups.", COMBAT);
-        sbs(l, "diana", List.of(), "[status|clear|debug|profit]", "status|clear|debug|profit",
-                "Says what the Diana helper currently believes, and why; profit shows the loot table.", COMBAT);
+        sbs(l, "diana", List.of(), "[status|clear|debug|profit|stats]", "status|clear|debug|profit|stats",
+                "Says what the Diana helper currently believes, and why; profit shows the loot table, "
+                        + "stats what the party commands (!since, !chim) answer.", COMBAT);
 
         // --- Dungeons
         sbs(l, "terminals", List.of("terminal"), "", "", "Opens the terminal practice screen.", DUNGEONS);
@@ -313,6 +314,10 @@ public final class CommandRegistry {
         sbs(l, "avoid", List.of(), "<player> [text]", null, "Marks a player to avoid, privately.", PARTY);
         sbs(l, "trust", List.of(), "<player> [text]", null, "Marks a player as trusted, privately.", PARTY);
         sbs(l, "notes", List.of(), "[search]", null, "Lists your player notes.", PARTY);
+        shortcut(l, "f1", List.of("f2", "f3", "f4", "f5", "f6", "f7"), "",
+                "Enters that Catacombs floor (/joininstance).");
+        shortcut(l, "m1", List.of("m2", "m3", "m4", "m5", "m6", "m7"), "",
+                "Enters that Master Mode floor (/joininstance).");
         shortcut(l, "pw", "", "Warps your party to you (/party warp).");
         shortcut(l, "pd", "", "Disbands your party (/party disband).");
         shortcut(l, "pko", "", "Kicks offline party members (/party kickoffline).");
@@ -444,7 +449,12 @@ public final class CommandRegistry {
      * server may know too, and they were never in the suggestion tree.
      */
     private static void shortcut(List<Command> l, String root, String args, String description) {
-        l.add(new Command(root, "", List.of(), args, null, description, PARTY,
+        shortcut(l, root, List.of(), args, description);
+    }
+
+    private static void shortcut(List<Command> l, String root, List<String> aliases, String args,
+                                 String description) {
+        l.add(new Command(root, "", aliases, args, null, description, PARTY,
                 "Built-in Short Commands (Command Keybinds)",
                 () -> sbs.modid.client.core.config.ConfigManager.getInstance().get().shortCommands.enabled,
                 Visibility.PUBLIC, ""));

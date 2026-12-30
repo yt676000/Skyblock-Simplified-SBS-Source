@@ -44,7 +44,8 @@ import java.util.regex.Pattern;
  * <p><b>Two extras are known</b>, both quoted by a tester on 2026-12-27 without their colours or hover:
  * an empty line, "BONUS GIFT" and "Stretching Sticks (10%)", or "A Phanflare fell from the Tree!", both
  * after the rewards line. They are always written out, in the look and with the hover they were sent
- * with. Any other line this class has not been shown yet leaves the gift as Hypixel wrote it.
+ * with. A small share of the tree can earn nothing: "+0 rewards gained!", without "(hover)" (quoted
+ * 2026-12-29). Any other line this class has not been shown yet leaves the gift as Hypixel wrote it.
  */
 public final class TreeGiftLine {
 
@@ -56,14 +57,17 @@ public final class TreeGiftLine {
 
     private static final Pattern BAR = Pattern.compile("▬{64}");
     private static final Pattern CUT = Pattern.compile("You helped cut (\\d{1,3}(?:\\.\\d+)?%) of the ([A-Za-z' ]+)\\.");
-    private static final Pattern REWARDS = Pattern.compile("(\\+\\d+ rewards? gained!) \\(hover\\)");
+    private static final Pattern REWARDS = Pattern.compile("(\\+(\\d{1,4}) rewards? gained!)(?: \\(hover\\))?");
     private static final String TITLE = "TREE GIFT";
     private static final String BONUS_TITLE = "BONUS GIFT";
-    /** A bonus with its chance: "Stretching Sticks (10%)". No colon, which every chat line has. */
-    private static final Pattern BONUS = Pattern.compile("[^:()]+ \\(\\d{1,3}(?:\\.\\d+)?%\\)");
+    /**
+     * A bonus with its chance: "Stretching Sticks (10%)", "Enchanted Book (First Impression I) (0.25%)".
+     * No colon, which every chat line has.
+     */
+    private static final Pattern BONUS = Pattern.compile("[^:]+ \\(\\d{1,3}(?:\\.\\d+)?%\\)");
     private static final Pattern FALLEN = Pattern.compile("An? [A-Za-z' -]+ fell from the Tree!");
 
-    /** The line that replaces a gift, and how many of the newest messages it stands for. */
+    /** The line that replaces a gift or a chest's block, and how many of the newest messages it stands for. */
     public record Folded(Component line, int messages) {
     }
 
@@ -129,16 +133,19 @@ public final class TreeGiftLine {
             return null;
         }
         HoverEvent.ShowText hover = hoverOf(rewardLine);
-        if (hover == null) {
+        if (hover == null && Integer.parseInt(rewards.group(2)) != 0) {
             return null;   // the rewards would be gone for good
         }
         String count = rewards.group(1).replace(" gained!", "");
-        MutableComponent line = Component.empty().withStyle(style -> style.withHoverEvent(hover));
+        MutableComponent line = Component.empty();
+        if (hover != null) {
+            line.withStyle(style -> style.withHoverEvent(hover));
+        }
         line.append(Component.literal("Tree Gift: ").withStyle(ChatFormatting.DARK_GREEN));
         line.append(Component.literal(cut.group(2) + " " + cut.group(1)).withStyle(ChatFormatting.GREEN));
         line.append(Component.literal(" (" + count + ")").withStyle(ChatFormatting.YELLOW));
         String separator = " ";
-        for (Component reward : lines(hover.value())) {
+        for (Component reward : hover == null ? List.<Component>of() : lines(hover.value())) {
             String text = PlainText.strip(reward.getString()).trim();
             if (text.isEmpty() || written == null || !written.contains(TreeGiftReward.of(text).id)) {
                 continue;
@@ -188,7 +195,7 @@ public final class TreeGiftLine {
      *
      * @param visible how many characters the words have, colour codes not counted
      */
-    private static Component ofLength(Component stored, int visible) {
+    static Component ofLength(Component stored, int visible) {
         int end = PlainText.strip(stored.getString()).stripTrailing().length();
         int start = end - visible;
         MutableComponent out = Component.empty();
@@ -215,7 +222,7 @@ public final class TreeGiftLine {
     }
 
     /** A stored message's words: no colours, no timestamp or mention mark of ours, no padding. */
-    private static String plain(Component stored) {
+    static String plain(Component stored) {
         return BetterChat.withoutDisplayPrefix(PlainText.strip(stored.getString())).trim();
     }
 

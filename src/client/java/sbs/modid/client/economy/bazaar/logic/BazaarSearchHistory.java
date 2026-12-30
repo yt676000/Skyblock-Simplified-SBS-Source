@@ -231,7 +231,10 @@ public final class BazaarSearchHistory {
                 return true;
             }
             if (sign != null) {
-                sign.apply(row.query());
+                // Resolved here rather than when the row is laid out, so a "Looting 5" already stored
+                // in the history is corrected as well, not only a fresh suggestion.
+                SkyBlockItemCatalog.Entry item = SkyBlockItemCatalog.getInstance().byName(row.query());
+                sign.apply(item == null ? row.query() : BazaarSearch.signText(item.id, row.query()));
             }
             return true;
         }

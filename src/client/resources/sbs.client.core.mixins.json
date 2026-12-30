@@ -20,6 +20,7 @@
     "ServerScannerPacketMixin",
     "DianaEchoSoundMixin",
     "HotspotRadarSoundMixin",
+    "ClearViewFogMixin",
     "DianaPacketCountMixin",
     "EntityDataProbeMixin",
     "ExampleClientMixin",

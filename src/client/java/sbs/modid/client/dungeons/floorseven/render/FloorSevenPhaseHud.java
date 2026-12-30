@@ -43,7 +43,8 @@ public final class FloorSevenPhaseHud {
     public static void render(GuiGraphicsExtractor g) {
         var cfg = ConfigManager.getInstance().get().dungeons;
         if (!cfg.phaseTimer || Minecraft.getInstance().player == null
-                || HudLayout.isHidden(HudElement.F7_PHASE_TIMER)) {
+                || HudLayout.isHidden(HudElement.F7_PHASE_TIMER)
+                || sbs.modid.client.dungeons.splits.render.DungeonSplitsHud.visible()) {
             return;
         }
         FloorSevenPhaseTimer timer = FloorSevenPhaseTimer.getInstance();

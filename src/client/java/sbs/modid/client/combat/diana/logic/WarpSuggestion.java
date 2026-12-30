@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import sbs.modid.SkyblockSimplifiedSBS;
+import sbs.modid.client.combat.diana.model.BurrowRecord;
 import sbs.modid.client.combat.diana.model.HubWarp;
 import sbs.modid.client.core.command.SBSCommands;
 import sbs.modid.client.core.config.ConfigManager;
@@ -188,12 +189,16 @@ public final class WarpSuggestion {
     }
 
     /**
-     * The next point the key warps toward - the guess the map shows: a spade guess (the live one,
-     * else the nearest kept one) whenever there is one, else the nearest arrow guess. {@code null}
-     * when there is neither.
+     * The next point the key warps toward. By default the guess the map shows: a spade guess (the
+     * live one, else the nearest kept one) whenever there is one, else the nearest arrow guess. With
+     * {@link SBSConfig.DianaSettings#warpToNearestMarker} the nearest marker of any kind.
+     * {@code null} when there is nothing to warp toward.
      */
     public static BlockPos nextTarget() {
         SBSConfig.DianaSettings cfg = cfg();
+        if (cfg.warpToNearestMarker) {
+            return nearestMarker(cfg);
+        }
         if (cfg.spadeGuess) {
             BlockPos spade = SpadeGuess.getInstance().nearestGuess();
             if (spade != null) {
@@ -201,6 +206,61 @@ public final class WarpSuggestion {
             }
         }
         return cfg.arrowGuess ? ArrowGuess.getInstance().nearestGuess() : null;
+    }
+
+    /**
+     * The marker nearest the player, whatever it marks: a burrow whose kind is known (the same set
+     * the burrow markers draw), every chain's live arrow guess, and the spade guess. Only kinds that
+     * are switched on and therefore shown are considered - the key never warps toward something
+     * the player cannot see.
+     */
+    private static BlockPos nearestMarker(SBSConfig.DianaSettings cfg) {
+        Player player = Minecraft.getInstance().player;
+        if (player == null) {
+            return null;
+        }
+        Vec3 from = player.position();
+        BlockPos best = null;
+        double bestSqr = Double.MAX_VALUE;
+        if (cfg.detectBurrows && cfg.burrowWaypoints) {
+            for (BurrowRecord record : BurrowStore.getInstance().classified()) {
+                double sqr = from.distanceToSqr(Vec3.atCenterOf(record.pos));
+                if (sqr < bestSqr) {
+                    bestSqr = sqr;
+                    best = record.pos;
+                }
+            }
+        }
+        if (cfg.arrowGuess) {
+            for (GuessChain chain : ArrowGuess.getInstance().chains()) {
+                BlockPos live = chain.current();
+                if (live == null) {
+                    continue;
+                }
+                double sqr = from.distanceToSqr(Vec3.atCenterOf(live));
+                if (sqr < bestSqr) {
+                    bestSqr = sqr;
+                    best = live;
+                }
+            }
+        }
+        if (cfg.spadeGuess) {
+            SpadeGuess spade = SpadeGuess.getInstance();
+            BlockPos live = spade.guess();
+            if (live != null && from.distanceToSqr(Vec3.atCenterOf(live)) < bestSqr) {
+                bestSqr = from.distanceToSqr(Vec3.atCenterOf(live));
+                best = live;
+            }
+            // Earlier Echoes' guesses are still on the map until dug, so they count too.
+            for (SpadeGuess.Kept earlier : spade.kept()) {
+                double sqr = from.distanceToSqr(Vec3.atCenterOf(earlier.pos()));
+                if (sqr < bestSqr) {
+                    bestSqr = sqr;
+                    best = earlier.pos();
+                }
+            }
+        }
+        return best;
     }
 
     // ------------------------------------------------------------------ switches
@@ -288,7 +348,9 @@ public final class WarpSuggestion {
         }
         BlockPos target = nextTarget();
         if (target == null) {
-            reply("§7No guess to warp toward yet.");
+            reply(cfg.warpToNearestMarker
+                    ? "§7No marker to warp toward yet."
+                    : "§7No guess to warp toward yet.");
             return;
         }
         HubWarp warp = bestFor(target);

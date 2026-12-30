@@ -23,6 +23,8 @@ public final class WingSettings implements PaletteSettings {
     public static final int MAX_DISTANCE = 8;
     public static final int MIN_FALL_SPEED = 10;
     public static final int MAX_FALL_SPEED = 200;
+    public static final int MIN_STOP_SPEED = 50;
+    public static final int MAX_STOP_SPEED = 300;
 
     public boolean enabled = false;
     public WingStyle style = WingStyle.CYBER;
@@ -34,6 +36,8 @@ public final class WingSettings implements PaletteSettings {
     public int backAngle = 25;
     /** How far the wings fold back further while sprinting, in degrees. */
     public int sprintFold = 15;
+    /** The engine of the Mecha wings points straight back while its wearer sprints on the ground. Off = at most 45 degrees. */
+    public boolean engineBackInSprint = false;
     /** Moves the wings up or down the back, in model pixels. */
     public int height = 0;
     /** Gap between the back and the wings, in model pixels; at 0 they lie against it. */
@@ -42,12 +46,20 @@ public final class WingSettings implements PaletteSettings {
     public int strengthPercent = 100;
     /** How fast the wings spread and beat while falling; 100 = as fast as every other pose. */
     public int fallSpeedPercent = 40;
+    /** How fast the wings come to rest after a sprint or a flight; 100 = as fast as every other pose. */
+    public int stopSpeedPercent = 150;
     public int glowPercent = 100;
-    /** Flames or snowflakes off the feathers, for the styles that shed any. */
+    /** Whether flames, snowflakes or glyphs come off the wings, for the styles that shed any. */
+    public boolean showParticles = true;
+    /** How many of them. */
     public int particlePercent = 100;
 
     /** The painted wings keep the colours they were painted in; off = {@link #palette}, as Cyber always does. */
     public boolean originalColors = true;
+    /** The bones of the Vanilla Dragon run through the palette with its skin; otherwise they have {@link #boneColor}. */
+    public boolean bonesFollowPalette = false;
+    /** Close to the grey they have in the game. */
+    public int boneColor = 0x999999;
     /** The dragon's skin shines; off = matte. */
     public boolean glossySkin = true;
     /** How fast the colours run through the blades; 0 lets them stand still. */
@@ -61,6 +73,10 @@ public final class WingSettings implements PaletteSettings {
     public int staticColor = 0x19D3FF;
     /** Off = only the blades, without the core, its plate and the rods between them. */
     public boolean showCore = true;
+    /** The light of a {@link WingStyle#lightsCore core} has its own colour and brightness; off = both are the wings'. Cyber's always has. */
+    public boolean separateCoreLight = false;
+    /** Its brightness then, whatever {@link #glowPercent} says; 0 = dark. */
+    public int coreLightPercent = 100;
     /** The core runs through the palette with the blades; otherwise it keeps {@link #coreColor}. */
     public boolean coreFollowsPalette = false;
     public int coreColor = 0x1A9EFF;
@@ -71,9 +87,19 @@ public final class WingSettings implements PaletteSettings {
     public boolean sneakAnimation = true;
     public boolean jumpAnimation = true;
     /** Flying wings stand slanted and row in small strokes. Off = they beat open both ways. */
-    public boolean rowingFlight = false;
+    public boolean rowingFlight = true;
     /** Your own player is drawn floating above the ground instead of walking, see {@link HoverMode}. */
     public boolean hoverMode = false;
+
+    /**
+     * Rowing became the default after beta.23. Every config holds a value, so a chosen beat and an untouched one look the
+     * same: only wings that are not worn get the new default, whoever wears a pair keeps the motion it has.
+     */
+    public void adoptRowingDefault() {
+        if (!enabled) {
+            rowingFlight = true;
+        }
+    }
 
     /** {@link #backAngle} kept inside the range the slider offers, whatever the config file says. */
     public int backAngle() {
@@ -99,6 +125,10 @@ public final class WingSettings implements PaletteSettings {
 
     public int fallSpeed() {
         return Math.clamp(fallSpeedPercent, MIN_FALL_SPEED, MAX_FALL_SPEED);
+    }
+
+    public int stopSpeed() {
+        return Math.clamp(stopSpeedPercent, MIN_STOP_SPEED, MAX_STOP_SPEED);
     }
 
     /** The chosen wings; an unknown name in the config file loads as null. */
