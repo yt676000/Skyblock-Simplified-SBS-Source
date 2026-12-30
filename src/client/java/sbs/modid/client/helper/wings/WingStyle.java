@@ -7,6 +7,7 @@
  */
 package sbs.modid.client.helper.wings;
 
+import com.google.gson.annotations.SerializedName;
 import net.minecraft.resources.Identifier;
 import sbs.modid.SkyblockSimplifiedSBS;
 
@@ -26,22 +27,46 @@ public enum WingStyle {
     GHOST("Ghost", "ghost"),
     EQUALIZER("Equalizer", "equalizer"),
     GALAXY("Galaxy", "galaxy"),
-    BLADE("Blades", "blade"),
+    /** Took the place of the sword wings Blades; whoever had chosen those gets these. */
+    @SerializedName(value = "MECHA_BLADES", alternate = "BLADE")
+    MECHA_BLADES("Mecha Blades", "mecha_blade"),
     RUNE("Runes", "rune"),
     LASER("Laser", "laser"),
-    SPELLBOOK("Spellbook", "spellbook"),
+    SPELLBOOK("Spellbook", "spellbook", Shed.GLYPHS, true),
     MOON("Moon", "moon"),
     GLASS("Shattered Glass", "glass"),
     REDSTONE("Redstone", "redstone"),
     ELYTRA("Elytra Deluxe", "elytra"),
     ENDER_DRAGON("Ender Dragon", "ender"),
+    /** The game's own dragon, see {@link VanillaDragonWings}. */
+    VANILLA_DRAGON("Vanilla Dragon", null, Shed.NOTHING),
     HOLOGRAM("Hologram", "hologram"),
     DRAGONFLY("Cyber Dragonfly", "dragonfly"),
     WATERFALL_SLOT("Waterfall Slot", "waterfall_slot"),
-    WATERFALL_JETS("Waterfall Jets", "waterfall_jets");
+    WATERFALL_JETS("Waterfall Jets", "waterfall_jets"),
+    ANGEL("Angel", "angel"),
+    RAVEN("Raven", "raven"),
+    STEAMPUNK("Steampunk", "steampunk"),
+    STEAM_GLIDER("Steam Glider", "steam_glider"),
+    // Flat pixel pictures on stiff parts that slide over each other.
+    ENERGY_BLADES("Energy Blades", "energy_blades"),
+    SILVER_PLATES("Silver Plates", "silver_plates"),
+    BAT("Bat", "bat"),
+    ICE_SHARDS("Ice Shards", "ice_shards"),
+    /** Few long straight blades of glass; {@link #GLASS} has many small splinters. */
+    SHATTERED_BLADES("Glass Blades", "shattered_blades"),
+    // Glass on machines: "Edge" has the arm of the Mecha Blades, "Mecha" that of the Mecha wings. "Shard" is broken glass, "Px" pixel art.
+    GLASS_EDGE("Glass Edge", "glass_mecha_blades_whole"),
+    SHARD_EDGE("Shard Edge", "glass_mecha_blades"),
+    PIXEL_GLASS_EDGE("Px Glass Edge", "glass_mecha_blades_pixel_whole"),
+    PIXEL_SHARD_EDGE("Px Shard Edge", "glass_mecha_blades_pixel"),
+    GLASS_MECHA("Glass Mecha", "glass_mecha_whole"),
+    SHARD_MECHA("Shard Mecha", "glass_mecha"),
+    PIXEL_GLASS_MECHA("Px Glass Mecha", "glass_mecha_pixel_whole"),
+    PIXEL_SHARD_MECHA("Px Shard Mecha", "glass_mecha_pixel");
 
-    /** What comes off the feathers. */
-    enum Shed { NOTHING, FLAMES, SNOWFLAKES }
+    /** What comes off the wings. */
+    enum Shed { NOTHING, FLAMES, SNOWFLAKES, GLYPHS }
 
     private final String label;
     private final String file;
@@ -52,21 +77,21 @@ public enum WingStyle {
     private FeatherWings feathers;   // render thread only
 
     WingStyle(String label, String model) {
-        this.label = label;
-        file = model;
-        texture = null;
-        tintTexture = null;
-        shed = Shed.NOTHING;
-        baked = true;
+        this(label, model, Shed.NOTHING, true);
     }
 
     WingStyle(String label, String file, Shed shed) {
+        this(label, file, shed, false);
+    }
+
+    /** @param baked whether {@code file} is a {@link BakedModel} */
+    WingStyle(String label, String file, Shed shed, boolean baked) {
         this.label = label;
         this.file = file;
-        this.texture = file == null ? null : SkyblockSimplifiedSBS.id("textures/wings/" + file + ".png");
-        this.tintTexture = file == null ? null : SkyblockSimplifiedSBS.id("textures/wings/" + file + "_tint.png");
+        this.texture = baked || file == null ? null : SkyblockSimplifiedSBS.id("textures/wings/" + file + ".png");
+        this.tintTexture = baked || file == null ? null : SkyblockSimplifiedSBS.id("textures/wings/" + file + "_tint.png");
         this.shed = shed;
-        baked = false;
+        this.baked = baked;
     }
 
     public String label() {
@@ -78,9 +103,20 @@ public enum WingStyle {
         return baked ? file : null;
     }
 
+    /** Whether it has the engine of the Mecha wings. */
+    public boolean hasEngine() {
+        return this == MECHA || this == GLASS_MECHA || this == SHARD_MECHA || this == PIXEL_GLASS_MECHA || this == PIXEL_SHARD_MECHA;
+    }
+
     /** Whether some of it shines by itself; ice and scales are lit by the world. */
     public boolean glows() {
-        return this != FROST && this != DRAGON && this != BLADE && this != MOON && this != ELYTRA;
+        return this != FROST && this != DRAGON && this != VANILLA_DRAGON && this != MOON && this != ELYTRA
+                && this != ANGEL && this != RAVEN && this != SILVER_PLATES && this != BAT;
+    }
+
+    /** Whether a piece on its back shines apart from the wings: its file has a {@link BakedModel.Layer#core} layer. */
+    public boolean lightsCore() {
+        return this == MECHA_BLADES || baked && file.startsWith("glass_mecha");
     }
 
     public boolean shedsParticles() {

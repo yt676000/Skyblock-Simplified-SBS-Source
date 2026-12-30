@@ -29,7 +29,7 @@ public final class ArmorRig {
     final int[] tints = new int[FIELDS * HUES];
 
     private final int[] colors = new int[WingPalette.MAX_CUSTOM_COLORS];
-    private float chroma;
+    float chroma;
     private long lastUpdate;
 
     ArmorRig(ArmorKind kind, ArmorMesh mesh) {
@@ -48,7 +48,7 @@ public final class ArmorRig {
         }
         float step = seconds / SECONDS_PER_LOOP * settings.chromaSpeedPercent / 100f;
         chroma = (chroma + (settings.reversed ? -step : step)) % 1;
-        chromaShift = Math.round(chroma * HUES);
+        showChroma(chroma);
         int count = settings.palette().fill(settings, colors);
         for (int field = 0; field < FIELDS; field++) {
             for (int hue = 0; hue < HUES; hue++) {
@@ -56,6 +56,11 @@ public final class ArmorRig {
                         SATURATION[field], 1) & 0xFFFFFF;
             }
         }
+    }
+
+    /** Puts the colours at {@code chroma}, 0..1 of the loop, instead of where their own clock is. */
+    void showChroma(float chroma) {
+        chromaShift = Math.round(chroma * HUES);
     }
 
     /** Colour for a corner, without the shade of its quad. */

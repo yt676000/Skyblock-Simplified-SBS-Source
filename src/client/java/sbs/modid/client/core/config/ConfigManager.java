@@ -200,7 +200,7 @@ public final class ConfigManager {
     }
 
     /** The newest round of shipped defaults; bump when a new one has to reach existing configs. */
-    private static final int SHIPPED_DEFAULTS = QuietDefaults.ROUND;
+    private static final int SHIPPED_DEFAULTS = 6;
 
     /**
      * Adopts the current shipped defaults into a config that predates them - once, ever.
@@ -244,6 +244,11 @@ public final class ConfigManager {
 
         // Round 5 (fewer features on for a new player) has nothing to do here: an existing config
         // keeps what it had, and QuietDefaults already saw to that while the file was read.
+
+        // Round 6: Flight motion ships as Row.
+        if (adopted < 6 && config.wardrobe != null && config.wardrobe.wings != null) {
+            config.wardrobe.wings.adoptRowingDefault();
+        }
 
         if (adopted >= 1) {
             return;

@@ -98,6 +98,16 @@ public final class GuessChain {
         return !spent();
     }
 
+    /**
+     * Moves the live candidate to {@code pos}, keeping its place in the queue and its digs. For a
+     * candidate placed before its chunk was loaded, once the chunk shows where the ground really is.
+     */
+    public void replaceCurrent(BlockPos pos) {
+        if (pos != null && index < candidates.size()) {
+            candidates.set(index, pos);
+        }
+    }
+
     /** Whether any candidate in this chain - live or not - is at {@code pos}. */
     public boolean contains(BlockPos pos) {
         return pos != null && candidates.contains(pos);

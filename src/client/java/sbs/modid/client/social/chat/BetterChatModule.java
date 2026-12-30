@@ -14,6 +14,7 @@ import sbs.modid.client.ui.settings.SettingRow;
 import sbs.modid.client.core.module.ModuleGroup;
 import sbs.modid.client.core.module.SbsModule;
 import sbs.modid.client.social.chat.model.ChatSpamPreset;
+import sbs.modid.client.social.chat.model.ChestReward;
 import sbs.modid.client.social.chat.model.SpamFilterMode;
 import sbs.modid.client.social.chat.model.TreeGiftReward;
 
@@ -94,6 +95,15 @@ public final class BetterChatModule implements SbsModule {
                                 + "Gift: Fig Tree 100% (+5 rewards)\". Point at it with the chat open to "
                                 + "see every reward. A gift with a line the mod does not know yet stays "
                                 + "as it is. Default: off."),
+
+                SettingRow.toggle("Compact Powder Chests", () -> cfg().compactPowderChests,
+                        () -> { cfg().compactPowderChests = !cfg().compactPowderChests; save(); })
+                        .disabledWhile(() -> !cfg().enabled, "Needs Better Chat")
+                        .describe("The rewards of a treasure chest in the Crystal Hollows become one line, "
+                                + "for example \"Chest Lockpicked (3 rewards) Gemstone Powder x1,361\". "
+                                + "Point at it to see every reward; pick further down which ones are "
+                                + "written out. A chest with a line the mod does not know stays as it "
+                                + "is. Default: off."),
 
                 SettingRow.toggle("Long Chat History", () -> cfg().longHistory,
                         () -> { cfg().longHistory = !cfg().longHistory; save(); })
@@ -180,6 +190,10 @@ public final class BetterChatModule implements SbsModule {
         for (TreeGiftReward reward : TreeGiftReward.values()) {
             rows.add(treeGiftRow(reward));
         }
+        rows.add(SettingRow.label("Written out in the powder chest line (the hover always shows all):"));
+        for (ChestReward reward : ChestReward.values()) {
+            rows.add(powderChestRow(reward));
+        }
         rows.add(SettingRow.label("Chat Spam Filters (still counted by every tracker, just not shown):"));
         for (ChatSpamPreset preset : ChatSpamPreset.values()) {
             rows.add(spamFilterRow(preset));
@@ -214,6 +228,31 @@ public final class BetterChatModule implements SbsModule {
                         ? "Writes every reward that is not in this list into the line, rare ones "
                                 + "included. Default: on."
                         : "Writes the " + reward.label + " of a gift into the line. Default: off.");
+    }
+
+    /** Whether one kind of reward is written out in the compact powder chest line. */
+    private static SettingRow powderChestRow(ChestReward reward) {
+        return SettingRow.toggle("Powder Chest: " + reward.label,
+                        () -> cfg().powderChestRewards != null && cfg().powderChestRewards.contains(reward.id),
+                        () -> {
+                            if (cfg().powderChestRewards == null) {
+                                cfg().powderChestRewards = new java.util.LinkedHashSet<>();
+                            }
+                            if (!cfg().powderChestRewards.remove(reward.id)) {
+                                cfg().powderChestRewards.add(reward.id);
+                            }
+                            save();
+                        })
+                .anchor("powder_chest_" + reward.id)
+                .disabledWhile(() -> !cfg().enabled || !cfg().compactPowderChests,
+                        "Needs Better Chat and Compact Powder Chests")
+                .describe(switch (reward) {
+                    case OTHER -> "Writes every reward that is not in this list into the line, rare ones "
+                            + "included. Default: on.";
+                    case POWDER -> "Writes the powder of a chest into the line. Default: on.";
+                    default -> "Writes the " + reward.label.toLowerCase(java.util.Locale.ROOT)
+                            + " of a chest into the line. Default: off.";
+                });
     }
 
     /**

@@ -76,6 +76,9 @@ public abstract class ContainerTooltipSuppressMixin {
                 .coversForTooltip(screen, mouseX, mouseY)) {
             return "Leap Screen";
         }
+        if (sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance().isActive(screen)) {
+            return "Case Opening";
+        }
         if (sbs.modid.client.economy.auctions.ui.AhFlipDesk.getInstance().covers(screen)) {
             return "AH Flip Screen";
         }

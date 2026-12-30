@@ -12,11 +12,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.core.config.SBSFiles;
+import sbs.modid.client.core.dev.scanner.ScanCapture;
+import sbs.modid.client.core.player.RealPlayers;
 import sbs.modid.client.core.util.PlainText;
 import sbs.modid.client.social.chat.logic.SBSChat;
 
@@ -31,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * A <b>capture-only</b> probe for nearby entities and the nametags above them, written for the
@@ -139,10 +144,14 @@ public final class EntityProbe {
                                    rather than the creature.
                   health        -> only meaningful when the server actually syncs it; many SkyBlock
                                    mobs carry their real health in the nametag instead.
+                  gear          -> the items it holds and wears, as slot:item|SKYBLOCK_ID#skin. The skin
+                                   is the texture id of a player head, which is what tells two nameless
+                                   stands apart. Absent when it carries nothing, and never written for
+                                   anyone in the player list.
                 """);
         out.append("\n--- entities ---\n");
         for (Entity entity : nearby) {
-            out.append(describe(entity, player)).append('\n');
+            out.append(describe(entity, player)).append(gearOf(entity)).append('\n');
         }
         write(out.toString(), "entities");
         say("§aWrote a snapshot of §f" + nearby.size() + "§a entit(ies).");
@@ -176,6 +185,30 @@ public final class EntityProbe {
             line.append(" passengers=").append(entity.getPassengers().size());
         }
         return line.toString();
+    }
+
+    /** {@link #gear} of a mob or stand; empty for anyone in the player list, whose gear is not ours to write. */
+    private static String gearOf(Entity entity) {
+        if (!(entity instanceof LivingEntity living)
+                || (entity instanceof Player && RealPlayers.hasPlayerListEntry(entity))) {
+            return "";
+        }
+        return gear(living::getItemBySlot);
+    }
+
+    /**
+     * Every filled equipment slot as {@code  gear=head:player_head#<texture id>,mainhand:stick}, or an
+     * empty string. Of a head's profile only the texture id is written, never its name or UUID.
+     */
+    static String gear(Function<EquipmentSlot, ItemStack> items) {
+        StringBuilder out = new StringBuilder();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            String item = ScanCapture.describe(items.apply(slot));
+            if (item != null) {
+                out.append(out.isEmpty() ? " gear=" : ",").append(slot.getName()).append(':').append(item);
+            }
+        }
+        return out.toString();
     }
 
     // ------------------------------------------------------------------

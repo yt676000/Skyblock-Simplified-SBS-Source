@@ -78,8 +78,17 @@ public final class SpadeGuess {
     /** How long after the ability the trail still belongs to it. The longest captured ran 78 ticks. */
     private static final long WINDOW_MS = 5_000L;
 
-    /** Furthest a new trail point may be from the previous one and still be the same trail. */
-    private static final double MAX_STEP = 3.0;
+    /**
+     * Furthest a new trail point may be from the previous one and still be the same trail.
+     *
+     * <p>The trail speeds up along its curve: in the 2026-10-04 capture the largest step was already
+     * 2.9 blocks on a 65-block Echo. This used to be 3.0, so a slightly faster trail lost one point
+     * and then every later one (each is measured from the last point kept), and froze before it had
+     * enough points for a guess - an Echo with a visible trail and no marker. A point of somebody
+     * else's trail that slips in under this is still caught: it breaks the cubic fit, and their
+     * notes fail the note radius.
+     */
+    private static final double MAX_STEP = 6.0;
 
     /** Below this, two points are the same point and add nothing. */
     private static final double MIN_STEP = 1.0E-4;
@@ -154,7 +163,25 @@ public final class SpadeGuess {
      */
     static final double SAME_BURROW_BLOCKS = 3.0;
 
+    /**
+     * How far above or below the block under the curve's end burrow ground may be and still be that
+     * curve's burrow. The captured curves end exactly one block above it; further off, the end is not
+     * on the ground at all and the curve is not the trail's.
+     */
+    private static final int CURVE_GROUND_SLACK = 2;
+
+    /**
+     * Furthest the trail's first point may be from the player's eyes when the ability fired. The
+     * trail starts at the player; a first point further away is another player's Echo, and every
+     * later point would follow that trail instead. Generous on purpose: the server's view of the
+     * player lags the client's by a few ticks.
+     */
+    private static final double FIRST_POINT_RADIUS = 8.0;
+
     private final List<Vec3> trail = new ArrayList<>();
+
+    /** Where the player's eyes were when the ability fired; {@code null} when that is not known. */
+    private Vec3 abilityEye;
 
     /** The harp pitches belonging to {@link #trail}, in arrival order. */
     private final List<Double> notes = new ArrayList<>();
@@ -264,6 +291,8 @@ public final class SpadeGuess {
         notes.clear();
         fittedSize = 0;
         abilityAt = System.currentTimeMillis();
+        Minecraft minecraft = Minecraft.getInstance();
+        abilityEye = minecraft == null || minecraft.player == null ? null : minecraft.player.getEyePosition();
         stage = GuessStage.COLLECTING;
         unclaimedTrail = 0L;
     }
@@ -362,7 +391,11 @@ public final class SpadeGuess {
             return;
         }
         Vec3 point = new Vec3(x, y, z);
-        if (!trail.isEmpty()) {
+        if (trail.isEmpty()) {
+            if (!startsAtPlayer(point, abilityEye)) {
+                return;
+            }
+        } else {
             double step = trail.get(trail.size() - 1).distanceTo(point);
             if (step > MAX_STEP || step < MIN_STEP) {
                 return;
@@ -392,6 +425,14 @@ public final class SpadeGuess {
         if (trail.get(trail.size() - 1).distanceTo(new Vec3(x, y, z)) <= NOTE_RADIUS) {
             notes.add((double) pitch);
         }
+    }
+
+    /**
+     * Whether a point can be the first of the player's own trail: within {@link #FIRST_POINT_RADIUS}
+     * of their eyes at the ability. An unknown eye position accepts it, as before this check.
+     */
+    static boolean startsAtPlayer(Vec3 point, Vec3 eye) {
+        return eye == null || eye.distanceTo(point) <= FIRST_POINT_RADIUS;
     }
 
     private boolean collecting() {
@@ -436,22 +477,34 @@ public final class SpadeGuess {
         }
         // The curve needs no notes; the pitch rule, which only answers when the curve cannot, does.
         Estimate estimate = curveEnd(trail, notes);
+        BlockPos landing = null;
+        if (estimate != null) {
+            landing = curveBlock(estimate, data);
+            if (landing == null) {
+                DianaDebug.getInstance().note("echo curve end " + Math.round(estimate.x()) + " "
+                        + Math.round(estimate.y()) + " " + Math.round(estimate.z())
+                        + " is not on burrow ground - not the trail's end (" + trail.size() + " point(s))");
+                estimate = null;
+            }
+        }
         if (estimate == null) {
             if (notes.size() < MIN_POINTS) {
                 stage(GuessStage.COLLECTING);
                 return null;
             }
             estimate = pitchEstimate(trail, notes, data.echo.scale, data.echo.offset);
-        }
-        if (estimate == null) {
-            stage(pitchStep(notes) < MIN_PITCH_STEP ? GuessStage.NO_PITCH : GuessStage.FIT_FAILED);
-            return null;
+            if (estimate == null) {
+                stage(pitchStep(notes) < MIN_PITCH_STEP ? GuessStage.NO_PITCH : GuessStage.FIT_FAILED);
+                return null;
+            }
+            landing = ground(estimate.x(), estimate.z(), trail.get(0).y, data);
+            if (landing == null) {
+                stage(GuessStage.NO_GROUND);
+                return null;
+            }
         }
         guessDistance = estimate.distance();
         guessExact = estimate.onCurve();
-        BlockPos landing = estimate.onCurve()
-                ? curveBlock(estimate, data)
-                : ground(estimate.x(), estimate.z(), trail.get(0).y, data);
         DianaParticleData.Bounds bounds = data.hubBounds;
         if (bounds != null && bounds.usable()
                 && !bounds.contains(landing.getX(), landing.getY(), landing.getZ())) {
@@ -500,19 +553,46 @@ public final class SpadeGuess {
     }
 
     /**
-     * The burrow's block under the curve's end. The end sits on top of the burrow, so the block is
-     * the one below it; when the world disagrees - the chunk is loaded and that block is not burrow
-     * ground - the column is searched as for a pitch guess, starting from the curve's height.
+     * The burrow's block under the curve's end, or {@code null} when the curve does not end on the
+     * ground. The end sits on top of the burrow, so the block is the one below it. When the chunk is
+     * loaded and that block is not burrow ground, a block or two above or below is accepted; further
+     * off, the curve ended in the air or inside a hill and is not the trail's own.
+     *
+     * <p>Air does not count here even though the data lists it: it is burrow ground only for a hole
+     * the player just dug, and a fresh Echo does not point at a burrow that is already gone. Counting
+     * it put the marker wherever a wrong curve end happened to float.
      */
     private static BlockPos curveBlock(Estimate estimate, DianaParticleData data) {
         BlockPos block = new BlockPos((int) Math.floor(estimate.x()), (int) Math.round(estimate.y()) - 1,
                 (int) Math.floor(estimate.z()));
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft == null ? null : minecraft.level;
-        if (level == null || !level.hasChunkAt(block) || data.allowedGround(blockId(level, block))) {
+        if (level == null || !level.hasChunkAt(block)) {
             return block;
         }
-        return ground(estimate.x(), estimate.z(), estimate.y(), data);
+        if (solidGround(level, block, data)) {
+            return block;
+        }
+        for (int offset = 1; offset <= CURVE_GROUND_SLACK; offset++) {
+            if (solidGround(level, block.above(offset), data)) {
+                return block.above(offset);
+            }
+            if (solidGround(level, block.below(offset), data)) {
+                return block.below(offset);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether a block is burrow ground the data allows, not counting air, with cover the data allows
+     * on top. Without the cover check a grass block buried in a cliff, a block or two from a curve
+     * end that ran into the rock, passed as the burrow and the marker sat inside the wall.
+     */
+    private static boolean solidGround(ClientLevel level, BlockPos pos, DianaParticleData data) {
+        String block = blockId(level, pos);
+        return !"minecraft:air".equals(block) && data.allowedGround(block)
+                && data.allowedAbove(blockId(level, pos.above()));
     }
 
     // ------------------------------------------------------------------ the curve's end
@@ -576,6 +656,12 @@ public final class SpadeGuess {
             bestSpeed = horizontalSpeed(cx, cz, best);
         }
         if (Double.isNaN(best) || bestSpeed > CURVE_STOP * seenSpeed) {
+            return null;
+        }
+        // The curve comes down onto the burrow from three blocks straight above it, so at its real
+        // end it is falling. A sideways stop where it is level or still climbing is a bend in a
+        // trail that does not fit the model, not the burrow.
+        if (velocity(cy, best) >= 0.0) {
             return null;
         }
         double endX = evaluate(cx, best);
@@ -731,8 +817,9 @@ public final class SpadeGuess {
 
     /**
      * The burrow's block at a spot: the highest block in the column, near the trail's height, that
-     * the data allows as burrow ground with allowed cover on top. Unloaded chunks and columns with no
-     * such block answer two below the trail's start, which is where captured burrows sat.
+     * the data allows as burrow ground with allowed cover on top. An unloaded chunk answers two below
+     * the trail's start, which is where captured burrows sat; a loaded column with no such block
+     * answers {@code null}, because a marker there would float in the air or sit inside rock.
      */
     private static BlockPos ground(double x, double z, double fromY, DianaParticleData data) {
         int bx = (int) Math.floor(x);
@@ -752,7 +839,7 @@ public final class SpadeGuess {
                 return pos;
             }
         }
-        return fallback;
+        return null;
     }
 
     private static String blockId(ClientLevel level, BlockPos pos) {
@@ -797,6 +884,7 @@ public final class SpadeGuess {
         notes.clear();
         fittedSize = 0;
         abilityAt = 0L;
+        abilityEye = null;
         lastPointAt = 0L;
         guess = null;
         guessAt = 0L;

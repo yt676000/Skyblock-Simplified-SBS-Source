@@ -80,6 +80,9 @@ public enum GuessStage {
      */
     GAVE_UP("the particles near the dig never formed an arrow - waiting for the next dig", true, false),
 
+    /** The Echo estimate was computed, and its column has no burrow ground near the trail's height. */
+    NO_GROUND("the trail's estimate has no burrow ground under it", false, true),
+
     /** The ray was cast and no block along it looked like a burrow. */
     NO_LANDING("the direction was found but no block along it looked like a burrow", true, false),
 

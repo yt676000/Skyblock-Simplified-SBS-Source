@@ -117,6 +117,7 @@ public final class HudLayout {
      */
     public static void beginFrame() {
         countingFrame = sbs.modid.client.core.api.ScreenAccess.current() == null;
+        bottomCovered = !countingFrame && coversBottom.getAsBoolean();
         if (countingFrame) {
             hudFrame++;
         }
@@ -200,12 +201,35 @@ public final class HudLayout {
         hideAll = supplier;
     }
 
+    /** The elements around the hotbar, where a workspace that brings its own inventory row draws. */
+    private static final java.util.Set<HudElement> BOTTOM = java.util.EnumSet.of(
+            HudElement.HOTBAR, HudElement.HEARTS, HudElement.HUNGER, HudElement.ARMOR,
+            HudElement.HYPIXEL_ACTION_BAR, HudElement.SBS_HEALTH_BAR, HudElement.SBS_MANA_BAR,
+            HudElement.SBS_VITALITY_BAR, HudElement.SBS_XP_BAR);
+
+    /** Whether the open screen draws its own inventory where the hotbar is; set by its owner. */
+    private static volatile java.util.function.BooleanSupplier coversBottom = () -> false;
+
+    /** {@link #coversBottom}, asked once per HUD frame. */
+    private static boolean bottomCovered;
+
+    public static void setCoversBottom(java.util.function.BooleanSupplier supplier) {
+        coversBottom = supplier;
+    }
+
+    /** Whether the hotbar and the bars around it stay undrawn this frame, see {@link #coversBottom}. */
+    public static boolean bottomCovered() {
+        return bottomCovered;
+    }
+
     /**
-     * Whether an element is hidden - via its editor minus button, or all of them for a clean screen -
+     * Whether an element is hidden - via its editor minus button, or all of them for a clean screen,
+     * or the ones around the hotbar under a workspace with its own inventory row -
      * safe to call every frame. The editor's own button state is {@code get(element).hidden}.
      */
     public static boolean isHidden(HudElement element) {
-        return get(element).hidden || hideAll.getAsBoolean();
+        return get(element).hidden || hideAll.getAsBoolean()
+                || bottomCovered && BOTTOM.contains(element);
     }
 
     /** Toggles an element's hidden state (editor only). */

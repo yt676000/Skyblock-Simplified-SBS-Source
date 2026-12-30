@@ -206,7 +206,7 @@ public final class ModuleManager {
         register(DUNGEONS_ID, ModuleGroup.DUNGEONS,
                 "Dungeons", "Catacombs detection and the custom SBS Dungeon Map", 0xFF3FB4FF);
         register(CASE_OPENING_ID, ModuleGroup.DUNGEONS, "Case Opening",
-                "A CS:GO-style reveal animation when a dungeon reward chest is opened (cosmetic)",
+                "A slot machine that hides a dungeon reward chest until its reels stop (cosmetic)",
                 0xFFFFD24B);
 
         // Party & Chat – playing with others.

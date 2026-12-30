@@ -61,8 +61,13 @@ public final class DungeonProfitTracker implements ProfileScopedStore {
     private static final long BLOCK_IDLE_MS = 750L;
     /** A chest cost read from a menu is trusted for a claim this soon after. */
     private static final long COST_FRESH_MS = 10 * 60_000L;
-    /** {@code Catacombs - Floor IV} (CONFIRMED title, 2026-07-26); the Master Mode form is a guess. */
-    private static final Pattern CROESUS_PAGE = Pattern.compile("(?i)(master)?.*catacombs - floor ([IVX]+)");
+    /**
+     * {@code Catacombs - Floor IV} (CONFIRMED title, 2026-07-26). The Master Mode form is UNVERIFIED: it
+     * takes the prefixes other Hypixel menus use, and any other prefix is no match rather than a normal
+     * floor.
+     */
+    private static final Pattern CROESUS_PAGE = Pattern.compile(
+            "(?i)^\\s*(?:(mm|master)\\s+(?:mode\\s+)?)?(?:the\\s+)?catacombs - floor ([IVX]+)\\b");
     private static final Pattern NON_ID = Pattern.compile("[^A-Z0-9]+");
     /** A drop-key press excuses inventory shrinks this long (the server's update lags the key). */
     private static final long DROP_GRACE_MS = 1_000L;
@@ -224,6 +229,12 @@ public final class DungeonProfitTracker implements ProfileScopedStore {
         }
     }
 
+    /** The floor ({@code F4}, {@code M7}) a Croesus run page is titled with, {@code null} for another menu. */
+    public static String croesusPageFloor(String title) {
+        Matcher page = CROESUS_PAGE.matcher(title);
+        return page.find() ? (page.group(1) != null ? "M" : "F") + roman(page.group(2)) : null;
+    }
+
     /**
      * Reads chest costs and the Croesus page floor from an open menu, once per content change. The
      * cost is the same "Cost" line {@link DungeonChestValue} reads (CONFIRMED in the reward chest
@@ -241,9 +252,9 @@ public final class DungeonProfitTracker implements ProfileScopedStore {
         scannedMenu = menu;
         scannedState = menu.getStateId();
         String title = PlainText.strip(screen.getTitle().getString()).trim();
-        Matcher page = CROESUS_PAGE.matcher(title);
-        if (page.find()) {
-            ledger.croesusPage((page.group(1) != null ? "M" : "F") + roman(page.group(2)), now);
+        String pageFloor = croesusPageFloor(title);
+        if (pageFloor != null) {
+            ledger.croesusPage(pageFloor, now);
         }
         ChestKind titleKind = ChestKind.of(title);
         int upper = Math.max(0, menu.getItems().size() - 36);

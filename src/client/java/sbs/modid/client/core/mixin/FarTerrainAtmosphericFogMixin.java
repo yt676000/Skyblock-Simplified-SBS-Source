@@ -35,9 +35,9 @@ import sbs.modid.client.helper.terrain.FarTerrainFog;
  * {@code environmental*} fields are written by every fog environment - air, water, lava, blindness,
  * darkness, powder snow are separate {@link net.minecraft.client.renderer.fog.environment.FogEnvironment}
  * classes all filling the same struct. Editing the fields from outside would need a correct guess
- * about which environment produced them, and guessing wrong turns "clear air" into "see through
- * lava", which is a cheat. Hooking {@link AtmosphericFogEnvironment} alone means the other
- * environments are untouched by construction, whatever they write.
+ * about which environment produced them, and guessing wrong would make this setting clear lava too,
+ * which is a switch of its own ({@code ClearViewFogMixin}). Hooking
+ * {@link AtmosphericFogEnvironment} alone means the other environments are untouched by construction, whatever they write.
  */
 @Mixin(AtmosphericFogEnvironment.class)
 public class FarTerrainAtmosphericFogMixin {

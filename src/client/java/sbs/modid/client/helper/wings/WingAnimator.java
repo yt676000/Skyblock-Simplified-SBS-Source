@@ -15,14 +15,21 @@ package sbs.modid.client.helper.wings;
  * switching between standing, walking and sprinting never makes the wings jump.
  *
  * <p>While the wearer's arms swing, the parts of the wings in their reach move out of their way, whatever the state, the settings and the chosen angle say. How far was measured against the arm's own box in a test.
+ * Of the cyber wings only the metal arms at the pack do, see {@link #bladesTucked}, so their blades keep the chosen angle.
  */
 public final class WingAnimator {
     /**
      * @param flying  held in the air by the wings: they beat all the time, hardest while {@code verticalSpeed} is positive
      * @param landing falling and about to touch the ground
+     * @param hover   in {@link HoverMode} what the wearer really does there, {@code null} everywhere else
      */
     public record Input(float walkSpeed, boolean sprinting, boolean sneaking, boolean onGround, float verticalSpeed,
-                        boolean flying, boolean landing) {
+                        boolean flying, boolean landing, Gait hover) {
+        public Input(float walkSpeed, boolean sprinting, boolean sneaking, boolean onGround, float verticalSpeed,
+                     boolean flying, boolean landing) {
+            this(walkSpeed, sprinting, sneaking, onGround, verticalSpeed, flying, landing, null);
+        }
+
         public Input(float walkSpeed, boolean sprinting, boolean sneaking, boolean onGround, float verticalSpeed,
                      boolean flying) {
             this(walkSpeed, sprinting, sneaking, onGround, verticalSpeed, flying, false);
@@ -31,7 +38,19 @@ public final class WingAnimator {
         public Input(float walkSpeed, boolean sprinting, boolean sneaking, boolean onGround, float verticalSpeed) {
             this(walkSpeed, sprinting, sneaking, onGround, verticalSpeed, false);
         }
+
+        /** Whether hovering wings hold still, because the animation of what the wearer does is switched off. */
+        boolean rests(boolean idle, boolean walk, boolean sprint) {
+            return hover != null && !switch (hover) {
+                case IDLE -> idle;
+                case WALK -> walk;
+                case SPRINT -> sprint;
+            };
+        }
     }
+
+    /** What someone does with its feet, each with a switch of its own in {@link WingSettings}. */
+    public enum Gait { IDLE, WALK, SPRINT }
 
     private static final float[] FAN = {63, 34, 5, -25};
     private static final float FAN_CENTRE = 18;
@@ -53,6 +72,8 @@ public final class WingAnimator {
     private static final float JUMP_STROKE = -34;
     /** Sweep that clears an arm at full swing. Applied in proportion to how fast the wearer walks. */
     private static final float ARM_CLEARANCE_SWEEP = -45;
+    /** Degrees the metal arms of the cyber wings fold back at the pack at least, next to swinging arms. */
+    static final float BLADE_TUCK = 50;
     /** Folded further than this the two sides would run into each other behind the back. */
     private static final float MIN_SWEEP = -78;
     /** Feathers reach lower than blades, so they fold back this much further while the arms swing. */
@@ -79,6 +100,7 @@ public final class WingAnimator {
     private float stream;
     private float armSwing;
     private final JumpBeat jump = new JumpBeat();
+    private final WingStop stop = new WingStop();
     private final FlightBeat flight = new FlightBeat();
     /** What the renderers turn the finished wing with. */
     final WingStroke stroke = new WingStroke();
@@ -98,12 +120,13 @@ public final class WingAnimator {
         float poseEase = EASE;
         // Everything a jump sets off runs on this clock: a jump is over in 0.6 s, so slowing the fall alone cannot be seen.
         float air = settings.fallSpeed() / 100f;
+        boolean rests = in.rests(settings.idleAnimation, settings.walkAnimation, settings.sprintAnimation);
 
         if (in.flying()) {
             toSweep = 8 - back;
             toLift = FLIGHT_LIFT;
             toFan = 1;
-            toFlap = 0.3f;
+            toFlap = rests ? 0 : 0.3f;
             toFrequency = 1;
         } else if (settings.sneakAnimation && in.sneaking()) {
             toSweep = -32 - back;
@@ -122,9 +145,12 @@ public final class WingAnimator {
         }
 
         jump.update(in, settings.jumpAnimation, air, dt);
+        stop.update(in, dt);
         if (settings.jumpAnimation) {
-            if (!in.onGround() && !in.sneaking() && !in.flying()) {
-                toSweep = 8 - back;
+            if ((!in.onGround() || jump.touching()) && !in.sneaking() && !in.flying()) {
+                // In a running jump the blades stay as in the run, or their arms' hinges would open and close with every jump.
+                float running = settings.style() == WingStyle.CYBER ? Math.clamp(in.walkSpeed(), 0, 1) : 0;
+                toSweep = (8 - back) * (1 - running) + toSweep * running;
                 boolean falling = in.verticalSpeed() < 0;
                 toLift = falling ? 17 : 4;
                 toFan = 1;
@@ -135,11 +161,18 @@ public final class WingAnimator {
                 poseEase = EASE * air;
             }
         }
-        // The arms swing with the walk speed even when the walk animation is switched off or in the air.
-        toSweep = Math.min(toSweep, ARM_CLEARANCE_SWEEP * Math.clamp(in.walkSpeed(), 0, 1));
+        float stopping = stop.active() ? settings.stopSpeed() / 100f : 1;
+        if (stop.active()) {
+            // Also right after a landing, whose calm would hold the wings back.
+            poseEase = EASE * stopping;
+        }
+        if (settings.style() != WingStyle.CYBER) {
+            // The arms swing with the walk speed even when the walk animation is switched off or in the air.
+            toSweep = Math.min(toSweep, ARM_CLEARANCE_SWEEP * Math.clamp(in.walkSpeed(), 0, 1));
+        }
         toSweep = Math.max(toSweep, MIN_SWEEP);
 
-        float ease = 1 - (float) Math.exp(-EASE * dt);
+        float ease = 1 - (float) Math.exp(-EASE * stopping * dt);
         float slow = 1 - (float) Math.exp(-poseEase * dt);
         // Folding out of the arms' way never waits.
         sweep += (toSweep - sweep) * (toSweep < sweep ? ease : slow);
@@ -151,8 +184,9 @@ public final class WingAnimator {
         stream += (toStream - stream) * ease;
         armSwing += (Math.clamp(in.walkSpeed(), 0, 1) - armSwing) * ease;
 
+        flight.rest(rests, dt);
         flight.update(in, settings.speedPercent / 100f,
-                Math.min(settings.strengthPercent / 100f, MAX_FLIGHT_STRENGTH), settings.rowingFlight, dt);
+                Math.min(settings.strengthPercent / 100f, MAX_FLIGHT_STRENGTH), settings.rowingFlight, settings.stopSpeed() / 100f, dt);
         stroke.update(flight, jump, settings.rowingFlight, dt);
         phase = wrap(phase + dt * frequency * settings.speedPercent / 100f);
         chroma = wrap(chroma + dt * (1 / 3f + walk / 3) * settings.chromaSpeedPercent / 100f
@@ -209,9 +243,14 @@ public final class WingAnimator {
         return Math.min(1, 2 * armSwing) * (1 - stroke.slanted());
     }
 
-    /** The same for the cyber wings, whose fan stays open in flight, so their metal arms make room there as well. */
+    /**
+     * Degrees the metal arms of the cyber wings fold back at the pack; their first hinge opens as far again. What clears an
+     * arm is this and the sweep together, so the less the blades lean back, the further their arms do. The fan stays open in
+     * flight, so they make room there as well.
+     */
     float bladesTucked() {
-        return Math.min(1, 2 * armSwing);
+        float least = BLADE_TUCK * Math.min(1, 2 * armSwing);
+        return Math.max(least, least - ARM_CLEARANCE_SWEEP * armSwing + sweep);
     }
 
     /** 1 = feathers fully spread. */

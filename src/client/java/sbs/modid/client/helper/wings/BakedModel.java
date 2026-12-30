@@ -63,6 +63,8 @@ final class BakedModel {
         /** Loudness of every channel over the time of a loop, right side first. */
         float[][][] levels;
         float levelSeconds;
+        /** {@code null} for everything without a steam engine. */
+        SteamEngine.Parts engine;
     }
 
     /** Something that moves by itself, before the bones take it along. */
@@ -79,7 +81,7 @@ final class BakedModel {
         transient float[] frames;
     }
 
-    /** How a light comes and goes: base + amp * wave^power, or the loudness of a channel above the delay. */
+    /** How a light comes and goes: base + amp * wave^power, the loudness of a channel above the delay, or how solid a puff is. */
     static final class Pulse {
         float base;
         float amp;
@@ -105,6 +107,8 @@ final class BakedModel {
         /** "glow": only seen at the outline; "fade": only seen away from it. */
         String rim;
         boolean smooth;
+        /** The light of the piece on the back, which the wearer can set apart from the rest. */
+        boolean core;
         /** "ribbon": a line of some width that always shows its broad side; "dot": a square that faces the viewer. */
         String face;
         int quads;

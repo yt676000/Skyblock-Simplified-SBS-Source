@@ -112,6 +112,13 @@ public final class DianaModule implements SbsModule {
                         () -> { cfg().burrowWaypoints = !cfg().burrowWaypoints; save(); })
                 .describe("Marks each known burrow in the world with its distance."));
 
+        rows.add(SettingRow.toggle("Burrow Pointer Line", () -> cfg().burrowTracer,
+                        () -> { cfg().burrowTracer = !cfg().burrowTracer; save(); })
+                        .anchor("burrow_tracer")
+                .describe("Draws a line from your crosshair to the nearest burrow, in its marker's "
+                        + "colour. While no burrow is known yet it points at the next guess "
+                        + "instead. Hidden once you are standing on it."));
+
         rows.add(SettingRow.toggle("Show Burrow Kind", () -> cfg().showBurrowKind,
                         () -> { cfg().showBurrowKind = !cfg().showBurrowKind; save(); })
                 .describe("Puts Start, Mob or Treasure on the marker instead of just \"Burrow\". A "
@@ -180,12 +187,20 @@ public final class DianaModule implements SbsModule {
                         + "its trail has given away the exact block. Off, the markers stay and no "
                         + "route is drawn. Arrow guesses are never routed to - they are estimates."));
 
-        rows.add(SettingRow.keybind("Warp to Next Guess Key", () -> cfg().warpKey,
+        rows.add(SettingRow.keybind("Diana Warp Key", () -> cfg().warpKey,
                         key -> { cfg().warpKey = key; save(); })
-                .describe("One press sends /warp for the warp nearest the next guess - the nearest "
-                        + "arrow guess, else the spade guess. Only in the Hub, one warp per press, "
-                        + "never repeated; says so in chat when walking is faster or the warp is "
-                        + "still cooling down. Unbound by default."));
+                .anchor("diana_warp_key", "warp_to_next_guess_key")
+                .describe("One press sends /warp for the warp nearest the warp target below. "
+                        + "Only in the Hub, one warp per press, never repeated; says so in chat "
+                        + "when walking is faster or the warp is still cooling down. Unbound by "
+                        + "default."));
+
+        rows.add(SettingRow.segmented("Warp Target", List.of("Next Guess", "Nearest Marker"),
+                        () -> cfg().warpToNearestMarker ? 1 : 0,
+                        index -> { cfg().warpToNearestMarker = index == 1; save(); })
+                .describe("Next Guess: the key warps toward the next guess only, never a burrow. "
+                        + "Nearest Marker: toward whichever marker is closest to you, "
+                        + "whatever it is - a start, mob or treasure burrow, or a guess."));
 
         rows.add(SettingRow.label("§8Hub warps the suggestion and the key may use:"));
         for (HubWarp warp : HubWarp.values()) {
@@ -304,10 +319,40 @@ public final class DianaModule implements SbsModule {
                         + "a marker on something behind a hill would be information you did not "
                         + "have, which is not what this mod is for."));
 
+        rows.add(SettingRow.enumOptions("Creature Body",
+                        () -> cfg().creatureBodyStyle == null
+                                ? sbs.modid.client.combat.diana.model.CreatureBodyStyle.OFF
+                                : cfg().creatureBodyStyle,
+                        style -> { cfg().creatureBodyStyle = style; save(); },
+                        sbs.modid.client.combat.diana.model.CreatureBodyStyle::displayName)
+                .describe("How the rare creatures themselves are drawn. Outline: a glowing "
+                        + "silhouette, only while the creature is in plain sight. Fill: the whole "
+                        + "creature, armour included, painted in its colour; hidden behind walls "
+                        + "like the creature itself. Outline + Fill: both. Default Outline."));
+
+        for (sbs.modid.client.combat.diana.model.MythCreature creature
+                : sbs.modid.client.combat.diana.model.MythCreature.values()) {
+            String name = creature.defaultName();
+            rows.add(SettingRow.color(name + " Colour", () -> bodyHex(creature), creature::color,
+                            () -> openPicker(name, () -> bodyHex(creature),
+                                    hex -> setBodyHex(creature, hex)))
+                    .describe("Outline and fill colour for " + name + ". Cleared, it uses the "
+                            + "creature's own colour."));
+        }
+
         rows.add(SettingRow.toggle("Waypoint Shared Coordinates", () -> cfg().receiveSharedCreatures,
                         () -> { cfg().receiveSharedCreatures = !cfg().receiveSharedCreatures; save(); })
-                .describe("Turns \"x: 12, y: 70, z: -40 | inq\" from your party into a marker. "
+                .describe("Turns \"x: 12, y: 70, z: -40 | inq\" from your party into a marker "
+                        + "with a beam, the creature's name, who posted it and the distance, plus "
+                        + "an alert on the creature alert channels (title and sound by default). "
+                        + "The marker goes once you stand at the spot and nothing is there. "
                         + "Party and coop only - a guild is not standing in this Hub."));
+
+        rows.add(SettingRow.toggle("Alert Others' Creatures You See", () -> cfg().alertSpottedCreatures,
+                        () -> { cfg().alertSpottedCreatures = !cfg().alertSpottedCreatures; save(); })
+                .describe("An alert when a rare creature somebody else dug up comes into plain "
+                        + "sight, naming it and how far away it is. Not for your own spawns and not "
+                        + "for one your party already posted. Uses the creature alert channels."));
 
         rows.add(SettingRow.rangeSlider("Creature Marker Lasts", 10, 300,
                         () -> cfg().creatureMarkerSeconds,
@@ -458,6 +503,20 @@ public final class DianaModule implements SbsModule {
      * picker hands the marker back to the global waypoint preset, which is what an empty hex means
      * everywhere else in the mod.
      */
+    static String bodyHex(sbs.modid.client.combat.diana.model.MythCreature creature) {
+        return sbs.modid.client.combat.diana.logic.CreatureBodies.hexFor(cfg(), creature);
+    }
+
+    static void setBodyHex(sbs.modid.client.combat.diana.model.MythCreature creature, String hex) {
+        SBSConfig.DianaSettings cfg = cfg();
+        switch (creature) {
+            case INQUISITOR -> cfg.inquisitorBodyColorHex = hex;
+            case KING -> cfg.kingBodyColorHex = hex;
+            case SPHINX -> cfg.sphinxBodyColorHex = hex;
+            case MANTICORE -> cfg.manticoreBodyColorHex = hex;
+        }
+    }
+
     static void openPicker(String label, java.util.function.Supplier<String> current,
                                    java.util.function.Consumer<String> setter) {
         net.minecraft.client.gui.screens.Screen previous =

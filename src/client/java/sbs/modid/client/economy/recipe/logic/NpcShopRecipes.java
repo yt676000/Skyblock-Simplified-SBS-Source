@@ -17,6 +17,7 @@ import sbs.modid.client.economy.recipe.model.SbsRecipe;
 import sbs.modid.client.helper.npc.SkyblockNpcs;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -53,6 +54,7 @@ public final class NpcShopRecipes {
     }
 
     private static Map<String, List<SbsRecipe>> index = Map.of();
+    private static Map<String, List<SbsRecipe>> costIndex = Map.of();
     private static int builtLearned = -1;
     private static List<Offer> builtRepo;
     private static int builtCatalog = -1;
@@ -62,16 +64,47 @@ public final class NpcShopRecipes {
 
     /** The shop offers for an item, or an empty list. The index is rebuilt only when a source changed. */
     static synchronized List<SbsRecipe> forItem(String lookupId) {
+        rebuildIfChanged();
+        return index.getOrDefault(SkyBlockItemCatalog.canonicalId(lookupId), List.of());
+    }
+
+    /** The shop offers that take an item (or coins, bits, ...) as payment, or an empty list. */
+    static synchronized List<SbsRecipe> paidWith(String lookupId) {
+        rebuildIfChanged();
+        return costIndex.getOrDefault(SkyBlockItemCatalog.canonicalId(lookupId), List.of());
+    }
+
+    private static void rebuildIfChanged() {
         int learned = NpcShopCatalog.getInstance().generation();
         List<Offer> repo = SkyBlockRepoRecipeProvider.getInstance().npcShopOffers();
         int catalog = SkyBlockItemCatalog.getInstance().all().size();   // names arrive after startup
         if (learned != builtLearned || repo != builtRepo || catalog != builtCatalog) {
             index = build(NpcShopCatalog.getInstance().all(), repo);
+            costIndex = byCost(index);
             builtLearned = learned;
             builtRepo = repo;
             builtCatalog = catalog;
         }
-        return index.getOrDefault(SkyBlockItemCatalog.canonicalId(lookupId), List.of());
+    }
+
+    /** The offers of {@code byResult} by what they cost, sorted by NPC and item for a steady order. */
+    static Map<String, List<SbsRecipe>> byCost(Map<String, List<SbsRecipe>> byResult) {
+        Map<String, List<SbsRecipe>> out = new HashMap<>();
+        for (List<SbsRecipe> offers : byResult.values()) {
+            for (SbsRecipe offer : offers) {
+                Set<String> paid = new HashSet<>();
+                for (ItemRef cost : offer.ingredients) {
+                    String id = SkyBlockItemCatalog.canonicalId(cost.lookupId());
+                    if (paid.add(id)) {
+                        out.computeIfAbsent(id, k -> new ArrayList<>()).add(offer);
+                    }
+                }
+            }
+        }
+        Comparator<SbsRecipe> order = Comparator.<SbsRecipe, String>comparing(offer -> offer.source)
+                .thenComparing(offer -> offer.result.lookupId()).thenComparingInt(offer -> offer.result.count);
+        out.values().forEach(offers -> offers.sort(order));
+        return out;
     }
 
     /** Whether a recipe is an NPC's shop offer; its {@code source} is then the NPC's name. */
@@ -113,21 +146,25 @@ public final class NpcShopRecipes {
             if (SkyBlockItemCatalog.getInstance().byId(entry.itemId) == null && entry.name != null) {
                 result.name = entry.name;
             }
-            add(out, seen, entry.npc, result, costs);
+            // The menu's own offer: hides the database's one of the same size.
+            add(out, seen, entry.npc, result, costs, "");
         }
         for (Offer offer : repo) {
             if (offer != null && offer.usable()) {
-                add(out, seen, offer.npc(), ref(offer.itemId(), Math.max(1, offer.count())),
-                        offer.costs().stream().map(cost -> ref(cost.id(), cost.amount())).toList());
+                List<ItemRef> costs = offer.costs().stream().map(cost -> ref(cost.id(), cost.amount())).toList();
+                add(out, seen, offer.npc(), ref(offer.itemId(), Math.max(1, offer.count())), costs,
+                        costs.stream().map(cost -> cost.lookupId() + ":" + cost.count).toList().toString());
             }
         }
         return out;
     }
 
+    /** {@code price} tells database offers of one NPC and item apart; empty for one seen in game. */
     private static void add(Map<String, List<SbsRecipe>> out, Set<String> seen, String npc, ItemRef result,
-                            List<ItemRef> costs) {
+                            List<ItemRef> costs, String price) {
         String id = SkyBlockItemCatalog.canonicalId(result.lookupId());
-        if (costs.isEmpty() || !seen.add(npc.toLowerCase(Locale.ROOT) + "|" + id)) {
+        String offered = npc.toLowerCase(Locale.ROOT) + "|" + id + "|" + result.count + "|";
+        if (costs.isEmpty() || seen.contains(offered) || !seen.add(offered + price)) {
             return;
         }
         SbsRecipe recipe = new SbsRecipe(CATEGORY, npc, result);
@@ -149,7 +186,12 @@ public final class NpcShopRecipes {
     }
 
     private static ItemRef ref(String id, long amount) {
-        int count = (int) Math.min(Integer.MAX_VALUE, Math.max(1, amount));
+        // Archive ids of pets and enchanted books (SHARPNESS;1) become the ids their pages open with.
+        return RepoRecipeKinds.ref(id, (int) Math.min(Integer.MAX_VALUE, Math.max(1, amount)),
+                SkyBlockRepoRecipeProvider::isPetKey, NpcShopRecipes::catalogueRef);
+    }
+
+    private static ItemRef catalogueRef(String id, int count) {
         if (COINS.equals(id) || "SKYBLOCK_COIN".equals(id)) {
             return new ItemRef(COINS, "gold_nugget", "Coins", count);
         }

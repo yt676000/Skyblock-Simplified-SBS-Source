@@ -357,6 +357,18 @@ public final class Waypoint {
     public boolean beam = true;
 
     /**
+     * Whether this marker is meant to be found from across the island: its label - name and
+     * distance - is kept out to the long range objectives and pings get, and its beam, when it has
+     * one, rises like a beacon instead of the usual few blocks.
+     *
+     * <p>For the few markers whose whole point is "walk there from wherever you are", such as a live
+     * Diana guess hundreds of blocks out. At that range the box is a pixel and a three-block beam is
+     * not much more, so without this the marker is drawn and still cannot be found. Defaults to
+     * {@code false}: every other waypoint keeps the short label range that stops label spam.
+     */
+    public boolean farMarker;
+
+    /**
      * How large the label is drawn. {@link MarkerLabelSize#NORMAL} - the default - is the size every
      * label had before this field existed; {@code null} is read as it.
      */

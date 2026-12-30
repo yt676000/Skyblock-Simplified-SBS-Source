@@ -147,6 +147,7 @@ public class SkyblockSimplifiedSBSClient implements ClientModInitializer {
         sbs.modid.client.skills.mining.logic.HotmCatalog.load();
         sbs.modid.client.skills.foraging.logic.HotfCatalog.load();
         sbs.modid.client.skills.mining.logic.HotmStrategies.load();
+        sbs.modid.client.dungeons.casing.logic.RewardChestPoolStore.load();
 
         // Rift per-area clock rules (drain multipliers, minimum-to-enter): same loader as the souls.
         sbs.modid.client.helper.rift.logic.RiftAreas.load();

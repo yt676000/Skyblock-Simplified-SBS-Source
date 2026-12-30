@@ -52,8 +52,8 @@ final class WingRenderer {
     static final float BARE_BACK = 2;
     /** How far the pack stands closer to a bare back than it was drawn. */
     private static final float PACK_NEAR = 3;
-    /** Radians the metal arms fold back at the pack at full swing of the arms; the first hinge opens as far again. */
-    static final float TUCK = (float) Math.toRadians(50);
+    /** Folded back this far at the pack, a metal arm has no room for its knee. */
+    private static final float TUCK = (float) Math.toRadians(WingAnimator.BLADE_TUCK);
 
     /**
      * In flight the blades stand open like a peacock's wheel, to both sides and never together behind the wearer, so the
@@ -128,12 +128,13 @@ final class WingRenderer {
             if (rig.settings.showCore) {
                 drawPack(rig, light, alpha, pose, out);
             }
+            float tuck = (float) Math.toRadians(rig.animator.bladesTucked());
             for (int blade = 0; blade < WingMesh.BLADES_PER_SIDE; blade++) {
                 for (int side = -1; side <= 1; side += 2) {
                     PART_NORMAL.set(BASE_NORMAL).scale(side, 1, 1);
                     PART.set(BASE).scale(side, 1, 1);
                     for (int link = 0; link < WingMesh.LINKS; link++) {
-                        link(rig.animator.stroke, blade, link, rig.sweep[blade], rig.angle[blade], TUCK * rig.animator.bladesTucked(), BLADE);
+                        link(rig.animator.stroke, blade, link, rig.sweep[blade], rig.angle[blade], tuck, BLADE);
                         LINK_NORMAL.set(PART_NORMAL).mul(BLADE.get3x3(TURN_ONLY));
                         quads(WingMesh.link(blade, link), rig, light, alpha, LINK.set(PART).mul(BLADE), LINK_NORMAL, side < 0, out);
                     }
@@ -169,7 +170,7 @@ final class WingRenderer {
             out.identity();
         }
         // Next to swinging arms there is no room for the knee.
-        float knee = stroke.slanted() * (1 - tuck / TUCK);
+        float knee = stroke.slanted() * Math.max(0, 1 - tuck / TUCK);
         float back = tuck + KNEE_BACK * knee;
         float up = KNEE_UP * knee;
         out.translate(x, y, z).rotateZ(sweep - back).rotateY(-angle - up);

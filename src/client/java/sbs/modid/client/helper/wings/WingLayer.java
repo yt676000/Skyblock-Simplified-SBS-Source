@@ -23,7 +23,7 @@ import sbs.modid.client.helper.visual.transparency.OwnPlayerTransparency;
 public final class WingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
     /** Plain white: every colour comes from the vertices. */
-    private static final Identifier TEXTURE = SkyblockSimplifiedSBS.id("textures/wings/white.png");
+    static final Identifier TEXTURE = SkyblockSimplifiedSBS.id("textures/wings/white.png");
     static final Identifier PARTICLES = SkyblockSimplifiedSBS.id("textures/wings/particles.png");
 
     public WingLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
@@ -36,6 +36,12 @@ public final class WingLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         WingRig rig = ((WingWearer) state).sbs$wings();
         if (rig == null || state.isInvisible) {
             return;
+        }
+        if (rig.trail) {
+            LightTrails.submitModel(pose, collector);
+        }
+        if (rig.footprints) {
+            Footprints.submitModel(state.walkAnimationPos, pose, collector);
         }
         // While the player is faded the type below is swapped for its translucent twin, but the
         // collector cannot reach into custom geometry, so the fade goes into the colours here.
@@ -61,6 +67,11 @@ public final class WingLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         if (style == WingStyle.CYBER) {
             collector.submitCustomGeometry(pose, faded ? WingFade.culled(TEXTURE) : RenderTypes.entitySolid(TEXTURE),
                     (at, out) -> WingRenderer.draw(rig, light, wingAlpha, at, out));
+        } else if (style == WingStyle.VANILLA_DRAGON) {
+            Identifier skin = rig.settings.originalColors ? VanillaDragonTint.ORIGINAL : VanillaDragonTint.id();
+            collector.submitCustomGeometry(pose,
+                    faded ? WingFade.bothSides(skin) : RenderTypes.entityCutout(skin),
+                    (at, out) -> VanillaDragonWings.draw(rig, light, wingAlpha, at, out));
         } else if (style == WingStyle.DRAGON) {
             Identifier skin = rig.settings.originalColors ? style.texture() : style.tintTexture();
             collector.submitCustomGeometry(pose,

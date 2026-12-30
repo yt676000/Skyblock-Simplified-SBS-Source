@@ -19,6 +19,10 @@ import sbs.modid.client.combat.diana.logic.DianaDebug;
 import sbs.modid.client.combat.diana.logic.DianaGuard;
 import sbs.modid.client.combat.diana.logic.DianaEvent;
 import sbs.modid.client.combat.diana.logic.DianaParticles;
+import sbs.modid.client.combat.diana.logic.DianaPartyReplies;
+import sbs.modid.client.combat.diana.logic.DianaStats;
+import sbs.modid.client.combat.diana.logic.DianaStatsData;
+import sbs.modid.client.combat.diana.model.DianaSince;
 import sbs.modid.client.combat.diana.logic.DianaPrompts;
 import sbs.modid.client.combat.diana.logic.DianaLootLedger;
 import sbs.modid.client.combat.diana.logic.DianaLootPrices;
@@ -58,12 +62,16 @@ public final class DianaCommands {
     private DianaCommands() {
     }
 
-    /** {@code /sbs diana [status|clear|debug|profit [reset [all]]]}. Bare form reports. */
+    /** {@code /sbs diana [status|clear|debug|profit [reset [all]]|stats [reset]]}. Bare form reports. */
     public static void handle(String argument) {
         try {
             String arg = argument == null ? "" : argument.trim().toLowerCase(Locale.ROOT);
             if (arg.equals("profit") || arg.startsWith("profit ")) {
                 profit(arg.substring("profit".length()).trim());
+                return;
+            }
+            if (arg.equals("stats") || arg.startsWith("stats ")) {
+                stats(arg.substring("stats".length()).trim());
                 return;
             }
             switch (arg) {
@@ -128,6 +136,28 @@ public final class DianaCommands {
             say("§8  less " + NumberDisplay.format(cfg.lootCostPerHour) + " per active hour (custom cost)");
         }
         say("§8  /sbs diana profit all · /sbs diana profit reset · /sbs diana profit reset all");
+    }
+
+    /**
+     * {@code /sbs diana stats}: what the party commands would answer - the summary and every since
+     * counter. {@code reset} clears the profile's counts, which nothing else ever does.
+     */
+    private static void stats(String rest) {
+        DianaStats stats = DianaStats.getInstance();
+        if (rest.equals("reset")) {
+            stats.resetAll();
+            say("§aDiana party-command stats reset for this profile, since counters included.");
+            return;
+        }
+        if (!DianaStats.on()) {
+            say("§eThe Diana tracker is off - nothing is being counted.");
+        }
+        DianaStatsData data = stats.allTime();
+        say("§b" + DianaPartyReplies.stats(data, DianaStats.pricing(), false));
+        for (DianaSince counter : DianaSince.values()) {
+            say("§7  " + counter.label() + ": §f" + data.since(counter));
+        }
+        say("§8  /sbs diana stats reset clears these for this profile");
     }
 
     private static void status() {

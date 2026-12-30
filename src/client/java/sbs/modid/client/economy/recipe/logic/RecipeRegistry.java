@@ -41,6 +41,9 @@ public final class RecipeRegistry {
 
     private volatile Map<String, List<SbsRecipe>> byResultId = Map.of();
     private volatile Map<String, List<SbsRecipe>> byIngredientId = Map.of();
+    /** The view-only kinds ({@link RepoRecipeKinds#EXTRA}), which the two maps above leave out. */
+    private volatile Map<String, List<SbsRecipe>> extraByResultId = Map.of();
+    private volatile Map<String, List<SbsRecipe>> extraByIngredientId = Map.of();
     private volatile List<SbsRecipe> all = List.of();
     private volatile boolean dirty = true;
     private volatile long lastRebuild;
@@ -53,7 +56,8 @@ public final class RecipeRegistry {
         register(ScrapedRecipeStore.getInstance());         // in-game captures supplement / correct it
         register(EnchantmentRecipeProvider.getInstance());  // bazaar enchants: search + combine recipe
         register(ForgeRecipeProvider.getInstance());        // Dwarven Forge, from the same repo cache
-        // Future providers (Kat, NPC, vanilla display book, ...) register here.
+        // Kat, trade and mob drop recipes come with the repo provider (RepoRecipeKinds), NPC shops
+        // from NpcShopRecipes; both are for viewing only, see viewRecipesFor.
     }
 
     public static RecipeRegistry getInstance() {
@@ -69,7 +73,11 @@ public final class RecipeRegistry {
         dirty = true;
     }
 
-    /** All recipes producing the given lookup id (SkyBlock id or upper-cased vanilla material). */
+    /**
+     * The recipes producing the given lookup id (SkyBlock id or upper-cased vanilla material). NPC
+     * shops, Kat, trade and mob drop entries are left out: every caller of this prices or plans a
+     * <i>craft</i>, and a drop table is not one. {@link #viewRecipesFor} has them.
+     */
     public List<SbsRecipe> recipesFor(String lookupId) {
         rebuildIfNeeded();
         if (lookupId == null) {
@@ -79,19 +87,38 @@ public final class RecipeRegistry {
         return found != null ? found : List.of();
     }
 
-    /** What the Recipe Viewer shows for an item: its recipes, then the NPC shops that sell it. */
+    /**
+     * What the Recipe Viewer shows for an item: its recipes, then the NPC shops that sell it, then
+     * Kat upgrades, trades and mob drops ({@link RepoRecipeKinds#EXTRA}).
+     */
     public List<SbsRecipe> viewRecipesFor(String lookupId) {
         List<SbsRecipe> recipes = recipesFor(lookupId);
         List<SbsRecipe> shops = lookupId == null ? List.of() : NpcShopRecipes.forItem(lookupId);
-        if (shops.isEmpty()) {
-            return recipes;
-        }
-        List<SbsRecipe> both = new ArrayList<>(recipes);
-        both.addAll(shops);
-        return both;
+        return joined(recipes, shops, extra(extraByResultId, lookupId));
     }
 
-    /** All recipes that USE the given item as an ingredient (the "usages" view). */
+    /** What the Recipe Viewer shows as an item's uses: {@link #usagesFor}, shops taking it, then EXTRA. */
+    public List<SbsRecipe> viewUsagesFor(String lookupId) {
+        List<SbsRecipe> shops = lookupId == null ? List.of() : NpcShopRecipes.paidWith(lookupId);
+        return joined(usagesFor(lookupId), shops, extra(extraByIngredientId, lookupId));
+    }
+
+    private static List<SbsRecipe> extra(Map<String, List<SbsRecipe>> index, String lookupId) {
+        return lookupId == null ? List.of()
+                : index.getOrDefault(SkyBlockItemCatalog.canonicalId(lookupId), List.of());
+    }
+
+    private static List<SbsRecipe> joined(List<SbsRecipe> first, List<SbsRecipe> second, List<SbsRecipe> third) {
+        if (second.isEmpty() && third.isEmpty()) {
+            return first;
+        }
+        List<SbsRecipe> all = new ArrayList<>(first);
+        all.addAll(second);
+        all.addAll(third);
+        return all;
+    }
+
+    /** The recipes that USE the given item as an ingredient, without the view-only kinds. */
     public List<SbsRecipe> usagesFor(String lookupId) {
         rebuildIfNeeded();
         if (lookupId == null) {
@@ -254,13 +281,25 @@ public final class RecipeRegistry {
             return methods;
         }
         String id = lookupId.toUpperCase(Locale.ROOT);
+        // One entry per kind once a kind has several sources: Rotten Flesh drops from dozens of mobs,
+        // and one line naming them all would run off the panel. The recipe pages list them.
+        Map<String, List<String>> sourcesByKind = new java.util.LinkedHashMap<>();
         for (SbsRecipe recipe : viewRecipesFor(id)) {
-            String method = recipe.category + (recipe.source == null || recipe.source.isEmpty()
-                    ? "" : " (" + recipe.source + ")");
-            if (!methods.contains(method)) {
-                methods.add(method);
+            List<String> sources = sourcesByKind.computeIfAbsent(recipe.category, k -> new ArrayList<>());
+            String source = recipe.source == null ? "" : recipe.source;
+            if (!sources.contains(source)) {
+                sources.add(source);
             }
         }
+        sourcesByKind.forEach((kind, sources) -> {
+            if (sources.size() > 2) {
+                methods.add(kind + " (" + sources.size() + ")");
+                return;
+            }
+            for (String source : sources) {
+                methods.add(kind + (source.isEmpty() ? "" : " (" + source + ")"));
+            }
+        });
         if (BazaarPriceCache.getInstance().getBuy(id) != null
                 || ChatPriceCache.getInstance().getUnitPrice(id) != null) {
             methods.add("Bazaar");
@@ -284,23 +323,34 @@ public final class RecipeRegistry {
             for (RecipeProvider provider : providers) {
                 collected.addAll(provider.loadRecipes());
             }
+            // Craftable recipes first, then the other kinds in RepoRecipeKinds.EXTRA order; the
+            // sort is stable, so each kind keeps its provider order.
+            collected.sort(java.util.Comparator.comparingInt(r -> RepoRecipeKinds.rank(r.category)));
             Map<String, List<SbsRecipe>> index = new HashMap<>();
             Map<String, List<SbsRecipe>> usageIndex = new HashMap<>();
+            Map<String, List<SbsRecipe>> extraIndex = new HashMap<>();
+            Map<String, List<SbsRecipe>> extraUsageIndex = new HashMap<>();
             for (SbsRecipe recipe : collected) {
+                // A pet has one id for every rarity, so a forged legendary must not price a common one.
+                boolean extra = RepoRecipeKinds.isExtra(recipe.category)
+                        || "Forge".equals(recipe.category) && recipe.result != null
+                        && SkyBlockRepoRecipeProvider.isPetKey(recipe.result.lookupId());
                 // Canonical ids merge the two data-variant conventions (WOOD_STEP:4 / WOOD_STEP-4),
                 // so a recipe is found no matter which side named the hovered item.
                 if (recipe.result != null) {
-                    index.computeIfAbsent(SkyBlockItemCatalog.canonicalId(recipe.result.lookupId()),
-                            k -> new ArrayList<>()).add(recipe);
+                    String key = SkyBlockItemCatalog.canonicalId(recipe.result.lookupId());
+                    (extra ? extraIndex : index).computeIfAbsent(key, k -> new ArrayList<>()).add(recipe);
                 }
                 for (ItemRef ingredient : recipe.ingredients) {
-                    usageIndex.computeIfAbsent(SkyBlockItemCatalog.canonicalId(ingredient.lookupId()),
-                            k -> new ArrayList<>()).add(recipe);
+                    String key = SkyBlockItemCatalog.canonicalId(ingredient.lookupId());
+                    (extra ? extraUsageIndex : usageIndex).computeIfAbsent(key, k -> new ArrayList<>()).add(recipe);
                 }
             }
             this.all = List.copyOf(collected);
             this.byResultId = Map.copyOf(index);
             this.byIngredientId = Map.copyOf(usageIndex);
+            this.extraByResultId = Map.copyOf(extraIndex);
+            this.extraByIngredientId = Map.copyOf(extraUsageIndex);
             this.dirty = false;
             this.lastRebuild = now;
         }

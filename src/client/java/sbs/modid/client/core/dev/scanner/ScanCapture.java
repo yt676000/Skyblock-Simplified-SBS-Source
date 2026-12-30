@@ -81,7 +81,7 @@ import java.util.regex.Pattern;
  *
  * <p>Client thread only. Hooks reach this only while the session runs and the channel is on.
  */
-final class ScanCapture {
+public final class ScanCapture {
 
     /** Where events go; implemented by the session. */
     interface Out {
@@ -1060,7 +1060,7 @@ final class ScanCapture {
     }
 
     /** {@code player_head|SB_ID#texturehash}, or null for nothing. */
-    static String describe(ItemStack stack) {
+    public static String describe(ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return null;
         }

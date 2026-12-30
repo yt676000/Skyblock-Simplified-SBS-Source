@@ -136,6 +136,51 @@ public final class MythMobTracker {
     /** Entity id -> when it was first matched, so another player's spawn gets its grace period. */
     private final Map<Integer, Long> firstMatched = new HashMap<>();
 
+    /** Entity ids already decided on for the spotted alert, so one creature alerts at most once. */
+    private final Set<Integer> spotted = new HashSet<>();
+
+    /** A shared sighting -> since when the player has stood at it with no such creature in view. */
+    private final Map<Sighting, Long> emptySince = new HashMap<>();
+
+    /**
+     * A shared sighting -> where its creature was last seen alive by our own client.
+     *
+     * <p>Only filled once the creature has actually been in view near the posted spot. From then on
+     * the marker follows the creature, and the creature vanishing from close range means it died -
+     * which is a much shorter wait over a much wider radius than "nothing was ever here".
+     */
+    private final Map<Sighting, BlockPos> lastLive = new HashMap<>();
+
+    /**
+     * How long a creature is in view before the spotted alert decides. Your own spawn's chat line
+     * ("You dug out a Minos Inquisitor!") and a party member's share arrive in this time, and either
+     * one means the alert is not needed.
+     */
+    static final long SPOT_GRACE_MS = 1_000L;
+
+    /** Standing this close to a shared creature's spot with nothing there means it is gone. */
+    private static final double EMPTY_RADIUS = 8.0;
+
+    /** How long the spot has to stay empty: the stand's name can take a second to arrive. */
+    private static final long EMPTY_MS = 2_000L;
+
+    /** A live creature this close to a shared spot is that creature, moved since it was posted. */
+    private static final double MOVED_BLOCKS = 16.0;
+
+    /**
+     * Within this distance of where a shared creature was last seen alive, its stand is certainly
+     * loaded - so its absence means it died (or despawned with its owner), not that it is out of
+     * range. Kept well inside the entity tracking distance Hypixel uses for armour stands.
+     */
+    private static final double GONE_RADIUS = 24.0;
+
+    /**
+     * How long a creature that was seen alive has to stay absent before its marker goes. Short,
+     * because the stand is removed the moment the creature dies; long enough to ride out one tick
+     * where the stand's name is being rewritten.
+     */
+    private static final long GONE_MS = 750L;
+
     /**
      * How long no command may have gone out before an announcement is sent.
      *
@@ -159,6 +204,13 @@ public final class MythMobTracker {
 
     /** What is on screen right now, rebuilt each tick. Copy-on-write: the render pass reads it. */
     private final List<Sighting> sightings = new CopyOnWriteArrayList<>();
+
+    /**
+     * The latest own sighting of each rare creature, kept after it leaves view, for
+     * {@link #recentlyNear}. One per kind: the newest one wins, which is the one a loot share
+     * line a moment later is about. Client thread only.
+     */
+    private final Map<MythCreature, Sighting> lastSeen = new java.util.EnumMap<>(MythCreature.class);
 
     /** Sightings from other players' messages, which have no entity to re-read. */
     private final List<Sighting> shared = new CopyOnWriteArrayList<>();
@@ -237,6 +289,7 @@ public final class MythMobTracker {
                 sightings.clear();
                 version++;
             }
+            CreatureBodies.getInstance().clear();
             return;
         }
 
@@ -244,6 +297,8 @@ public final class MythMobTracker {
         List<Sighting> found = new ArrayList<>();
         scanned = 0;
         matched = 0;
+        CreatureBodies bodies = CreatureBodies.getInstance();
+        bodies.begin();
 
         // The stand bucket, with each name read and stripped once per change, not per tick.
         List<Tracked> stands = EntityIndex.bucket(EntityKind.ARMOR_STAND);
@@ -287,6 +342,11 @@ public final class MythMobTracker {
             }
 
             double[] health = parseHealth(name);
+            if (health != null && health[1] > 0 && health[0] <= 0) {
+                // Dead: the stand can outlive the creature by a moment, reading "0/…". No marker,
+                // no alert, and a shared marker near it is dropped as gone on the same reading.
+                continue;
+            }
             Integer hits = parseHits(name);
             boolean starred = name.indexOf(STAR) >= 0;
             BlockPos pos = BlockPos.containing(stand.getX(), stand.getY(), stand.getZ());
@@ -300,14 +360,182 @@ public final class MythMobTracker {
 
             maybeAlert(cfg, id, sighting);
             maybeAnnounce(cfg, id, sighting, player, now - first);
+            maybeSpotted(cfg, id, sighting, stand, player, now - first);
+            bodies.add(cfg, level, player, stand, creature);
         }
+        bodies.end(level);
 
         if (!found.isEmpty() || !sightings.isEmpty()) {
             version++;
         }
         sightings.clear();
         sightings.addAll(found);
+        for (int i = 0, n = found.size(); i < n; i++) {
+            Sighting sighting = found.get(i);
+            lastSeen.put(sighting.creature(), sighting);
+        }
+        dropEmptyShared(player, found, now);
         prune(level, now);
+    }
+
+    /**
+     * The rare creature seen nearest {@code at}, within {@code radius} blocks and the last
+     * {@code withinMs}, or {@code null}. Reaches back past the current tick on purpose: a creature
+     * that has just died is no longer in {@link #sightings}, and that is the one a loot share line
+     * is about.
+     */
+    public MythCreature recentlyNear(Vec3 at, double radius, long withinMs, long now) {
+        MythCreature best = null;
+        double bestDistance = radius;
+        for (Sighting sighting : lastSeen.values()) {
+            if (now - sighting.seenAt() > withinMs) {
+                continue;
+            }
+            double distance = Vec3.atCenterOf(sighting.pos()).distanceTo(at);
+            if (distance <= bestDistance) {
+                best = sighting.creature();
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Tells the player about a rare creature somebody else dug up that they can see, once.
+     *
+     * <p>Not for your own spawn - you were digging it - and not for one the party already posted,
+     * which alerted when the message came. Only once the creature is in plain sight, for the reason
+     * creature markers are: an alert about something behind a hill is information the player did
+     * not have.
+     */
+    private void maybeSpotted(SBSConfig.DianaSettings cfg, int id, Sighting sighting, ArmorStand stand,
+                              Player player, long matchedForMs) {
+        if (!cfg.alertSpottedCreatures || spotted.contains(id) || matchedForMs < SPOT_GRACE_MS) {
+            return;
+        }
+        boolean own = DianaTracker.getInstance().justSpawned(sighting.creature());
+        boolean partyKnows = sharedNear(sighting.creature(), sighting.pos());
+        if (own || partyKnows) {
+            spotted.add(id);
+            return;
+        }
+        if (!player.hasLineOfSight(stand)) {
+            // Looked at again next tick: it may walk into view.
+            return;
+        }
+        spotted.add(id);
+        long distance = Math.round(player.distanceTo(stand));
+        Alerts.send(new Alerts.Alert(sighting.label(), "spotted  •  " + distance + "m",
+                SbsAudio.Tone.ALARM, null), cfg.creatureAlertChannels);
+    }
+
+    /**
+     * Drops a shared creature's marker once its creature is evidently gone.
+     *
+     * <ul>
+     *   <li><b>Seen alive, then gone.</b> Once our own client has had the creature in view, the
+     *       marker remembers where it last stood. When it is missing from there for
+     *       {@link #GONE_MS} while the player is within {@link #GONE_RADIUS} - close enough that
+     *       its stand would certainly be loaded - it died, and the marker goes at once.</li>
+     *   <li><b>Never seen.</b> The player has stood at the posted spot for {@link #EMPTY_MS} with no
+     *       such creature in view: it was killed before they arrived, or it was never there.</li>
+     * </ul>
+     *
+     * <p>Without this the marker stays for its whole lifetime and sends the next player to an empty
+     * field. The chat side ({@link #dropSharedBy}, {@link #dropShared}) covers the deaths that
+     * happen out of sight.
+     */
+    private void dropEmptyShared(Player player, List<Sighting> seen, long now) {
+        if (shared.isEmpty()) {
+            emptySince.clear();
+            lastLive.clear();
+            return;
+        }
+        Vec3 at = player.position();
+        for (Sighting posted : shared) {
+            BlockPos anchor = lastLive.getOrDefault(posted, posted.pos());
+            Sighting live = liveNear(posted.creature(), anchor, seen);
+            if (live != null) {
+                lastLive.put(posted, live.pos());
+                emptySince.remove(posted);
+                continue;
+            }
+            boolean wasAlive = lastLive.containsKey(posted);
+            double radius = wasAlive ? GONE_RADIUS : EMPTY_RADIUS;
+            if (at.distanceTo(Vec3.atCenterOf(anchor)) > radius) {
+                emptySince.remove(posted);
+                continue;
+            }
+            long since = emptySince.computeIfAbsent(posted, k -> now);
+            if (now - since >= (wasAlive ? GONE_MS : EMPTY_MS)) {
+                removeShared(posted, wasAlive
+                        ? "gone from " + anchor.toShortString() + " (killed)"
+                        : "not found at " + anchor.toShortString());
+            }
+        }
+        emptySince.keySet().retainAll(shared);
+        lastLive.keySet().retainAll(shared);
+    }
+
+    /** The live creature of this kind standing near {@code anchor}, or {@code null}. */
+    private static Sighting liveNear(MythCreature creature, BlockPos anchor, List<Sighting> seen) {
+        Vec3 centre = Vec3.atCenterOf(anchor);
+        for (Sighting live : seen) {
+            if (live.creature() == creature && Vec3.atCenterOf(live.pos()).distanceTo(centre) <= MOVED_BLOCKS) {
+                return live;
+            }
+        }
+        return null;
+    }
+
+    private void removeShared(Sighting posted, String why) {
+        if (shared.remove(posted)) {
+            emptySince.remove(posted);
+            lastLive.remove(posted);
+            version++;
+            DianaDebug.getInstance().note("shared " + posted.creature() + " from " + posted.sharedBy()
+                    + " " + why + " - marker dropped");
+        }
+    }
+
+    /**
+     * Drops every creature this player shared: they died, and a mythological creature despawns with
+     * the player who dug it up.
+     *
+     * @return how many markers went
+     */
+    public int dropSharedBy(String player) {
+        int dropped = 0;
+        if (player == null || player.isBlank()) {
+            return dropped;
+        }
+        for (Sighting posted : shared) {
+            if (player.equalsIgnoreCase(posted.sharedBy())) {
+                removeShared(posted, "died");
+                dropped++;
+            }
+        }
+        return dropped;
+    }
+
+    /**
+     * Drops the creature of this kind a player shared, because they said in chat that it is dead.
+     * Only their own share: somebody else calling "inq dead" says nothing about this player's one.
+     *
+     * @return how many markers went
+     */
+    public int dropShared(String player, MythCreature creature) {
+        int dropped = 0;
+        if (player == null || player.isBlank() || creature == null) {
+            return dropped;
+        }
+        for (Sighting posted : shared) {
+            if (posted.creature() == creature && player.equalsIgnoreCase(posted.sharedBy())) {
+                removeShared(posted, "called dead");
+                dropped++;
+            }
+        }
+        return dropped;
     }
 
     /**
@@ -408,20 +636,26 @@ public final class MythMobTracker {
         alerted.removeIf(id -> level.getEntity(id) == null);
         announced.removeIf(id -> level.getEntity(id) == null);
         firstMatched.keySet().removeIf(id -> level.getEntity(id) == null);
+        spotted.removeIf(id -> level.getEntity(id) == null);
     }
 
-    /** A creature somebody else found, from their coordinates in party chat. */
-    public void addShared(MythCreature creature, BlockPos pos, String sender) {
+    /**
+     * A creature somebody else found, from their coordinates in party chat.
+     *
+     * @return whether it is new; {@code false} for a creature already shared at about that spot
+     */
+    public boolean addShared(MythCreature creature, BlockPos pos, String sender) {
         if (creature == null || pos == null) {
-            return;
+            return false;
         }
         if (sharedNear(creature, pos)) {
             // The same creature, shared twice. Ten blocks because two people standing either
             // side of one Inquisitor report positions that far apart.
-            return;
+            return false;
         }
         shared.add(new Sighting(creature, creature.defaultName(), pos,
                 -1, -1, null, false, System.currentTimeMillis(), sender));
+        return true;
     }
 
     /** World change, server hop, island change, or the player asking. */
@@ -431,8 +665,13 @@ public final class MythMobTracker {
         alerted.clear();
         announced.clear();
         firstMatched.clear();
+        spotted.clear();
+        emptySince.clear();
+        lastLive.clear();
         sightings.clear();
         shared.clear();
+        lastSeen.clear();
+        CreatureBodies.getInstance().clear();
         version++;
     }
 

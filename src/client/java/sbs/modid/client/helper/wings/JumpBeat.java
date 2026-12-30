@@ -20,6 +20,10 @@ final class JumpBeat {
     private static final float LANDING_SECONDS = 0.35f;
     /** After a landing the poses stay as calm as in the air for so long, at a speed of 1. */
     private static final float SETTLE_SECONDS = 0.5f;
+    /** Someone who runs touches the ground for one tick between two jumps. Shorter than this it is still one movement. */
+    private static final float TOUCH_SECONDS = 0.2f;
+    /** Slower than this it is a landing, not a touch. */
+    private static final float RUNNING = 0.5f;
     private static final float TAKEOVER_SECONDS = 0.2f;
     private static final float STIFFNESS = 34;
 
@@ -33,6 +37,9 @@ final class JumpBeat {
     private float rest;
     private boolean inAir;
     private boolean caught;
+    /** Seconds on the ground since the last jump. */
+    private float grounded = TOUCH_SECONDS;
+    private boolean touching;
 
     /** @param speed of the beats, 1 as designed */
     void update(WingAnimator.Input in, boolean on, float speed, float dt) {
@@ -54,6 +61,8 @@ final class JumpBeat {
             settling = 0;
         }
         inAir = off;
+        grounded = off ? 0 : Math.min(grounded + dt, TOUCH_SECONDS);
+        touching = in.onGround() && !in.flying() && !in.sneaking() && in.walkSpeed() > RUNNING && grounded < TOUCH_SECONDS;
         settling = Math.min(settling + dt * speed, SETTLE_SECONDS);
         for (rest += dt; rest >= Hinge.STEP; rest -= Hinge.STEP) {
             first = Math.min(1, first + Hinge.STEP * speed / BEAT_SECONDS);
@@ -78,6 +87,14 @@ final class JumpBeat {
     /** 0..1, whether a jump is shown at all. */
     float air() {
         return air.value();
+    }
+
+    /**
+     * Whether a runner only touches the ground between two jumps. The wings then stay as they are in the air: folding for
+     * the run and opening again with every jump looked like a jitter.
+     */
+    boolean touching() {
+        return touching;
     }
 
     boolean settling() {

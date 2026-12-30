@@ -87,6 +87,11 @@ public final class BetterChat {
     /** A framed announcement was just hidden, so the empty line that closes it goes too. */
     private boolean hideClosingBlank;
 
+    /** Whether the line now at the funnel is Better Chat's own re-added copy. */
+    public boolean reemitting() {
+        return reentrant;
+    }
+
     private BetterChat() {
     }
 
@@ -203,6 +208,11 @@ public final class BetterChat {
             return true;
         }
 
+        // 0b2. Case Opening: the RNG Meter lines that would name the drop before the reels stop.
+        if (sbs.modid.client.dungeons.casing.logic.RngMeterLines.shouldHide(content.getString())) {
+            return true;
+        }
+
         // 0c. Diana's own chatter - the arrow hint, the ability cooldown, "Warping...". Same terms
         //     again: the toolkit has already read the line, it only claims four exact shapes, and it
         //     answers to its own switch rather than to Better Chat's.
@@ -273,10 +283,12 @@ public final class BetterChat {
             //    spam filter set to Compact asked for one line and still gets it.
             //    A tree gift is never stacked: two gifts read alike and hold different rewards.
             int repeats = 0;
-            Component gift = cfg.compactTreeGifts && TreeGiftLine.isBar(text) ? takeTreeGift(chat, cfg) : null;
-            if (gift != null) {
-                display = gift;
-            } else if (cfg.compactTreeGifts && (TreeGiftLine.isGiftText(text) || insideTreeGift(chat))) {
+            //    Nor is a chest's reward block, for the same reason.
+            Component folded = TreeGiftLine.isBar(text) ? takeBox(chat, cfg) : null;
+            if (folded != null) {
+                display = folded;
+            } else if (cfg.compactTreeGifts && (TreeGiftLine.isGiftText(text) || insideTreeGift(chat))
+                    || cfg.compactPowderChests && (ChestRewardLine.isTitle(text) || insideChestBlock(chat))) {
                 repeats = 0;
             } else if (spam == SpamFilterMode.COMPACT) {
                 repeats = earlierCopies(chat, text, true);
@@ -356,27 +368,39 @@ public final class BetterChat {
     }
 
     private static boolean insideTreeGift(ChatComponent chat) {
+        return TreeGiftLine.insideGift(newest(chat, TreeGiftLine.LONGEST_GIFT));
+    }
+
+    private static boolean insideChestBlock(ChatComponent chat) {
+        return ChestRewardLine.insideBlock(newest(chat, ChestRewardLine.LONGEST_BLOCK));
+    }
+
+    /** The newest messages as stored, newest first. */
+    private static List<Component> newest(ChatComponent chat, int count) {
         List<GuiMessage> all = ((ChatComponentAccessor) chat).skyblockSimplified$allMessages();
-        return TreeGiftLine.insideGift(all.subList(0, Math.min(all.size(), TreeGiftLine.LONGEST_GIFT))
-                .stream().map(GuiMessage::content).toList());
+        return all.subList(0, Math.min(all.size(), count)).stream().map(GuiMessage::content).toList();
     }
 
     /**
-     * At a closing bar: takes the tree gift above it out of the chat and returns the one line that
-     * replaces it, or {@code null} when those messages are not a gift ({@link TreeGiftLine}). The
-     * trackers read every line before this funnel, so they have seen the gift as it was sent.
+     * At a closing bar: takes the tree gift or chest block above it out of the chat and returns the one
+     * line that replaces it, or {@code null} when those messages are neither ({@link TreeGiftLine},
+     * {@link ChestRewardLine}) or its switch is off. The trackers read every line before this funnel,
+     * so they have seen the box as it was sent.
      */
-    private static Component takeTreeGift(ChatComponent chat, BetterChatSettings cfg) {
+    private static Component takeBox(ChatComponent chat, BetterChatSettings cfg) {
         ChatComponentAccessor access = (ChatComponentAccessor) chat;
         List<GuiMessage> all = access.skyblockSimplified$allMessages();
-        TreeGiftLine.Folded gift = TreeGiftLine.compact(all.subList(0, Math.min(all.size(),
-                TreeGiftLine.LONGEST_GIFT)).stream().map(GuiMessage::content).toList(), cfg.treeGiftRewards);
-        if (gift == null) {
+        TreeGiftLine.Folded box = cfg.compactTreeGifts
+                ? TreeGiftLine.compact(newest(chat, TreeGiftLine.LONGEST_GIFT), cfg.treeGiftRewards) : null;
+        if (box == null && cfg.compactPowderChests) {
+            box = ChestRewardLine.compact(newest(chat, ChestRewardLine.LONGEST_BLOCK), cfg.powderChestRewards);
+        }
+        if (box == null) {
             return null;
         }
-        List<GuiMessage> above = List.copyOf(all.subList(0, gift.messages()));
-        all.subList(0, gift.messages()).clear();
-        // By identity: two gifts can hold messages that are equal.
+        List<GuiMessage> above = List.copyOf(all.subList(0, box.messages()));
+        all.subList(0, box.messages()).clear();
+        // By identity: two boxes can hold messages that are equal.
         access.skyblockSimplified$trimmedMessages().removeIf(wrapped -> {
             for (GuiMessage gone : above) {
                 if (wrapped.parent() == gone) {
@@ -385,7 +409,7 @@ public final class BetterChat {
             }
             return false;
         });
-        return gift.line();
+        return box.line();
     }
 
     /**

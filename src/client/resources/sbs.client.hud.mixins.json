@@ -18,6 +18,8 @@
     "PlayerTabOverlayMixin",
     "SbsTabBadgeMixin",
     "ScreenEffectFireMixin",
+    "ScreenEffectWaterMixin",
+    "StorageHudMixin",
     "XpBarMixin"
   ],
   "injectors": {

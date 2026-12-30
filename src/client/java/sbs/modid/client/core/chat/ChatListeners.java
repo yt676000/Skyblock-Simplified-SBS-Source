@@ -199,7 +199,8 @@ final class ChatListeners {
         // parsers inside it are prefiltered. Order kept: BurrowChat, RareCreatureShare, Sphinx; the
         // [Sacks] breakdown last, for the creature drops that have no chat line of their own.
         Prefilter burrow = anyIgnoreCase("griffin burrow", "\u2620", "dug", "drop!"); // + loot
-        Prefilter shared = anyIgnoreCase("x:");                                // SHARED (?i)...x:\s*-?\d+
+        // SHARED (?i)...x:\s*-?\d+; the skull and the dead words drop a shared creature's marker.
+        Prefilter shared = anyIgnoreCase("x:", "\u2620", "dead", "killed", "died");
         Prefilter sacks = any("[Sacks]");
         add(l, "Diana", ANY_ISLAND, EVERY_LINE, (p, r, m) -> {
             ChatDispatch.Line line = ChatDispatch.current();

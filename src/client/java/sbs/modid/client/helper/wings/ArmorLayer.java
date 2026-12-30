@@ -43,7 +43,7 @@ public final class ArmorLayer extends RenderLayer<AvatarRenderState, PlayerModel
         Vector3f up = new Vector3f(0, -1, 0).mul(pose.last().normal()).normalize();
         PlayerModel model = getParentModel();
         for (ArmorMesh.Part part : rig.mesh.parts) {
-            if (rig.kind == ArmorKind.DRAGON && !rig.settings.covers(part.slot())) {
+            if (rig.kind.inPieces && !rig.settings.covers(part.slot())) {
                 continue;
             }
             pose.pushPose();
