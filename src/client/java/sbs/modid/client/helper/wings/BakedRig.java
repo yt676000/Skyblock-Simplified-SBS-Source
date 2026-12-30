@@ -30,9 +30,17 @@ final class BakedRig {
      * @param backAngle  degrees, 25 as designed
      * @param sprintFold degrees, 15 as designed
      * @param rowing     see {@link WingSettings#rowingFlight}
+     * @param stopSpeed  of the way back to rest after a sprint or a flight, 1 is the speed of every other pose
+     * @param engineBack see {@link WingSettings#engineBackInSprint}
      */
     record Tuning(boolean idle, boolean walk, boolean sprint, boolean sneak, boolean jump, float speed, float strength,
-                  float fallSpeed, float jumpSpeed, float backAngle, float sprintFold, boolean rowing) {
+                  float fallSpeed, float jumpSpeed, float backAngle, float sprintFold, boolean rowing, float stopSpeed,
+                  boolean engineBack) {
+        Tuning(boolean idle, boolean walk, boolean sprint, boolean sneak, boolean jump, float speed, float strength,
+               float fallSpeed, float jumpSpeed, float backAngle, float sprintFold, boolean rowing) {
+            this(idle, walk, sprint, sneak, jump, speed, strength, fallSpeed, jumpSpeed, backAngle, sprintFold, rowing, 1, false);
+        }
+
         Tuning(boolean idle, boolean walk, boolean sprint, boolean sneak, boolean jump, float speed, float strength,
                float fallSpeed, float jumpSpeed, float backAngle, float sprintFold) {
             this(idle, walk, sprint, sneak, jump, speed, strength, fallSpeed, jumpSpeed, backAngle, sprintFold, false);
@@ -75,18 +83,22 @@ final class BakedRig {
     private float phase;
     private float rate;
     private final JumpBeat jump = new JumpBeat();
+    private final WingStop stop = new WingStop();
     private final FlightBeat flight = new FlightBeat();
     private final WingStroke stroke = new WingStroke();
     /** Whether it is a pair of wings with a shoulder. */
     private final boolean pinned;
     /** {@code null} without an engine. */
     final JetFlame jet;
+    /** {@code null} without one. */
+    final SteamEngine engine;
     /** Seconds since it was put on; wraps after a day, where no loop shows it. */
     double time;
 
     BakedRig(BakedModel model) {
         this.model = model;
         jet = JetFlame.of(model, model.file);
+        engine = model.head.engine == null ? null : new SteamEngine(model.head.engine);
         pinned = model.skeleton != null && model.skeleton.shoulders();
         points = new float[model.rest.length];
         bones = new float[model.head.bones * 12];
@@ -107,30 +119,41 @@ final class BakedRig {
     void update(WingAnimator.Input in, Tuning tuning, float seconds) {
         float dt = Math.clamp(seconds, 0, MAX_STEP);
         float ease = 1 - (float) Math.exp(-EASE * dt);
-        aim(in, tuning);
         jump.update(in, tuning.jump(), tuning.jumpSpeed(), dt);
+        stop.update(in, dt);
+        if (stop.active()) {
+            ease = 1 - (float) Math.exp(-EASE * tuning.stopSpeed() * dt);
+        }
+        aim(in, tuning);
         float calm = 1;
         if (in.flying()) {
             calm = 1;
+        } else if (stop.active()) {
+            calm = tuning.stopSpeed();
         } else if (target[State.FALL.ordinal()] > 0) {
             calm = tuning.fallSpeed();
         } else if (target[State.RISE.ordinal()] > 0 || tuning.jump() && jump.settling() && !in.sneaking()) {
             calm = tuning.jumpSpeed();
         }
         // Folding out of the arms' way never waits.
-        calm += (1 - calm) * (in.onGround() ? Math.clamp(in.walkSpeed() / WALK, 0, 1) : 0);
+        calm += (1 - calm) * (in.onGround() && !(tuning.jump() && jump.touching()) ? Math.clamp(in.walkSpeed() / WALK, 0, 1) : 0);
         float take = 1 - (float) Math.exp(-EASE * calm * dt);
         float toRate = 0;
         for (int i = 0; i < states.length; i++) {
             states[i] += (target[i] - states[i]) * take;
             toRate += target[i] * rates()[i] * (i == State.FALL.ordinal() && !in.flying() ? tuning.fallSpeed() : 1);
         }
+        flight.rest(in.rests(tuning.idle(), tuning.walk(), tuning.sprint()), dt);
         rate += (toRate - rate) * ease;
         phase = wrap(phase + dt * rate * tuning.speed());
-        flight.update(in, tuning.speed(), Math.min(tuning.strength(), 1), tuning.rowing(), dt);
+        flight.update(in, tuning.speed(), Math.min(tuning.strength(), 1), tuning.rowing(), tuning.stopSpeed(), dt);
         stroke.update(flight, jump, tuning.rowing(), dt);
         if (jet != null) {
-            jet.update(in, jump.push(), dt);
+            // The one tick on the ground between two jumps is no sprint on the ground, or the engine would swing in each of them.
+            jet.update(in, jump.push(), tuning.engineBack() && !jump.touching(), dt);
+        }
+        if (engine != null) {
+            engine.update(in, in.flying() ? flight.phase() : phase, in.flying() ? flight.beating() : tuning.strength(), dt);
         }
         boolean strokes = model.skeleton != null && stroke.active();
         time = (time + dt) % 86400;
@@ -170,6 +193,7 @@ final class BakedRig {
         if (!tuning.walk()) {
             beating[State.WALK.ordinal()] = 0;
         }
+        beating[State.FALL.ordinal()] *= flight.beating();
         beating[State.BEAT.ordinal()] = beating[State.IDLE.ordinal()];
         beating[State.BACK.ordinal()] = beating[State.IDLE.ordinal()];
 
@@ -185,6 +209,9 @@ final class BakedRig {
         if (jet != null) {
             jet.turn(points);
         }
+        if (engine != null) {
+            engine.turn(points);
+        }
         if (pinned) {
             model.skeleton.pullBeams(bones, points, POINT);
         }
@@ -197,7 +224,7 @@ final class BakedRig {
             float running = jet != null && jet.turns() ? walk : 0;
             target[State.FALL.ordinal()] = 1 - running;
             target[State.SPRINT.ordinal()] = running;
-        } else if (tuning.jump() && !in.onGround() && !in.sneaking()) {
+        } else if (tuning.jump() && (!in.onGround() || jump.touching()) && !in.sneaking()) {
             // Legs keep swinging in a running jump, and a nozzle that turns stays behind them.
             float running = jet != null && jet.turns() ? walk : 0;
             target[(in.verticalSpeed() < 0 ? State.FALL : State.RISE).ordinal()] = 1 - running;

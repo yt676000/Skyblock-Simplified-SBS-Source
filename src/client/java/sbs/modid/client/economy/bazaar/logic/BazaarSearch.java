@@ -31,6 +31,10 @@ public final class BazaarSearch {
     private static final Pattern JUNK = Pattern.compile("[^A-Za-z0-9 '-]");
     private static final Pattern SPACES = Pattern.compile("\\s+");
 
+    /** Enchantment tiers as the game prints them; index = tier. */
+    private static final String[] ROMAN = {
+            "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+
     private BazaarSearch() {
     }
 
@@ -53,6 +57,27 @@ public final class BazaarSearch {
             }
         }
         return name;
+    }
+
+    /**
+     * The text to put on the search sign for one exact item. The item catalogue names books with a
+     * digit ("Looting 5"), but the game prints the tier in roman numerals, so an enchanted book's
+     * tier is converted ("Looting V"). Everything else passes through unchanged - an item that merely
+     * ends in a number is really called that.
+     */
+    public static String signText(String itemId, String displayName) {
+        if (itemId == null || displayName == null
+                || !itemId.toUpperCase(Locale.ROOT).startsWith("ENCHANTMENT_")) {
+            return displayName;
+        }
+        int space = displayName.lastIndexOf(' ');
+        String tier = displayName.substring(space + 1);
+        for (int level = 1; space > 0 && level < ROMAN.length; level++) {
+            if (tier.equals(Integer.toString(level))) {
+                return displayName.substring(0, space + 1) + ROMAN[level];
+            }
+        }
+        return displayName;
     }
 
     public static boolean hasQuery(String query) {

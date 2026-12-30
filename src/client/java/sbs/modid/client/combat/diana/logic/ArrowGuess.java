@@ -10,11 +10,13 @@ package sbs.modid.client.combat.diana.logic;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import sbs.modid.SkyblockSimplifiedSBS;
 import sbs.modid.client.combat.diana.model.ArrowBand;
@@ -23,8 +25,6 @@ import sbs.modid.client.combat.diana.model.GuessStage;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,9 +41,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *       inside it.</li>
  *   <li><b>Work out which end is the head.</b> An arrow fitted backwards is a guess pointing exactly
  *       180 degrees wrong, delivered with the same confidence as a correct one.</li>
- *   <li><b>Turn a direction into a block.</b> The ray points at a burrow that may be hundreds of
- *       blocks away, through terrain that is not loaded, and lands on something that has to look
- *       like ground.</li>
+ *   <li><b>Turn a direction into a block.</b> The arrow points at a burrow 112 to 282 blocks away
+ *       (yellow band), so the line is followed on the flat and each column it crosses is asked for
+ *       its ground - see {@link ArrowLanding} for why the 3D ray alone almost never lands.</li>
  * </ol>
  *
  * <h2>The colour is the range, and it is in the offsets</h2>
@@ -53,9 +53,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * So the signature that recognises an arrow deliberately does <b>not</b> match the offsets, and this
  * class reads them afterwards as a message.
  *
- * <p>The shipped band table is empty, because three sources describe those colours and no two agree.
- * With no band the candidates simply are not filtered by range: more of them to walk, none of them
- * confidently wrong. That is the degradation this feature is designed to have.
+ * <p>The band limits how far along the line the ground is searched. Yellow is measured (2026-10-04);
+ * red and green are a study's figures. An arrow whose colour names no band is searched over the
+ * whole default range instead: more ground to choose from, none of it confidently wrong.
  *
  * <h2>Never on the packet path</h2>
  *
@@ -67,11 +67,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *
  * <h2>Scoring by angle, not by distance</h2>
  *
- * <p>A candidate's score is its perpendicular distance from the ray divided by its distance from the
- * ray's origin. Dividing is the whole trick: it turns an absolute miss into an angular one, so a
- * block a hundred blocks out is not punished for being three blocks off the line when a block ten
- * blocks out would have to be within centimetres. Without it, every guess lands at the player's
- * feet.
+ * <p>A column's rank is how far its ground sits from the ray's height there, divided by its distance
+ * from the arrow. Dividing turns an absolute miss into an angular one, so a hillside a hundred blocks
+ * out is not punished for being three blocks off the line when a block ten blocks out would have to
+ * be within centimetres.
  */
 public final class ArrowGuess {
 
@@ -92,11 +91,11 @@ public final class ArrowGuess {
     /** Both ends of the fitted line are dropped this far to reach the ground the arrow sits on. */
     private static final double ENDPOINT_DROP = 1.5;
 
-    /** Scores within this of the best are all "equally good" and all become candidates. */
-    private static final double SCORE_EPSILON = 1.0E-6;
+    /** How far above and below the arrow a column is searched for ground when there is no Hub box. */
+    private static final int UNBOXED_SEARCH = 40;
 
-    /** Scale factor that keeps the angular score in a readable range. Cosmetic; ratios are what matter. */
-    private static final double SCORE_SCALE = 500_000.0;
+    /** {@link #surfaces} default: a column not asked yet. */
+    private static final int NOT_ASKED = Integer.MAX_VALUE;
 
     /**
      * Distinct points held before collection stops.
@@ -166,7 +165,23 @@ public final class ArrowGuess {
     /** Whether the last fit failed, so the prompt fires once rather than once per packet. */
     private boolean promptedFailure;
 
+    /** Whether this dig's failed landing was logged, so the log says it once per arrow. */
+    private boolean loggedNoLanding;
+
+    /**
+     * Each loaded column's ground, keyed by {@link #columnKey}, for the current dig. The arrow is
+     * redrawn every couple of ticks and re-fitted on each redraw; without this every re-fit would
+     * scan the same few hundred columns again. Unloaded columns are never stored - the chunk may
+     * arrive. Cleared on every dig and on reset. Tick thread only.
+     */
+    private final Long2IntOpenHashMap surfaces = new Long2IntOpenHashMap();
+
+    /** Highest and lowest y a column is searched in, set per march. */
+    private int searchTop;
+    private int searchBottom;
+
     private ArrowGuess() {
+        surfaces.defaultReturnValue(NOT_ASKED);
     }
 
     public static ArrowGuess getInstance() {
@@ -263,6 +278,8 @@ public final class ArrowGuess {
         cloud.clear();
         band = null;
         promptedFailure = false;
+        loggedNoLanding = false;
+        surfaces.clear();
         collecting = true;
         ticksSinceDig = 0;
         ticksSinceAttempt = 0;
@@ -311,9 +328,12 @@ public final class ArrowGuess {
         }
         direction = direction.normalize();
 
-        List<BlockPos> candidates = march(base, direction);
+        ArrowLanding.Result landing = march(base, direction);
+        List<BlockPos> candidates = landing == null ? List.of() : landing.candidates();
         if (candidates.isEmpty()) {
-            stage(outsideHub(base) ? GuessStage.OUTSIDE_HUB : GuessStage.NO_LANDING);
+            boolean outside = outsideHub(base);
+            stage(outside ? GuessStage.OUTSIDE_HUB : GuessStage.NO_LANDING);
+            logNoLanding(base, direction, landing, outside);
             if (cfg().promptOnGuessFailure && !promptedFailure) {
                 promptedFailure = true;
                 DianaPrompts.guessFailed();
@@ -335,7 +355,38 @@ public final class ArrowGuess {
         promptedFailure = false;
         stage(GuessStage.READY);
         DianaDebug.getInstance().note("arrow guess -> " + chain
-                + (band == null ? " (no range band)" : " within " + band.describe()));
+                + (band == null ? " (no range band)" : " within " + band.describe())
+                + ", arrow pitch " + Math.round(pitchDegrees(direction)) + " deg");
+    }
+
+    /**
+     * The arrow was read and nothing along it could hold a burrow. Logged once per dig at info,
+     * because this is the line that tells a wrong Hub box, a wrong ground list and a wrong heading
+     * apart, and it has to be in the log of the session where it happened.
+     */
+    private void logNoLanding(Vec3 base, Vec3 direction, ArrowLanding.Result landing, boolean outside) {
+        if (loggedNoLanding) {
+            return;
+        }
+        loggedNoLanding = true;
+        try {
+            SkyblockSimplifiedSBS.LOGGER.info("[SBS][Diana] arrow read but no landing: from {} {} {}, heading {} deg,"
+                            + " pitch {} deg, {}, {} column(s) asked, {} unloaded{}",
+                    Math.round(base.x), Math.round(base.y), Math.round(base.z),
+                    Math.round(Math.toDegrees(Math.atan2(-direction.x, direction.z))),
+                    Math.round(pitchDegrees(direction)),
+                    band == null ? "no range band" : "range " + band.describe(),
+                    landing == null ? 0 : landing.columns(), landing == null ? 0 : landing.unloaded(),
+                    outside ? ", origin outside the Hub box" : "");
+        } catch (RuntimeException | LinkageError ignored) {
+            // No logger (unit tests without one): the stage is what the readout shows.
+        }
+    }
+
+    /** The arrow's angle above the horizontal. */
+    private static double pitchDegrees(Vec3 direction) {
+        double flat = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
+        return Math.toDegrees(Math.atan2(direction.y, flat));
     }
 
     /**
@@ -393,85 +444,79 @@ public final class ArrowGuess {
     // ------------------------------------------------------------------
 
     /**
-     * Walks the ray through the Hub and returns the blocks that could be the burrow, best first.
-     *
-     * <p>One axis is marched rather than three: stepping along the axis the ray travels furthest in
-     * samples the line densely enough to hit every block it passes through, without the bookkeeping
-     * of a full voxel traversal for a search whose answer is a block-sized target hundreds of blocks
-     * away.
+     * The candidates along the arrow, best first, or {@code null} when there is no level to read.
+     * The search itself is {@link ArrowLanding}; this supplies the world and the range.
      */
-    private List<BlockPos> march(Vec3 origin, Vec3 direction) {
+    private ArrowLanding.Result march(Vec3 origin, Vec3 direction) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft == null ? null : minecraft.level;
+        if (level == null) {
+            return null;
+        }
         DianaParticleData data = DianaParticles.data();
         DianaParticleData.Bounds bounds = data == null ? null : data.hubBounds;
-        double reach = band != null ? band.max : 600.0;
-
-        int axis = dominantAxis(direction);
-        double step = component(direction, axis);
-        if (Math.abs(step) < 1.0E-3) {
-            return List.of();
-        }
-
-        Map<BlockPos, double[]> scored = new LinkedHashMap<>();
-        int steps = (int) Math.ceil(reach * Math.abs(step) + reach);
-        for (int i = 1; i <= steps; i++) {
-            double along = i / Math.abs(step);
-            if (along > reach) {
-                break;
-            }
-            Vec3 point = origin.add(direction.scale(along));
-            if (bounds != null && bounds.usable() && !bounds.contains(point.x, point.y, point.z)) {
-                break;
-            }
-            BlockPos block = BlockPos.containing(point);
-            if (scored.containsKey(block) || !plausibleBurrow(block, data)) {
-                continue;
-            }
-            Vec3 centre = Vec3.atCenterOf(block);
-            double fromOrigin = centre.subtract(origin).dot(direction);
-            if (fromOrigin <= 0.0) {
-                continue;
-            }
-            double perpendicular = centre.subtract(origin).subtract(direction.scale(fromOrigin)).length();
-            scored.put(block, new double[] {perpendicular * SCORE_SCALE / fromOrigin, fromOrigin});
-        }
-        if (scored.isEmpty()) {
-            return List.of();
-        }
-
-        double bestScore = scored.values().stream().mapToDouble(v -> v[0]).min().orElse(0.0);
-        List<Map.Entry<BlockPos, double[]>> tied = new ArrayList<>();
-        for (Map.Entry<BlockPos, double[]> entry : scored.entrySet()) {
-            if (Math.abs(entry.getValue()[0] - bestScore) <= SCORE_EPSILON
-                    && (band == null || band.contains(entry.getValue()[1]))) {
-                tied.add(entry);
-            }
-        }
-        tied.sort(Comparator.comparingDouble(e -> e.getValue()[1]));
-
-        List<BlockPos> out = new ArrayList<>(tied.size());
-        for (Map.Entry<BlockPos, double[]> entry : tied) {
-            out.add(entry.getKey());
-        }
-        return out;
+        setSearchHeight(bounds, origin.y);
+        double minRange = band != null ? band.min : ArrowLanding.DEFAULT_MIN_RANGE;
+        double maxRange = band != null ? band.max : ArrowLanding.DEFAULT_MAX_RANGE;
+        return ArrowLanding.search(origin, direction, minRange, maxRange, bounds,
+                (x, z) -> surfaceAt(level, data, x, z));
     }
 
-    /** The axis the ray travels furthest along, which is the one worth stepping in. */
-    private static int dominantAxis(Vec3 direction) {
-        double ax = Math.abs(direction.x);
-        double ay = Math.abs(direction.y);
-        double az = Math.abs(direction.z);
-        if (ax >= ay && ax >= az) {
-            return 0;
+    /** The Hub box's height when there is one, otherwise a fixed span around {@code aroundY}. */
+    private void setSearchHeight(DianaParticleData.Bounds bounds, double aroundY) {
+        if (bounds != null && bounds.usable()) {
+            searchTop = (int) Math.floor(bounds.maxY);
+            searchBottom = (int) Math.floor(bounds.minY);
+        } else {
+            searchTop = (int) Math.floor(aroundY) + UNBOXED_SEARCH;
+            searchBottom = (int) Math.floor(aroundY) - UNBOXED_SEARCH;
         }
-        return ay >= az ? 1 : 2;
     }
 
-    private static double component(Vec3 vector, int axis) {
-        return switch (axis) {
-            case 0 -> vector.x;
-            case 1 -> vector.y;
-            default -> vector.z;
-        };
+    /**
+     * The ground a burrow could be at in one column: from the top of the search down, past air,
+     * ground cover and leaves, to the first other block. That block counts when it is an allowed
+     * ground block with an allowed block above it; otherwise the column has no ground.
+     *
+     * <p>Leaves are looked through because a burrow under a tree is still on the grass below it.
+     * Anything else solid - a roof, a path, a wall - is where the column stops.
+     */
+    private int surfaceAt(ClientLevel level, DianaParticleData data, int x, int z) {
+        long key = columnKey(x, z);
+        int known = surfaces.get(key);
+        if (known != NOT_ASKED) {
+            return known;
+        }
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, searchTop, z);
+        if (!level.hasChunkAt(cursor)) {
+            return ArrowLanding.UNLOADED;
+        }
+        boolean coverListed = data != null && data.groundCover != null && !data.groundCover.isEmpty();
+        int found = ArrowLanding.NONE;
+        for (int y = searchTop; y >= searchBottom; y--) {
+            cursor.setY(y);
+            BlockState state = level.getBlockState(cursor);
+            if (state.isAir()) {
+                continue;
+            }
+            String id = blockId(state);
+            if (id.endsWith("_leaves") || (coverListed && data.allowedAbove(id) && !data.allowedGround(id))) {
+                continue;
+            }
+            if (data == null || data.allowedGround(id)) {
+                cursor.setY(y + 1);
+                if (data == null || data.allowedAbove(blockId(level.getBlockState(cursor)))) {
+                    found = y;
+                }
+            }
+            break;
+        }
+        surfaces.put(key, found);
+        return found;
+    }
+
+    private static long columnKey(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
     }
 
     /**
@@ -479,8 +524,8 @@ public final class ArrowGuess {
      *
      * <p>An unloaded chunk answers <b>yes</b>. Refusing what cannot be seen would refuse most of the
      * Hub, and the arrow's whole purpose is pointing at somewhere the player is not. A guess in an
-     * unloaded chunk is re-checked as the player walks toward it and drops out of the chain if it
-     * turns out to be a roof.
+     * unloaded chunk is re-checked once the chunk arrives: it moves onto the column's ground, or
+     * drops out of the chain when the column has none.
      */
     private boolean plausibleBurrow(BlockPos pos, DianaParticleData data) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -517,7 +562,11 @@ public final class ArrowGuess {
     }
 
     private static String blockId(ClientLevel level, BlockPos pos) {
-        var key = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
+        return blockId(level.getBlockState(pos));
+    }
+
+    private static String blockId(BlockState state) {
+        var key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return key == null ? "" : key.toString();
     }
 
@@ -560,6 +609,16 @@ public final class ArrowGuess {
                 continue;
             }
             boolean disproved = !plausibleBurrow(candidate, data);
+            if (disproved) {
+                BlockPos ground = groundUnder(candidate, data);
+                if (ground != null) {
+                    // Placed at the arrow's height while its chunk was unloaded; the chunk has
+                    // arrived and the column has ground, so the guess moves onto it.
+                    chain.replaceCurrent(ground);
+                    candidate = ground;
+                    disproved = false;
+                }
+            }
             if (!disproved && holdingSpade && player != null
                     && !BurrowStore.getInstance().has(candidate)
                     && player.position().distanceTo(Vec3.atCenterOf(candidate)) < DISPROVE_RADIUS) {
@@ -569,6 +628,25 @@ public final class ArrowGuess {
                 chains.remove(chain);
             }
         }
+    }
+
+    /**
+     * The ground in a candidate's column when it lies at another height than the candidate, or
+     * {@code null}. Only asked for a candidate that has just failed {@link #plausibleBurrow}, which
+     * in a loaded column means it was placed while its chunk was still missing.
+     */
+    private BlockPos groundUnder(BlockPos candidate, DianaParticleData data) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft == null ? null : minecraft.level;
+        if (level == null || !level.hasChunkAt(candidate)) {
+            return null;
+        }
+        setSearchHeight(data == null ? null : data.hubBounds, candidate.getY());
+        int y = surfaceAt(level, data, candidate.getX(), candidate.getZ());
+        if (y == ArrowLanding.NONE || y == ArrowLanding.UNLOADED || y == candidate.getY()) {
+            return null;
+        }
+        return new BlockPos(candidate.getX(), y, candidate.getZ());
     }
 
     /** The throttled fit, and giving up on a cloud that filled without one. */
@@ -639,6 +717,8 @@ public final class ArrowGuess {
         band = null;
         lastDug = null;
         promptedFailure = false;
+        loggedNoLanding = false;
+        surfaces.clear();
         collecting = false;
         ticksSinceDig = 0;
         ticksSinceAttempt = 0;

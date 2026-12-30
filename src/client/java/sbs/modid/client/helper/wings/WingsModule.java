@@ -19,7 +19,7 @@ import sbs.modid.client.ui.settings.SettingRow;
 import java.util.List;
 
 /**
- * Wings (Wardrobe), twenty-four pairs to choose from: the settings page. It only switches the wings on and leads to
+ * Wings (Wardrobe), forty-two pairs to choose from: the settings page. It only switches the wings on and leads to
  * {@link WardrobeScreen}, where every other setting sits beside the model it changes.
  */
 public final class WingsModule implements SbsModule {
@@ -45,7 +45,7 @@ public final class WingsModule implements SbsModule {
 
     @Override
     public String description() {
-        return "Wear one of twenty-four pairs of wings, from cyber to dragon to moon - drawn by your own client, so only you see them";
+        return "Wear one of forty-two pairs of wings, from cyber to dragon to moon - drawn by your own client, so only you see them";
     }
 
     @Override

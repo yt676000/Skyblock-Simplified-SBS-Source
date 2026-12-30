@@ -26,6 +26,9 @@ public abstract class AvatarRenderStateMixin implements WingWearer {
     private float sbs$wingOpacity = 1;
 
     @Unique
+    private boolean sbs$capeHidden;
+
+    @Unique
     private ArmorRig sbs$armor;
 
     @Override
@@ -46,6 +49,16 @@ public abstract class AvatarRenderStateMixin implements WingWearer {
     @Override
     public void sbs$setWingOpacity(float opacity) {
         this.sbs$wingOpacity = opacity;
+    }
+
+    @Override
+    public boolean sbs$capeHidden() {
+        return sbs$capeHidden;
+    }
+
+    @Override
+    public void sbs$setCapeHidden(boolean hidden) {
+        this.sbs$capeHidden = hidden;
     }
 
     @Override

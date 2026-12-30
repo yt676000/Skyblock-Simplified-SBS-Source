@@ -20,6 +20,11 @@ public interface WingWearer {
 
     void sbs$setWingOpacity(float opacity);
 
+    /** Whether the cape is left out, because something else is worn on the back. */
+    boolean sbs$capeHidden();
+
+    void sbs$setCapeHidden(boolean hidden);
+
     ArmorRig sbs$armor();
 
     void sbs$setArmor(ArmorRig armor);

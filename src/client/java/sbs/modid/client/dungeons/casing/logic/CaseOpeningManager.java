@@ -9,56 +9,51 @@
 package sbs.modid.client.dungeons.casing.logic;
 
 import net.minecraft.client.Minecraft;
-import sbs.modid.client.core.config.ConfigManager;
-import sbs.modid.client.dungeons.casing.model.CaseItem;
-import sbs.modid.client.dungeons.casing.render.CaseOpeningReel;
+import sbs.modid.client.dungeons.casing.render.CaseOpeningView;
 import sbs.modid.client.dungeons.casing.ui.CaseOpeningScreen;
-import sbs.modid.client.core.item.Rarity;
+import sbs.modid.client.dungeons.casing.ui.RewardChestReveal;
+import sbs.modid.client.dungeons.chest.DungeonChestValue;
+import sbs.modid.client.dungeons.chest.DungeonChestValue.Loot;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The entry point that turns a known reward + loot pool into a running case-opening animation.
- *
- * <p>Kept separate from the screen and the reel so the trigger side (a real dungeon chest later, or
- * the {@link #preview()} button now) has one place to call, and the visual pieces stay pure.
- *
- * <p><b>Auto-trigger from a real dungeon chest is not wired here yet</b>, on purpose: reading the
- * reward items out of Hypixel's reward-chest GUI has to be checked against a real chest, and this
- * session had none to verify against. The animation, its landing and its effects are complete and
- * exercised through {@link #preview()}; wiring the detector is the remaining step.
- */
+/** The settings preview. Real chests are handled by {@link RewardChestReveal}. */
 public final class CaseOpeningManager {
+
+    /** Every second preview is a run without a jackpot. */
+    private static boolean poor = true;
 
     private CaseOpeningManager() {
     }
 
-    /**
-     * Starts the animation for a reward that is already decided.
-     *
-     * @param pool   the items that may appear as filler on the reel (the chest's loot pool)
-     * @param winner the reward the player actually receives – the reel lands here
-     */
-    public static void open(List<CaseItem> pool, CaseItem winner) {
-        if (!ConfigManager.getInstance().get().caseOpening.enabled || winner == null) {
-            return;
+    /** Shows a made-up M7 run at Croesus without its Emerald chest, so the look can be judged anywhere. */
+    public static void preview() {
+        poor = !poor;
+        List<CaseOpeningView.Machine> machines = new ArrayList<>();
+        for (String tier : RewardChestReveal.TIERS) {
+            List<Loot> loot = switch (tier) {
+                case "BEDROCK" -> poor ? List.of(loot("Enchanted Book (Rejuvenate III)", 1, 90_000),
+                        loot("Fuming Potato Book", 1, 1_100_000), loot("Undead Essence", 60, 900),
+                        loot("Wither Essence", 90, 3_000)) : List.of(loot("Dark Claymore", 1, 150_000_000), loot("Recombobulator 3000", 1, 8_000_000),
+                        loot("Undead Essence", 60, 900), loot("Wither Essence", 90, 3_000));
+                case "OBSIDIAN" -> List.of(poor ? loot("Hot Potato Book", 1, 90_000)
+                        : loot("Recombobulator 3000", 1, 8_000_000), loot("Undead Essence", 40, 900),
+                        loot("Wither Essence", 60, 3_000));
+                default -> List.of(loot("Enchanted Book (Rejuvenate I)", 1, 17_000), loot("Undead Essence", 20, 900),
+                        loot("Wither Essence", 15, 3_000));
+            };
+            long cost = 1_000_000L * RewardChestReveal.TIERS.indexOf(tier);
+            machines.add(tier.equals("EMERALD") ? RewardChestReveal.missing("M7", tier)
+                    : RewardChestReveal.machine("M7", tier, new DungeonChestValue.Chest(loot, cost), List.of()));
         }
-        long duration = ConfigManager.getInstance().get().caseOpening.durationMs;
-        CaseOpeningReel reel = CaseOpeningReel.build(pool, winner, duration,
-                System.nanoTime(), System.currentTimeMillis());
-        Minecraft.getInstance().setScreenAndShow(new CaseOpeningScreen(reel));
+        if (poor) {
+            RewardChestReveal.nearMiss("M7", machines, true);
+        }
+        Minecraft.getInstance().setScreenAndShow(new CaseOpeningScreen(new CaseOpeningView(machines, true)));
     }
 
-    /**
-     * Shows a representative animation from the settings screen, so the look can be judged without a
-     * dungeon. The reel holds the whole M7 loot pool and lands on the Dark Claymore, so the reel
-     * shows only real M7 items and the landing runs the full top-tier flourish.
-     */
-    public static void preview() {
-        CaseItem winner = new CaseItem("DARK_CLAYMORE", Rarity.LEGENDARY);
-        long duration = ConfigManager.getInstance().get().caseOpening.durationMs;
-        CaseOpeningReel reel = CaseOpeningReel.build(DungeonLoot.M7, winner, duration,
-                System.nanoTime(), System.currentTimeMillis());
-        Minecraft.getInstance().setScreenAndShow(new CaseOpeningScreen(reel));
+    private static Loot loot(String name, int count, long price) {
+        return new Loot(name, count, price, "preview");
     }
 }

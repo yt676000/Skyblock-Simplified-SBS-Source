@@ -29,19 +29,19 @@ public record CaseItem(String id, Rarity rarity) {
     }
 
     /**
-     * How often this rarity appears as filler on the reel – common items frequent, mythics rare.
+     * How often this rarity appears as filler on the reel – common items more
+     * often, but close enough together that the whole pool goes by and not one book after another.
      * This is purely cosmetic weighting of the <i>display</i> strip; it never influences what the
      * player actually receives, which is fixed by the server before the animation even starts.
      */
     public int reelWeight() {
         return switch (rarity) {
-            case COMMON -> 100;
-            case UNCOMMON -> 60;
-            case RARE -> 30;
-            case EPIC -> 12;
+            case COMMON -> 10;
+            case UNCOMMON -> 8;
+            case RARE -> 6;
+            case EPIC -> 5;
             case LEGENDARY -> 4;
-            // Above legendary the item is essentially never filler – it only ever appears as a win.
-            case MYTHIC, SPECIAL, DIVINE -> 1;
+            case MYTHIC, SPECIAL, DIVINE -> 3;
         };
     }
 }

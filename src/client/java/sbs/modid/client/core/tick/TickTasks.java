@@ -201,6 +201,9 @@ public final class TickTasks {
                 // Chat-armed, and their phase is read by the F7 trackers below.
                 TickTask.of("tick.FloorSevenPhaseTimer", ALWAYS,
                         () -> sbs.modid.client.dungeons.floorseven.logic.FloorSevenPhaseTimer.getInstance().onClientTick()),
+                // Not gated on the Catacombs: the sidebar loses that line in the middle of a run.
+                TickTask.of("tick.DungeonSplits", ALWAYS,
+                        () -> sbs.modid.client.dungeons.splits.logic.DungeonSplits.getInstance().onClientTick()),
                 // Log-only timing probe for the Storm pad and Goldor tick cycles; arms itself in P2/P3.
                 TickTask.of("tick.M7TickProbe", CATACOMBS,
                         () -> sbs.modid.client.dungeons.floorseven.logic.M7TickProbe.getInstance().onClientTick()),
@@ -467,6 +470,7 @@ public final class TickTasks {
                                     sbs.modid.client.combat.diana.logic.MythMobTracker.getInstance().onClientTick();
                                     sbs.modid.client.combat.diana.render.BurrowMarkers.onClientTick();
                                     sbs.modid.client.combat.diana.logic.WarpSuggestion.onClientTick();
+                                    sbs.modid.client.combat.diana.render.DianaTracer.onClientTick();
                                 })),
                 // Outside the guard on purpose, and measures itself.
                 TickTask.selfMeasured("tick.DianaDevLog", ALWAYS,
@@ -681,6 +685,8 @@ public final class TickTasks {
                         () -> sbs.modid.client.skills.hunting.logic.GemzieWaypointPublisher.getInstance().onClientTick()),
                 TickTask.of("tick.PingManager", ALWAYS,
                         () -> sbs.modid.client.helper.ping.PingManager.getInstance().onClientTick()),
+                TickTask.of("tick.Footprints", PLAYER,
+                        () -> sbs.modid.client.helper.wings.Footprints.tick()),
                 // Window-level: the title screen counts.
                 TickTask.of("tick.WindowOpacity", ALWAYS,
                         () -> sbs.modid.client.helper.visual.logic.WindowOpacity.tick(minecraft)),

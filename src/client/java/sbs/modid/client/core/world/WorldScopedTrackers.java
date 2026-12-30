@@ -57,6 +57,8 @@ public final class WorldScopedTrackers {
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.logic.ColdTracker.getInstance().onWorldChange());
         // Precision Mining: the mined block and its target are coordinates in the old instance.
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.precision.logic.PrecisionMiningTracker.getInstance().onWorldChange());
+        // Dungeon Splits: a run lasts as long as its instance.
+        WorldTransitions.register(kind -> sbs.modid.client.dungeons.splits.logic.DungeonSplits.getInstance().onWorldChange());
         // Fallen Star: a star belongs to the lobby it crashed in.
         WorldTransitions.register(kind -> sbs.modid.client.skills.mining.fallenstar.logic.FallenStarTracker.getInstance().onWorldChange());
         // Dwarven Mines helpers: claim spot, event zone and puzzle block are places in the old lobby.

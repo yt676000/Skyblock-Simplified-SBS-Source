@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import sbs.modid.client.core.keybind.Glfw;
 import sbs.modid.client.core.keybind.Keys;
 import sbs.modid.client.helper.slothotkey.logic.SlotHotkeyManager;
 
@@ -31,6 +32,12 @@ public abstract class SlotHotkeyMixin {
     private void skyblockSimplified$slotHotkeyMouse(MouseButtonEvent event, boolean doubled,
                                                     CallbackInfoReturnable<Boolean> cir) {
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
+        // The case opening covers the chest whole: its buy button must not take one of its clicks.
+        if (sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance()
+                .handleClick(self, event.x(), event.y())) {
+            cir.setReturnValue(true);
+            return;
+        }
         if (SlotHotkeyManager.getInstance().handleMouse(self, Keys.button(event), Keys.modifiers(event),
                 event.x(), event.y())) {
             cir.setReturnValue(true);
@@ -42,6 +49,10 @@ public abstract class SlotHotkeyMixin {
                                                      double scrollY,
                                                      CallbackInfoReturnable<Boolean> cir) {
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
+        if (sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance().isActive(self)) {
+            cir.setReturnValue(true);
+            return;
+        }
         // Modifiers come from the keyboard: GLFW's scroll callback carries none, so "Shift + Wheel
         // Up" could not be told from a plain wheel bind otherwise.
         if (SlotHotkeyManager.getInstance().handleScroll(self, scrollY, Keys.heldModifiers())) {
@@ -52,6 +63,11 @@ public abstract class SlotHotkeyMixin {
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$slotHotkeyKey(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
+        if (Keys.code(event) != Glfw.GLFW_KEY_ESCAPE
+                && sbs.modid.client.dungeons.casing.ui.RewardChestReveal.getInstance().isActive(self)) {
+            cir.setReturnValue(true);
+            return;
+        }
         // Leap Menu: a class key clicks that class's teammate's slot while the Spirit Leap menu is open.
         if (sbs.modid.client.dungeons.run.ui.LeapMenu.getInstance().handleKey(self, Keys.code(event))) {
             cir.setReturnValue(true);

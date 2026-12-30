@@ -2504,6 +2504,13 @@ public final class SBSConfig {
          */
         public Set<String> treeGiftRewards = new LinkedHashSet<>(List.of("other"));
 
+        /** The reward block of a Crystal Hollows treasure chest as one line; the hover lists every reward. */
+        @Shareable(Kind.BOOL)
+        public boolean compactPowderChests = false;
+
+        /** The rewards that line writes out, by {@code ChestReward} id. */
+        public Set<String> powderChestRewards = new LinkedHashSet<>(List.of("powder", "other"));
+
         /**
          * The Ironman / Bingo / Stranded symbol from the tab list behind a speaker's name. Replaces
          * {@code profileModes}, which was off by default: every config saved since then holds that
@@ -2679,6 +2686,16 @@ public final class SBSConfig {
          * the failure the allowlist exists to prevent.
          */
         public String format = sbs.modid.client.social.sendcoords.SendCoords.DEFAULT_FORMAT;
+
+        /**
+         * Append the server you are on ({@code [mini24CD]}) after the coordinates, so a receiving SBS
+         * shows the waypoint only on that server. Left out while Streamer Mode hides the server id,
+         * and when the tab list names no server.
+         *
+         * <p>Not {@code @Shareable}, for the same reason as {@link #format}: it decides what this
+         * client says in a channel other players read.
+         */
+        public boolean includeServer = true;
     }
 
     /** RNG Party Share: your own rare drops posted to party chat. */
@@ -4286,13 +4303,29 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean enabled = false;
 
-        /** Animation length in milliseconds, clamped to 2000-5000 by the reel. */
-        @Shareable(value = Kind.INT, min = 2000, max = 5000)
-        public int durationMs = 3500;
-
-        /** Screen flash + fireworks on the very best drops. */
+        /** Hide the server's RNG Meter lines in dungeons while the animation is on. */
         @Shareable(Kind.BOOL)
-        public boolean topTierEffects = true;
+        public boolean hideRngMeter = true;
+
+        /** The cheapest chest that plays it: 0 Wood, 1 Gold, 2 Diamond, 3 Emerald, 4 Obsidian, 5 Bedrock. */
+        @Shareable(value = Kind.INT, min = 0, max = 5)
+        public int fromTier = 0;
+
+        /** Time from SPIN until the last reel stops, in milliseconds. */
+        @Shareable(value = Kind.INT, min = 1000, max = 6000)
+        public int spinMs = 2000;
+
+        /** Now and then a reel stops right beside something valuable that is not in the chest. */
+        @Shareable(Kind.BOOL)
+        public boolean nearMisses = true;
+
+        /** Scales how often, in percent: at 100 a Recombobulator 3000 is one in 25% of the spins, a dye in 0.5%. */
+        @Shareable(value = Kind.INT, min = 10, max = 200)
+        public int nearMissScale = 100;
+
+        /** The effects for valuable drops: 0 off (small sparks only), 1 normal, 2 crazy. */
+        @Shareable(value = Kind.INT, min = 0, max = 2)
+        public int effects = 2;
     }
 
     public static final class FishingSettings {
@@ -5468,6 +5501,13 @@ public static final class CaseOpeningSettings {
         public boolean sbsCape = true;
 
         /**
+         * Leaves out your own cape, the SBS one or the account's, while wings or something on the back
+         * are worn. Off by default, because it takes away something the player chose to wear.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean hideCapeBehindWorn = false;
+
+        /**
          * RGB Cyber Wings: off by default, set up in the wardrobe screen ({@code /sbs wardrobe}).
          * Independent of {@link #sbsCape}: both can be worn at once.
          */
@@ -5477,6 +5517,13 @@ public static final class CaseOpeningSettings {
         /** The Sparkle Aura: particles around your own player. */
         public sbs.modid.client.helper.wings.AuraSettings aura =
                 new sbs.modid.client.helper.wings.AuraSettings();
+
+        /** The light trail that stays behind your own player for a few seconds. */
+        public sbs.modid.client.helper.wings.TrailSettings trail =
+                new sbs.modid.client.helper.wings.TrailSettings();
+        /** The prints your own player's feet leave on the ground. */
+        public sbs.modid.client.helper.wings.FootprintSettings footprints =
+                new sbs.modid.client.helper.wings.FootprintSettings();
 
         /** The Aurora Armour: drawn on your own player in place of the worn armour. */
         public sbs.modid.client.helper.wings.ArmorSettings armor =
@@ -5489,6 +5536,15 @@ public static final class CaseOpeningSettings {
                 new sbs.modid.client.helper.wings.WornSettings();
         public sbs.modid.client.helper.wings.WornSettings head =
                 new sbs.modid.client.helper.wings.WornSettings();
+
+        /**
+         * The running colours of wings, armour, back, tail, head, light trail and footprints share one clock, with the speed and direction
+         * below. Off = each part runs by its own speed and direction. The aura always keeps its own.
+         */
+        public boolean syncColors = false;
+        /** 100 = once through the colours in three seconds; 0 lets them stand still. */
+        public int syncSpeedPercent = 100;
+        public boolean syncReversed = false;
     }
 
     /**
@@ -6605,6 +6661,15 @@ public static final class CaseOpeningSettings {
         /** How long a chat waypoint lives, in minutes (0 = until it is reached or cleared). */
         @Shareable(value = Kind.INT, min = 0, max = 120)
         public int chatWaypointMinutes = 10;
+
+        /**
+         * Bind each chat waypoint to the Hypixel instance it belongs to: the server its message
+         * names ({@code [mini24CD]}, which {@code /sendcoords} appends), else the one you were on when
+         * it arrived. It is drawn only on that server and waits, hidden, until you get there. Off =
+         * every waypoint is drawn wherever you are, as before.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean chatWaypointsBindServer = true;
 
         /** SBS IRC chat: receive the community channel and send via /sbs irc <message>. */
         @Shareable(Kind.BOOL)
@@ -8231,6 +8296,18 @@ public static final class CaseOpeningSettings {
         @Shareable(value = Kind.ENUM, enumType = FireOverlayMode.class)
         public FireOverlayMode fireOverlay = FireOverlayMode.OFF;
 
+        /** Clear View: no fog and no water texture on the screen while the camera is under water. */
+        @Shareable(Kind.BOOL)
+        public boolean clearViewWater = false;
+
+        /** Clear View: no fog while the camera is in lava. */
+        @Shareable(Kind.BOOL)
+        public boolean clearViewLava = false;
+
+        /** Clear View: no fog while the camera is in powder snow. */
+        @Shareable(Kind.BOOL)
+        public boolean clearViewPowderSnow = false;
+
         /** Text Editor master toggle: apply the replacement rules everywhere text is shown. */
         @Shareable(Kind.BOOL)
         public boolean textEditorEnabled = true;
@@ -8520,6 +8597,15 @@ public static final class CaseOpeningSettings {
         /** Print the clear time to your own chat when the room is done. */
         @Shareable(Kind.BOOL)
         public boolean chatOnClear = true;
+    }
+
+    /** Dungeon Splits module: section times of a run against the fastest one. */
+    public DungeonSplitsSettings dungeonSplits = new DungeonSplitsSettings();
+
+    public static final class DungeonSplitsSettings {
+        /** Shows the card. Runs are timed and the fastest is kept either way. */
+        @Shareable(Kind.BOOL)
+        public boolean enabled = false;
     }
 
     /** Spirit Bear module (Dungeons): Thorn's bear on F4/M4 - the lantern ring, timer and call-out. */
@@ -8889,6 +8975,13 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean boop = true;
 
+        /**
+         * The Diana stats replies: {@code !since inq}, {@code !chim}, {@code !stats <name>} and the
+         * rest, answered with your own Diana tracker's numbers ({@code !diana} lists them).
+         */
+        @Shareable(Kind.BOOL)
+        public boolean diana = true;
+
         /** {@code !help} / {@code !h} → lists the enabled commands in the party chat. */
         @Shareable(Kind.BOOL)
         public boolean help = true;
@@ -8918,6 +9011,10 @@ public static final class CaseOpeningSettings {
         /** {@code /pw /pt /pp /pdm /pd /pk /pko /pi /pa} → the full {@code /party ...} command. */
         @Shareable(Kind.BOOL)
         public boolean party = true;
+
+        /** {@code /f1}-{@code /f7} and {@code /m1}-{@code /m7} → {@code /joininstance}. */
+        @Shareable(Kind.BOOL)
+        public boolean floors = true;
 
         /** A bare {@code /pa} accepts the invite you were sent last (valid for 60s). */
         @Shareable(Kind.BOOL)
@@ -11935,6 +12032,13 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean burrowWaypoints = true;
 
+        /**
+         * A line from the crosshair to the nearest known burrow, in its marker's colour; to the next
+         * guess while no burrow is known. Off by default, like every tracer.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean burrowTracer = false;
+
         /** Put the kind - start, mob, treasure - on the marker's label. */
         @Shareable(Kind.BOOL)
         public boolean showBurrowKind = true;
@@ -12003,6 +12107,14 @@ public static final class CaseOpeningSettings {
          * Not shareable, like every other key - a bind belongs to one keyboard.
          */
         public int warpKey = 0;
+
+        /**
+         * What {@link #warpKey} warps toward. Off, the default and the behaviour before this
+         * switch existed: the next guess only - the nearest arrow guess, else the spade guess. On:
+         * the nearest marker of any kind - a start, mob or treasure burrow, or any live guess.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean warpToNearestMarker = false;
 
         /**
          * Hub warps never suggested or sent, by {@code HubWarp} constant name. For a warp not
@@ -12101,9 +12213,37 @@ public static final class CaseOpeningSettings {
         @Shareable(Kind.BOOL)
         public boolean markVisibleCreatures = false;
 
+        /**
+         * How a watched creature's body is drawn. The outline ignores walls, so it is only given to a
+         * creature in plain sight; the fill is drawn with the model and hides behind walls like it.
+         */
+        @Shareable(value = Kind.ENUM, enumType = sbs.modid.client.combat.diana.model.CreatureBodyStyle.class)
+        public sbs.modid.client.combat.diana.model.CreatureBodyStyle creatureBodyStyle =
+                sbs.modid.client.combat.diana.model.CreatureBodyStyle.OUTLINE;
+
+        /** Body colour per creature, RRGGBB; empty keeps the creature's own colour. */
+        @Shareable(Kind.HEX_COLOR)
+        public String inquisitorBodyColorHex = "";
+
+        @Shareable(Kind.HEX_COLOR)
+        public String kingBodyColorHex = "";
+
+        @Shareable(Kind.HEX_COLOR)
+        public String sphinxBodyColorHex = "";
+
+        @Shareable(Kind.HEX_COLOR)
+        public String manticoreBodyColorHex = "";
+
         /** Turn a rare creature's coordinates posted in party chat into a marker. */
         @Shareable(Kind.BOOL)
         public boolean receiveSharedCreatures = true;
+
+        /**
+         * Alert (on the creature alert channels) when a rare creature somebody else dug up comes into
+         * plain sight. Not for your own spawn, and not for one the party already posted.
+         */
+        @Shareable(Kind.BOOL)
+        public boolean alertSpottedCreatures = true;
 
         /** How long a shared or scanned creature marker lives, in seconds. */
         @Shareable(value = Kind.INT, min = 10, max = 300)

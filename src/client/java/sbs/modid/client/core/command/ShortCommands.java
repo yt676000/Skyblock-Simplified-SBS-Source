@@ -19,6 +19,7 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.minecraft.client.Minecraft;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
+import sbs.modid.client.dungeons.requeue.model.InstanceIds;
 import sbs.modid.client.helper.warp.WarpCatalog;
 
 import java.util.Comparator;
@@ -34,8 +35,8 @@ import java.util.regex.Pattern;
 
 /**
  * Built-in command shortcuts: short forms for the party commands you type all day
- * ({@code /pw}, {@code /pt}, {@code /pk} ...), optional prefix-free warping ({@code /wizard} instead
- * of {@code /warp wizard}) and lower-case item ids for {@code /viewrecipe}.
+ * ({@code /pw}, {@code /pt}, {@code /pk} ...), dungeon floors ({@code /f7}, {@code /m7}),
+ * optional prefix-free warping ({@code /wizard} instead of {@code /warp wizard}) and lower-case item ids for {@code /viewrecipe}.
  *
  * <p>These sit BELOW the user-defined {@link sbs.modid.client.core.keybind.CommandShortcut}s in
  * {@link SBSCommands#tryExecute(String)}: your own alias always wins, so a built-in can be
@@ -94,6 +95,12 @@ public final class ShortCommands {
     /** The names {@link #party} answers to. */
     private static final Set<String> PARTY = Set.of("pw", "pd", "pko", "pt", "pp", "pdm", "pi", "pk", "pa");
 
+    /** "f7" / "m7": a Catacombs floor, normal or Master Mode. */
+    private static final Pattern FLOOR = Pattern.compile("([fm])([1-7])");
+
+    /** Every name {@link #FLOOR} matches. */
+    private static final Set<String> FLOORS = collectFloors();
+
     private static volatile Set<String> serverCommands = Set.of();
 
     /** The short forms {@link #declare} added, so without the names the server has itself. */
@@ -128,6 +135,12 @@ public final class ShortCommands {
         if (cfg.party && party(cfg, name, first, rest)) {
             return true;
         }
+        if (cfg.floors && args.isBlank()) {
+            String join = floorCommand(name);
+            if (join != null) {
+                return run(join);
+            }
+        }
         if (cfg.warpIs && name.equals("warp") && (first.equals("is") || first.equals("island"))) {
             return run("/is");
         }
@@ -139,6 +152,13 @@ public final class ShortCommands {
             return run("/warp " + name);
         }
         return false;
+    }
+
+    /** {@code f7} → {@code /joininstance CATACOMBS_FLOOR_SEVEN}; {@code null} when it names no floor. */
+    static String floorCommand(String name) {
+        Matcher floor = FLOOR.matcher(name);
+        return floor.matches() ? "/joininstance "
+                + InstanceIds.dungeon(floor.group(1).equals("m"), Integer.parseInt(floor.group(2))) : null;
     }
 
     /**
@@ -169,6 +189,12 @@ public final class ShortCommands {
         for (String name : WARPS) {
             if (!declared.contains(name)) {
                 root.addChild(new ShortForm<>(name, source -> cfg().enabled && cfg().shortWarp));
+                ours.add(name);
+            }
+        }
+        for (String name : FLOORS) {
+            if (!declared.contains(name)) {
+                root.addChild(new ShortForm<>(name, source -> cfg().enabled && cfg().floors));
                 ours.add(name);
             }
         }
@@ -280,6 +306,15 @@ public final class ShortCommands {
     private static boolean run(String command) {
         Minecraft.getInstance().execute(() -> SBSCommands.run(command));
         return true;
+    }
+
+    private static Set<String> collectFloors() {
+        Set<String> names = new HashSet<>();
+        for (int floor = 1; floor <= InstanceIds.MAX_FLOOR; floor++) {
+            names.add("f" + floor);
+            names.add("m" + floor);
+        }
+        return Set.copyOf(names);
     }
 
     private static Set<String> collectWarps() {

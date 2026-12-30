@@ -25,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import sbs.modid.client.core.chat.ChatEntry;
 import sbs.modid.client.social.chat.logic.BetterChat;
 
 /**
@@ -40,6 +41,9 @@ public abstract class BetterChatMixin {
     @Inject(method = "addMessage", at = @At("HEAD"), cancellable = true)
     private void skyblockSimplified$betterChat(Component content, MessageSignature signature,
                                                GuiMessageSource source, GuiMessageTag tag, CallbackInfo ci) {
+        // First, in this one handler so the order is fixed: a line that skipped the public add
+        // methods (another mod re-added it here) reaches the parsers before anything can hide it.
+        ChatEntry.atFunnel((ChatComponent) (Object) this, content);
         if (BetterChat.getInstance().onAddMessage((ChatComponent) (Object) this,
                 content, signature, source, tag)) {
             ci.cancel();

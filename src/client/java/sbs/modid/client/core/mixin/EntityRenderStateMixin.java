@@ -20,7 +20,22 @@ import sbs.modid.client.helper.visual.model.EntityScaleKind;
  */
 @Mixin(EntityRenderState.class)
 public abstract class EntityRenderStateMixin implements EntityScaleKind,
-        sbs.modid.client.helper.visual.transparency.OwnPlayerAlpha {
+        sbs.modid.client.helper.visual.transparency.OwnPlayerAlpha,
+        sbs.modid.client.combat.diana.render.CreatureFillState {
+
+    /** Rare Diana creature fill: the colour decided at extraction (0 = untouched). */
+    @Unique
+    private int sbs$creatureFill;
+
+    @Override
+    public int sbs$creatureFill() {
+        return sbs$creatureFill;
+    }
+
+    @Override
+    public void sbs$setCreatureFill(int argb) {
+        this.sbs$creatureFill = argb;
+    }
 
     /** Own Player Transparency: the fade decided at extraction (255 = untouched). */
     @Unique

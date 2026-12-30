@@ -65,6 +65,11 @@ final class WardrobePreview {
     private static final float PLAIN_WIDTH = 2.2f;
     private static final float PLAIN_HEIGHT = 2.8f;
     private static final float PLAIN_CENTRE = 1.1f;
+    /** For the footprints: the ground behind the model has to be seen, and from above. */
+    private static final float GROUND_WIDTH = 3.6f;
+    private static final float GROUND_HEIGHT = 3.3f;
+    private static final float GROUND_CENTRE = 0.3f;
+    private static final float GROUND_PITCH = -30;
     /** What the view closes in on: the middle of the back, or the head while something for it is chosen. */
     private static final float BACK_FOCUS = 1.1f;
     private static final float HEAD_FOCUS = 1.65f;
@@ -86,6 +91,7 @@ final class WardrobePreview {
     private float pitch = START_PITCH;
     private float zoom = 1;
     private boolean onHead;
+    private boolean atGround;
     private float seconds;
     private float jumpSeconds;
     private float walkPosition;
@@ -119,6 +125,14 @@ final class WardrobePreview {
     /** Whether zooming closes in on the head instead of the back. */
     void lookAtHead(boolean head) {
         onHead = head;
+    }
+
+    /** Whether the ground around the feet is shown. Whoever has tilted the model keeps that view. */
+    void lookAtGround(boolean ground) {
+        if (ground != atGround && pitch == (ground ? START_PITCH : GROUND_PITCH)) {
+            pitch = ground ? GROUND_PITCH : START_PITCH;
+        }
+        atGround = ground;
     }
 
     /** For everyone without a mouse to drag with. */
@@ -178,12 +192,12 @@ final class WardrobePreview {
         state.showCape |= self.isModelPartShown(PlayerModelPart.CAPE);
 
         boolean wings = CyberWings.reachesFar();
-        float scale = Math.min((x2 - x1) / (wings ? VIEW_WIDTH : PLAIN_WIDTH),
-                (y2 - y1) / (wings ? VIEW_HEIGHT : PLAIN_HEIGHT)) * zoom;
+        float scale = Math.min((x2 - x1) / (wings ? VIEW_WIDTH : atGround ? GROUND_WIDTH : PLAIN_WIDTH),
+                (y2 - y1) / (atGround ? GROUND_HEIGHT : wings ? VIEW_HEIGHT : PLAIN_HEIGHT)) * zoom;
         float closer = smooth(Math.clamp((zoom - 1) / (FOCUS_ZOOM - 1), 0, 1));
-        float whole = wings ? VIEW_CENTRE : PLAIN_CENTRE;
+        float whole = atGround ? GROUND_CENTRE : wings ? VIEW_CENTRE : PLAIN_CENTRE;
         // The model tilts around its feet, so what the view closes in on comes down with it.
-        float focus = (onHead ? HEAD_FOCUS : BACK_FOCUS) * (float) Math.cos(Math.toRadians(pitch));
+        float focus = atGround ? GROUND_CENTRE : (onHead ? HEAD_FOCUS : BACK_FOCUS) * (float) Math.cos(Math.toRadians(pitch));
         float centre = whole + (focus - whole) * closer;
         Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI)
                 .rotateX((float) Math.toRadians(pitch));

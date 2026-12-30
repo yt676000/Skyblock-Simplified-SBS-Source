@@ -14,15 +14,19 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
 import sbs.modid.client.core.render.FrameCamera;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
+import sbs.modid.client.core.tab.TabWidgets;
+import sbs.modid.client.helper.timers.ServerWorldTime;
 import sbs.modid.client.ui.theme.SBSTheme;
 import sbs.modid.client.core.render.WorldRender;
 import sbs.modid.client.ui.font.SbsFonts;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +52,25 @@ import java.util.regex.Pattern;
  * <p>Waypoints expire on their own (configurable minutes), disappear once the player has walked into
  * them, and are capped at {@link #MAX_WAYPOINTS} so a spammer cannot flood the screen.
  * {@code /sbs waypoint clear} removes them by hand.
+ *
+ * <h2>Bound to one server</h2>
+ *
+ * <p>Hypixel runs every island as many separate instances, and a coordinate is only worth walking
+ * to on the instance it was posted from - the same x/y/z on another Hub is an empty field. So each
+ * waypoint carries the instance it belongs to ({@code mini24CD}) and is drawn only while the player
+ * is on that instance:
+ * <ul>
+ *   <li>A message that names a server - {@code /sendcoords} appends {@code [mini24CD]} - is bound to
+ *       <b>that</b> server. If the player is somewhere else, the waypoint waits, hidden, and appears
+ *       the moment they arrive there.</li>
+ *   <li>A message that names none is bound to the server the player was on when it arrived.</li>
+ *   <li>Leaving the server hides the waypoint; coming back shows it again while its lifetime lasts.
+ *       The lifetime counts from when it was first <b>shown</b>, so the minutes spent warping over
+ *       are not taken from it. One that is never shown gives up after {@link #PENDING_MAX_MS}.</li>
+ * </ul>
+ * The instance name is {@link ServerWorldTime#serverName()} - the "Server:" tab line, the only
+ * place Hypixel names it. Where it cannot be read, a waypoint is left unbound and behaves as before.
+ * "Bind Chat Waypoints to Server" switches all of this off.
  */
 public final class ChatWaypoints {
     /** Render-thread-only scratch for world-to-screen projection. */
@@ -89,12 +112,49 @@ public final class ChatWaypoints {
     /** A bracketed rank / guild-rank tag. */
     private static final Pattern BRACKET_TAG = Pattern.compile("\\[[^\\]]*\\]");
 
-    /** One shared coordinate. */
-    public record Waypoint(BlockPos pos, String sender, long createdAt) {
+    /**
+     * A Hypixel instance name inside a chat body: {@code mini24CD}, {@code mega12A}. Only the long
+     * "mini"/"mega" spellings - the tab list writes those, and the bare {@code m24CD} of the sidebar
+     * is too easy to meet in ordinary text.
+     */
+    private static final Pattern SERVER_TAG = Pattern.compile(
+            "(?i)(?<![A-Za-z0-9])((?:mini|mega)\\d{1,4}[A-Za-z]{1,3})(?![A-Za-z0-9])");
+
+    /** A waypoint whose server the player never reaches is dropped after this long. */
+    static final long PENDING_MAX_MS = 30 * 60_000L;
+
+    /**
+     * After a world change the tab list can still hold the previous instance's lines for a moment.
+     * The name read then is not trusted until the tab has changed once - or, on a server whose tab
+     * never changes, until this long has passed.
+     */
+    private static final long HOP_SETTLE_MS = 3_000L;
+
+    /**
+     * One shared coordinate.
+     *
+     * @param createdAt when the chat line arrived
+     * @param server    the instance it belongs to, or {@code null} when unbound (drawn everywhere)
+     * @param shownAt   when it was first drawn, {@code 0} while it is still waiting for its server;
+     *                  the lifetime counts from here
+     */
+    public record Waypoint(BlockPos pos, String sender, long createdAt, String server, long shownAt) {
+
+        Waypoint shown(long now) {
+            return new Waypoint(pos, sender, createdAt, server, now);
+        }
     }
 
     /** Newest last. Mutated on the chat thread, read on the render thread – hence the copy-on-write. */
     private volatile List<Waypoint> waypoints = List.of();
+
+    // The current instance name, cached: ServerWorldTime walks every tab line with a regex, and the
+    // answer only changes when the tab does. Client thread only, except the volatile result.
+    private WeakReference<Level> serverLevel = new WeakReference<>(null);
+    private long serverLevelSince;
+    private int serverLevelRevision;
+    private int serverRevision = Integer.MIN_VALUE;
+    private volatile String currentServer;
 
     /**
      * The live waypoints, for anything that wants to draw the same coordinates somewhere else - the
@@ -105,9 +165,99 @@ public final class ChatWaypoints {
      * consumer subscribing to them is a second place they can be got wrong. The list is already
      * copy-on-write and already capped, so handing it out costs nothing and can be mutated by
      * nobody.
+     *
+     * <p>Only the waypoints of the server the player is on: one waiting for another instance is not
+     * a place on this map. The server is the one the world pass last read, which runs every frame
+     * while any waypoint exists.
      */
     public List<Waypoint> active() {
-        return waypoints;
+        List<Waypoint> current = waypoints;
+        String here = currentServer;
+        for (Waypoint waypoint : current) {
+            if (!visibleOn(waypoint.server(), here)) {
+                List<Waypoint> visible = new ArrayList<>(current.size());
+                for (Waypoint candidate : current) {
+                    if (visibleOn(candidate.server(), here)) {
+                        visible.add(candidate);
+                    }
+                }
+                return List.copyOf(visible);
+            }
+        }
+        return current;
+    }
+
+    // ------------------------------------------------------------------
+    // Server binding
+    // ------------------------------------------------------------------
+
+    /**
+     * The instance a chat body names ({@code "x: 1, y: 2, z: 3 [mini24CD]"} → {@code mini24CD}), or
+     * {@code null}. Pure.
+     */
+    public static String serverTagIn(String body) {
+        if (body == null || body.isEmpty()) {
+            return null;
+        }
+        Matcher matcher = SERVER_TAG.matcher(body);
+        return matcher.find() ? matcher.group(1) : null;
+    }
+
+    /**
+     * Which server a new waypoint is bound to: the one its message names, else the one the player
+     * is on, else none. {@code null} as well when binding is switched off. Pure.
+     */
+    static String bindTo(String named, String here, boolean bind) {
+        if (!bind) {
+            return null;
+        }
+        return named != null ? named : here;
+    }
+
+    /**
+     * Whether a waypoint bound to {@code server} is drawn while the player is on {@code here}. An
+     * unbound one is drawn everywhere; a bound one only on its own server, and not at all while
+     * the current server is unknown - showing it on a guess is the bug this binding exists to fix.
+     * Pure.
+     */
+    static boolean visibleOn(String server, String here) {
+        return server == null || (here != null && server.equalsIgnoreCase(here));
+    }
+
+    /**
+     * The instance the player is on now, or {@code null} while it cannot be told. Client thread;
+     * re-reads the tab only when it changed.
+     */
+    private String readCurrentServer() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!minecraft.isSameThread()) {
+            return currentServer;
+        }
+        Level level = minecraft.level;
+        if (level == null) {
+            serverLevel = new WeakReference<>(null);
+            currentServer = null;
+            return null;
+        }
+        int revision = TabWidgets.revision();
+        long now = System.currentTimeMillis();
+        if (level != serverLevel.get()) {
+            // A new world: whatever the tab says right now may still be the instance just left.
+            serverLevel = new WeakReference<>(level);
+            serverLevelSince = now;
+            serverLevelRevision = revision;
+            serverRevision = Integer.MIN_VALUE;
+            currentServer = null;
+        }
+        boolean settled = revision != serverLevelRevision || now - serverLevelSince >= HOP_SETTLE_MS;
+        if (!settled) {
+            return null;
+        }
+        if (revision != serverRevision) {
+            serverRevision = revision;
+            currentServer = ServerWorldTime.serverName();
+        }
+        return currentServer;
     }
 
     private ChatWaypoints() {
@@ -145,7 +295,8 @@ public final class ChatWaypoints {
         if (pos == null) {
             return;
         }
-        add(pos, senderOf(prefix));
+        String here = readCurrentServer();
+        add(pos, senderOf(prefix), bindTo(serverTagIn(body), here, cfg().chatWaypointsBindServer), here);
     }
 
     /**
@@ -230,29 +381,47 @@ public final class ChatWaypoints {
         return last.isEmpty() ? "Chat" : last;
     }
 
-    /** Adds (or refreshes) a waypoint and confirms it in chat. */
-    private void add(BlockPos pos, String sender) {
+    /**
+     * Adds (or refreshes) a waypoint and confirms it in chat. The same block on two different
+     * servers is two different places, so only a waypoint at the same block <b>and</b> server is
+     * replaced.
+     */
+    private void add(BlockPos pos, String sender, String server, String here) {
+        long now = System.currentTimeMillis();
+        boolean visible = visibleOn(server, here);
         List<Waypoint> updated = new ArrayList<>(waypoints.size() + 1);
         for (Waypoint existing : waypoints) {
-            if (!existing.pos().equals(pos)) {
+            if (!(existing.pos().equals(pos) && sameServer(existing.server(), server))) {
                 updated.add(existing);
             }
         }
-        updated.add(new Waypoint(pos, sender, System.currentTimeMillis()));
+        updated.add(new Waypoint(pos, sender, now, server, visible ? now : 0L));
         while (updated.size() > MAX_WAYPOINTS) {
             updated.remove(0);
         }
         waypoints = List.copyOf(updated);
 
-        // Deferred: this runs inside the chat-add call, so pushing another line right now would
-        // modify the chat list while it is being appended to.
+        String coords = pos.getX() + " " + pos.getY() + " " + pos.getZ();
+        say(visible
+                ? "§b[SBS] §7Waypoint from §b" + sender + "§7: §f" + coords + " §8(/sbs waypoint clear)"
+                : "§b[SBS] §7Waypoint from §b" + sender + "§7 on §b" + server + "§7: §f" + coords
+                        + " §7- shown once you are on that server §8(/sbs waypoint clear)");
+    }
+
+    private static boolean sameServer(String a, String b) {
+        return a == null ? b == null : a.equalsIgnoreCase(b);
+    }
+
+    /**
+     * A line to the player alone. Deferred: this runs inside the chat-add call or the world pass, and
+     * pushing another line right then would modify the chat list while it is being appended to or
+     * drawn.
+     */
+    private static void say(String text) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> {
             if (minecraft.player != null) {
-                minecraft.player.sendSystemMessage(Component.literal(
-                        "§b[SBS] §7Waypoint from §b" + sender + "§7: §f"
-                                + pos.getX() + " " + pos.getY() + " " + pos.getZ()
-                                + " §8(/sbs waypoint clear)"));
+                minecraft.player.sendSystemMessage(Component.literal(text));
             }
         });
     }
@@ -274,11 +443,16 @@ public final class ChatWaypoints {
             return "§b[SBS] §7No chat waypoints right now. Coordinates posted in chat create them"
                     + " while \"Chat Coordinate Waypoints\" is on.";
         }
+        String here = currentServer;
         StringBuilder out = new StringBuilder("§b[SBS] §7Chat waypoints:");
         for (Waypoint waypoint : current) {
             out.append("\n§8 - §b").append(waypoint.sender()).append("§7: §f")
                     .append(waypoint.pos().getX()).append(' ').append(waypoint.pos().getY())
                     .append(' ').append(waypoint.pos().getZ());
+            if (!visibleOn(waypoint.server(), here)) {
+                out.append(waypoint.shownAt() == 0L ? " §8(waiting for " : " §8(on ")
+                        .append(waypoint.server()).append(')');
+            }
         }
         return out.toString();
     }
@@ -286,6 +460,25 @@ public final class ChatWaypoints {
     // ------------------------------------------------------------------
     // World render (from HudMixin's world pass)
     // ------------------------------------------------------------------
+
+    /**
+     * Whether a waypoint's time is up. A shown one counts its lifetime from when it was first drawn
+     * ({@code lifetimeMs == 0} keeps it); one still waiting for its server gives up after
+     * {@link #PENDING_MAX_MS} whatever the lifetime says, because Hypixel closes instances and a
+     * waypoint for one that is gone would otherwise wait forever. Pure.
+     */
+    static boolean expired(Waypoint waypoint, long now, long lifetimeMs) {
+        if (waypoint.shownAt() == 0L) {
+            return now - waypoint.createdAt() > PENDING_MAX_MS;
+        }
+        return lifetimeMs > 0 && now - waypoint.shownAt() > lifetimeMs;
+    }
+
+    private static boolean reached(Vec3 playerPos, Waypoint waypoint) {
+        BlockPos pos = waypoint.pos();
+        return playerPos.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)
+                <= REACHED_DISTANCE * REACHED_DISTANCE;
+    }
 
     public void render(GuiGraphicsExtractor g) {
         List<Waypoint> current = waypoints;
@@ -300,20 +493,40 @@ public final class ChatWaypoints {
         long lifetimeMs = Math.max(0, cfg().chatWaypointMinutes) * 60_000L;
         long now = System.currentTimeMillis();
 
-        // Expiry and "walked into it" removal both happen here: the render pass is the only place
-        // that reliably runs while the player moves, and pruning a copy-on-write list is cheap.
-        List<Waypoint> alive = new ArrayList<>(current.size());
+        String here = readCurrentServer();
+
+        // Expiry, "walked into it" removal and a waiting waypoint reaching its server all happen
+        // here: the render pass is the only place that reliably runs while the player moves. The
+        // list is only rebuilt in a frame where one of them actually happened.
+        boolean changed = false;
         for (Waypoint waypoint : current) {
-            boolean expired = lifetimeMs > 0 && now - waypoint.createdAt() > lifetimeMs;
-            boolean reached = playerPos.distanceTo(Vec3.atCenterOf(waypoint.pos())) <= REACHED_DISTANCE;
-            if (!expired && !reached) {
-                alive.add(waypoint);
+            boolean visible = visibleOn(waypoint.server(), here);
+            if (expired(waypoint, now, lifetimeMs) || (visible && waypoint.shownAt() == 0L)
+                    || (visible && reached(playerPos, waypoint))) {
+                changed = true;
+                break;
             }
         }
-        if (alive.size() != current.size()) {
-            waypoints = List.copyOf(alive);
+        if (changed) {
+            List<Waypoint> alive = new ArrayList<>(current.size());
+            for (Waypoint waypoint : current) {
+                boolean visible = visibleOn(waypoint.server(), here);
+                if (visible && waypoint.shownAt() == 0L) {
+                    waypoint = waypoint.shown(now);
+                    say("§b[SBS] §7You are on §b" + waypoint.server() + "§7 - showing the waypoint from §b"
+                            + waypoint.sender() + "§7: §f" + waypoint.pos().getX() + " "
+                            + waypoint.pos().getY() + " " + waypoint.pos().getZ());
+                }
+                // "Reached" only counts on the waypoint's own server: standing on the same block of
+                // another instance has not reached anything.
+                if (!expired(waypoint, now, lifetimeMs) && !(visible && reached(playerPos, waypoint))) {
+                    alive.add(waypoint);
+                }
+            }
+            current = List.copyOf(alive);
+            waypoints = current;
         }
-        if (alive.isEmpty()) {
+        if (current.isEmpty()) {
             return;
         }
 
@@ -325,7 +538,10 @@ public final class ChatWaypoints {
         int gh = g.guiHeight();
         int color = SBSTheme.ACCENT;
 
-        for (Waypoint waypoint : alive) {
+        for (Waypoint waypoint : current) {
+            if (!visibleOn(waypoint.server(), here)) {
+                continue;   // waiting for, or left behind on, another server
+            }
             BlockPos pos = waypoint.pos();
             WorldRender.boxEdges(g, vp, camPos, pos.getX(), pos.getY(), pos.getZ(),
                     pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1, color, 2);

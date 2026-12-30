@@ -10,6 +10,8 @@ package sbs.modid.client.social.chat.command;
 
 import net.minecraft.client.Minecraft;
 import sbs.modid.SkyblockSimplifiedSBS;
+import sbs.modid.client.combat.diana.logic.DianaPartyReplies;
+import sbs.modid.client.combat.diana.logic.DianaStats;
 import sbs.modid.client.core.command.SBSCommands;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
@@ -238,8 +240,34 @@ public final class PartyChatCommands {
             case "down" -> cfg.requeue && step(-1);
             case "same" -> cfg.requeue && step(0);
             case "help", "h" -> cfg.help && reply(helpLine(cfg));
-            default -> false;
+            default -> cfg.diana && diana(name, argument, sender);
         };
+    }
+
+    /**
+     * The Diana stats commands ({@code !since inq}, {@code !chim}, {@code !stats <name>} ...), answered
+     * from {@link DianaStats} with the player's own numbers. Nothing is answered while the Diana
+     * tracker is off: it has counted nothing, and "0" would read as a fact.
+     *
+     * <p>The summary is long, so only the player it names answers it - a bare {@code !stats} only
+     * when it is the player's own message - rather than every SBS user in the party at once.
+     */
+    private static boolean diana(String name, String argument, String sender) {
+        if (!DianaStats.on()) {
+            return false;
+        }
+        DianaStats stats = DianaStats.getInstance();
+        if (DianaPartyReplies.isStats(name)) {
+            String asked = argument == null ? sender : argument;
+            if (!asked.equalsIgnoreCase(selfName())) {
+                return false;
+            }
+            boolean session = DianaPartyReplies.isSessionStats(name);
+            return reply(DianaPartyReplies.stats(session ? stats.session() : stats.allTime(),
+                    DianaStats.pricing(), session));
+        }
+        String answer = DianaPartyReplies.reply(name, argument, stats.allTime(), DianaStats.pricing());
+        return answer != null && reply(answer);
     }
 
     // ------------------------------------------------------------------ command helpers
@@ -496,6 +524,9 @@ public final class PartyChatCommands {
         }
         if (cfg.boop) {
             builder.append(" !boop");
+        }
+        if (cfg.diana) {
+            builder.append(" !diana");
         }
         return builder.toString();
     }

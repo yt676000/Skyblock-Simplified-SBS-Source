@@ -91,6 +91,12 @@ public final class SendCoordsModule implements SbsModule {
                                 + "codes and newlines are removed before sending."),
                 SettingRow.button("Reset Format", () -> { cfg().format = SendCoords.DEFAULT_FORMAT; save(); })
                         .describe("Puts the format back to " + SendCoords.DEFAULT_FORMAT + "."),
+                SettingRow.toggle("Include Server", () -> cfg().includeServer,
+                        () -> { cfg().includeServer = !cfg().includeServer; save(); })
+                        .describe("Adds the server you are on, e.g. [mini24CD], after the "
+                                + "coordinates. Another SBS player then sees the waypoint only on "
+                                + "that server, and gets it once they join you. Left out while "
+                                + "Streamer Mode hides your server id."),
 
                 SettingRow.label("— What is sent —"),
                 SettingRow.label("Your block position as whole numbers, plus any note you type"),

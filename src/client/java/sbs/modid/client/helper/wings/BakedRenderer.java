@@ -26,8 +26,8 @@ import sbs.modid.client.helper.wings.BakedModel.Pulse;
 
 /**
  * Draws a {@link WornPiece}. The pose handed in is the body part it hangs on, body or head: both have their origin at the
- * neck. Opaque layers shine the way {@link WingRenderer} explains; see-through ones use the type of glowing eyes, which
- * leaves the depth alone, so light never hides what is behind it.
+ * neck. Opaque layers shine the way {@link WingRenderer} explains; see-through ones use the type of glowing eyes
+ * or {@link WardrobeLight}, which leave the depth alone, so light never hides what is behind it.
  */
 final class BakedRenderer {
 
@@ -83,7 +83,7 @@ final class BakedRenderer {
 
     private static RenderType type(Layer layer, boolean recolored) {
         if (layer.additive() && layer.texture == null) {
-            return RenderTypes.lightning();
+            return WardrobeLight.TYPE;
         }
         var texture = recolored ? layer.tintId : layer.textureId;
         if (layer.clear() || layer.additive()) {
@@ -211,12 +211,14 @@ final class BakedRenderer {
         int colorCount = side > 0 ? piece.colorCount : piece.colorCountLeft;
         boolean shines = layer.glow || layer.additive();
         boolean painted = piece.recolored && layer.tint != null;
+        float light = layer.core ? piece.coreLight : piece.light;
+        boolean ownColor = layer.core && piece.coreColor >= 0;
         boolean solidLight = layer.glow && !layer.clear() && !layer.additive();
         for (int i = 0; i < count; i++) {
             int at = i * BakedModel.PAINT_VALUES;
             byte[] paint = model.paints;
             float strength = pulse(piece, paint[at + 6] & 0xFF, (paint[at + 7] & 0xFF) / 256f, side)
-                    * (shines ? piece.light : 1) * (solidLight ? shown : 1);
+                    * (shines ? light : 1) * (solidLight ? shown : 1);
             float share = (paint[at + 3] & 0xFF) / 255f * strength;
             float opacity = (paint[at + 5] & 0xFF) / 255f * shown;
             // What only shines gets fainter by losing opacity; everything else gets darker.
@@ -226,7 +228,8 @@ final class BakedRenderer {
             }
             int color = 0;
             if (share > 0 || painted) {
-                color = WingPalette.sample(colors, colorCount, (paint[at + 4] & 0xFF) / 256f - piece.chroma, 1, 1);
+                color = ownColor ? piece.coreColor
+                        : WingPalette.sample(colors, colorCount, (paint[at + 4] & 0xFF) / 256f - piece.chroma, 1, 1);
             }
             float fixed = shines && !layer.clear() ? strength : 1;
             // Faded, the alpha of a solid layer counts, which nobody looks at otherwise.
@@ -253,6 +256,9 @@ final class BakedRenderer {
             int from = (int) at;
             float level = curve[from] + (curve[(from + 1) % curve.length] - curve[from]) * (float) (at - from);
             return pulse.base + pulse.amp * Math.clamp((level - delay) * pulse.sharp, 0, 1);
+        }
+        if ("puff".equals(pulse.clock)) {
+            return piece.rig.engine.solid(pulse.channel);
         }
         double turn = "phase".equals(pulse.clock) ? piece.rig.phase() * pulse.speed : piece.rig.time * pulse.speed % 1;
         float wave = 0.5f + 0.5f * (float) Math.sin(TAU * (turn - delay));

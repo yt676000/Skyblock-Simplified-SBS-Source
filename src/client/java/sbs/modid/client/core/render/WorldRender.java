@@ -8,6 +8,7 @@
 
 package sbs.modid.client.core.render;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
@@ -79,6 +80,7 @@ public final class WorldRender {
     private static final float[] SEGMENT = new float[4];
     private static final float[] SEGMENT_WHOLE = new float[4];
     private static final float[] POINT_EXACT = new float[2];
+    private static final double[] COLUMN = new double[2];
 
     /** The 12 edges of a box whose 8 corners are indexed by bits x,z,y (bit 0 = x, 1 = z, 2 = y). */
     private static final int[][] BOX_EDGES = {
@@ -86,6 +88,17 @@ public final class WorldRender {
             {4, 5}, {5, 7}, {7, 6}, {6, 4}, // top
             {0, 4}, {1, 5}, {2, 6}, {3, 7}, // verticals
     };
+
+    /** The 6 faces of the same box: -x, +x, -y, +y, -z, +z, each walked round its edge. */
+    static final int[][] BOX_FACES = {
+            {0, 2, 6, 4}, {1, 3, 7, 5}, {0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6},
+    };
+
+    /** The four corners of {@link #fillQuad} in the order given. */
+    private static final int[] QUAD_ORDER = {0, 1, 2, 3};
+
+    /** {@link #fillBoxFaces}: past this many screen pixels across, a face is filled in wider strips. */
+    private static final int FACE_COLUMNS = 48;
 
     private static Vector4f[] vectors(int count) {
         Vector4f[] vectors = new Vector4f[count];
@@ -439,8 +452,8 @@ public final class WorldRender {
 
     /**
      * Fills a translucent silhouette of an axis-aligned world box: projects its 8 corners and fills
-     * their screen-space bounding rectangle. Approximate on purpose – it reads as a translucent
-     * "ghost" cube without needing a per-face quad fill the HUD pipeline cannot do. Skipped entirely
+     * their screen-space bounding rectangle. Approximate on purpose – one {@code fill} that reads as a
+     * translucent "ghost" cube; {@link #fillBoxFaces} is the exact, costlier one. Skipped entirely
      * when any corner is behind the camera, so a cube straddling the view never fills the screen.
      */
     public static void fillBox(GuiGraphicsExtractor g, Matrix4fc viewProjection, Vec3 camPos,
@@ -509,10 +522,24 @@ public final class WorldRender {
         toClip(viewProjection, camPos.x, camPos.y, camPos.z, b.x, b.y, b.z, corners[1]);
         toClip(viewProjection, camPos.x, camPos.y, camPos.z, c.x, c.y, c.z, corners[2]);
         toClip(viewProjection, camPos.x, camPos.y, camPos.z, d.x, d.y, d.z, corners[3]);
+        int gw = g.guiWidth();
+        int gh = g.guiHeight();
+        int count = projectQuad(corners, QUAD_ORDER, gw, gh);
+        if (count > 0) {
+            fillColumns(g, count, (int) Math.max(0, polyMinX(count)), (int) Math.min(gw, polyMaxX(count)),
+                    gh, strip, color);
+        }
+    }
+
+    /**
+     * Clips the quad {@code corners[order[0..3]]} to the near plane and projects what is left into
+     * {@link #POLY_SCREEN}. Returns its corner count, 0 when it is wholly behind the camera.
+     */
+    static int projectQuad(Vector4f[] corners, int[] order, int width, int height) {
         int count = 0;
         for (int i = 0; i < 4; i++) {
-            Vector4f current = corners[i];
-            Vector4f next = corners[(i + 1) % 4];
+            Vector4f current = corners[order[i]];
+            Vector4f next = corners[order[(i + 1) % 4]];
             boolean currentIn = current.w > NEAR;
             boolean nextIn = next.w > NEAR;
             if (currentIn) {
@@ -527,49 +554,128 @@ public final class WorldRender {
             }
         }
         if (count < 3) {
-            return;   // wholly behind the camera
+            return 0;
         }
-
-        int gw = g.guiWidth();
-        int gh = g.guiHeight();
-        // Unclamped corners: the scan fill below cuts to the screen anyway, and the old point clamp
+        // Unclamped corners: the scan fill cuts to the screen anyway, and the old point clamp
         // bent the projected edges - the tint's slant then disagreed with the outline drawn over it.
-        float[][] p = POLY_SCREEN;
-        float cornerMinX = Float.MAX_VALUE;
-        float cornerMaxX = -Float.MAX_VALUE;
         for (int i = 0; i < count; i++) {
-            divideF(POLY[i], gw, gh, p[i]);
-            cornerMinX = Math.min(cornerMinX, p[i][0]);
-            cornerMaxX = Math.max(cornerMaxX, p[i][0]);
+            divideF(POLY[i], width, height, POLY_SCREEN[i]);
         }
-        int minX = (int) Math.max(0, cornerMinX);
-        int maxX = (int) Math.min(gw, cornerMaxX);
+        return count;
+    }
+
+    static float polyMinX(int count) {
+        float min = Float.MAX_VALUE;
+        for (int i = 0; i < count; i++) {
+            min = Math.min(min, POLY_SCREEN[i][0]);
+        }
+        return min;
+    }
+
+    static float polyMaxX(int count) {
+        float max = -Float.MAX_VALUE;
+        for (int i = 0; i < count; i++) {
+            max = Math.max(max, POLY_SCREEN[i][0]);
+        }
+        return max;
+    }
+
+    /** Fills the polygon in {@link #POLY_SCREEN} between two columns, one {@code fill} per strip. */
+    private static void fillColumns(GuiGraphicsExtractor g, int count, int minX, int maxX, int height,
+                                    int strip, int color) {
         int step = Math.max(1, strip);
         for (int x = minX; x < maxX; x += step) {
-            double sample = x + step / 2.0;
-            double top = Double.MAX_VALUE;
-            double bottom = -Double.MAX_VALUE;
-            for (int i = 0; i < count; i++) {
-                float[] p1 = p[i];
-                float[] p2 = p[(i + 1) % count];
-                double x1 = p1[0];
-                double x2 = p2[0];
-                if ((sample < x1 && sample < x2) || (sample >= x1 && sample >= x2)) {
-                    continue;   // this edge does not span the sampled column
-                }
-                double t = (sample - x1) / (x2 - x1);
-                double y = p1[1] + t * (p2[1] - p1[1]);
-                top = Math.min(top, y);
-                bottom = Math.max(bottom, y);
-            }
-            if (bottom <= top) {
+            if (!columnSpan(count, x + step / 2.0, COLUMN)) {
                 continue;
             }
-            int y0 = (int) Math.max(0, Math.round(top));
-            int y1 = (int) Math.min(gh, Math.round(bottom));
+            int y0 = (int) Math.max(0, Math.round(COLUMN[0]));
+            int y1 = (int) Math.min(height, Math.round(COLUMN[1]));
             if (y1 > y0) {
                 g.fill(x, y0, Math.min(maxX, x + step), y1, color);
             }
+        }
+    }
+
+    /** Top and bottom of the polygon in {@link #POLY_SCREEN} at one column; {@code false} if it misses. */
+    static boolean columnSpan(int count, double sample, double[] out) {
+        double top = Double.MAX_VALUE;
+        double bottom = -Double.MAX_VALUE;
+        for (int i = 0; i < count; i++) {
+            float[] p1 = POLY_SCREEN[i];
+            float[] p2 = POLY_SCREEN[(i + 1) % count];
+            double x1 = p1[0];
+            double x2 = p2[0];
+            if ((sample < x1 && sample < x2) || (sample >= x1 && sample >= x2)) {
+                continue;   // this edge does not span the sampled column
+            }
+            double t = (sample - x1) / (x2 - x1);
+            double y = p1[1] + t * (p2[1] - p1[1]);
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y);
+        }
+        out[0] = top;
+        out[1] = bottom;
+        return bottom > top;
+    }
+
+    /**
+     * Fills the faces of an axis-aligned world box that point at the camera, each in its true
+     * perspective, so the fill ends exactly where {@link #boxEdges} draws the outline.
+     *
+     * <p>For small markers seen up close, where the upright rectangle of {@link #fillBox} stands out
+     * past the outline. The faces turned to the camera cover the box's silhouette without overlapping,
+     * so a translucent colour stays even. Works in screen pixels rather than GUI pixels, because a
+     * marker a dozen GUI pixels wide would show steps; a face costs fewer than
+     * twice {@link #FACE_COLUMNS} fills however close it is.
+     */
+    public static void fillBoxFaces(GuiGraphicsExtractor g, Matrix4fc viewProjection, Vec3 camPos,
+                                    double x0, double y0, double z0, double x1, double y1, double z1,
+                                    int color) {
+        int visible = visibleFaces(camPos.x, camPos.y, camPos.z, x0, y0, z0, x1, y1, z1);
+        if (visible == 0 || !boxInView(viewProjection, camPos.x, camPos.y, camPos.z,
+                x0, y0, z0, x1, y1, z1, g.guiWidth(), g.guiHeight(), 0f)) {
+            return;
+        }
+        int scale = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
+        int width = g.guiWidth() * scale;
+        int height = g.guiHeight() * scale;
+        boxCorners(viewProjection, camPos.x, camPos.y, camPos.z, x0, y0, z0, x1, y1, z1, CORNERS);
+        org.joml.Matrix3x2fStack pose = g.pose();
+        pose.pushMatrix();
+        pose.scale(1f / scale, 1f / scale);
+        for (int face = 0; face < BOX_FACES.length; face++) {
+            if ((visible & 1 << face) == 0) {
+                continue;
+            }
+            int count = projectQuad(CORNERS, BOX_FACES[face], width, height);
+            if (count == 0) {
+                continue;
+            }
+            int minX = (int) Math.max(0, polyMinX(count));
+            // Rounded up: the last column belongs to this face when its centre does, and leaving it
+            // out would open a gap to the neighbouring face.
+            int maxX = (int) Math.min(width, Math.ceil(polyMaxX(count)));
+            fillColumns(g, count, minX, maxX, height, 1 + (maxX - minX) / FACE_COLUMNS, color);
+        }
+        pose.popMatrix();
+    }
+
+    /** Which of {@link #BOX_FACES} point at the camera, one bit per face; 0 from inside the box. */
+    static int visibleFaces(double camX, double camY, double camZ,
+                            double x0, double y0, double z0, double x1, double y1, double z1) {
+        return (camX < x0 ? 1 : 0) | (camX > x1 ? 2 : 0)
+                | (camY < y0 ? 4 : 0) | (camY > y1 ? 8 : 0)
+                | (camZ < z0 ? 16 : 0) | (camZ > z1 ? 32 : 0);
+    }
+
+    /** The 8 corners of a world box in clip space, indexed as {@link #BOX_EDGES} describes. */
+    static void boxCorners(Matrix4fc viewProjection, double camX, double camY, double camZ,
+                           double x0, double y0, double z0, double x1, double y1, double z1,
+                           Vector4f[] out) {
+        for (int corner = 0; corner < 8; corner++) {
+            toClip(viewProjection, camX, camY, camZ,
+                    (corner & 1) == 0 ? x0 : x1, (corner & 4) == 0 ? y0 : y1, (corner & 2) == 0 ? z0 : z1,
+                    out[corner]);
         }
     }
 

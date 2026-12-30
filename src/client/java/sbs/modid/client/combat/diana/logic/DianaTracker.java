@@ -146,6 +146,7 @@ public final class DianaTracker implements ProfileScopedStore {
             lootAllTime.burrow(now);
             lootChanged();
         }
+        DianaStats.getInstance().onBurrowDug();
         if (!on()) {
             return;
         }
@@ -189,6 +190,7 @@ public final class DianaTracker implements ProfileScopedStore {
             lootAllTime.mob(now);
             lootChanged();
         }
+        DianaStats.getInstance().onOwnSpawn(name);
         if (!on()) {
             return;
         }
@@ -356,6 +358,7 @@ public final class DianaTracker implements ProfileScopedStore {
         mobsSinceKing = 0;
         startedAt = System.currentTimeMillis();
         version++;
+        DianaStats.getInstance().resetSession();
     }
 
     // ------------------------------------------------------------------

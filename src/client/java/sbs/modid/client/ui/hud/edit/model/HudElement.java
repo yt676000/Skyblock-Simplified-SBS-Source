@@ -560,6 +560,12 @@ public enum HudElement {
         @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(gw - 170f, 292, 130, 74); }
     },
 
+    // Dungeon Splits (Dungeons): one line per section of the run plus the total. Top left: clear of
+    // the chat below it and of the F7 cards on the right. Self-measuring, anchor only.
+    DUNGEON_SPLITS("dungeon_splits", "Dungeon Splits") {
+        @Override protected Bounds computeBounds(int gw, int gh) { return new Bounds(4, 40, 190, 110); }
+    },
+
     // M7 Tick Timers (Dungeons): one line - the next Storm pad crush (P2) or Goldor tick (P3).
     // Left of centre at eye level, opposite the dragon card: it is read mid-fight. Self-measuring.
     M7_TICK_TIMERS("m7_tick_timers", "M7 Tick Timers") {
@@ -862,6 +868,7 @@ public enum HudElement {
             case ABILITY_TIMERS -> "ability_timers";
             case BLOOD_HELPER -> "blood_helper";
             case SPIRIT_BEAR -> "spirit_bear";
+            case DUNGEON_SPLITS -> "dungeon_splits";
             case QUIZ_TIMER -> "puzzle_solvers";
             case KUUDRA -> "kuudra";
             case AUTO_REQUEUE -> "auto_requeue";

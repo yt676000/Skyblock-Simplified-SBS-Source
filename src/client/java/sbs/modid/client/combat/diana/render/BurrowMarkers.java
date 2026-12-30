@@ -222,6 +222,10 @@ public final class BurrowMarkers {
         // would have it route confidently to a coordinate that may be a hillside, so the marker and
         // its distance are the honest amount to claim - the same call the preset publishers make.
         waypoint.routable = false;
+        // A live guess is where the player walks next from wherever they stand - often the far side
+        // of the Hub. Its label and a beacon carry that far; the faint runners-up stay short-range,
+        // or a dozen of them would label the whole horizon.
+        waypoint.farMarker = live;
         if (live && !warp.isEmpty()) {
             waypoint.subLabel = "/warp " + warp;
         }

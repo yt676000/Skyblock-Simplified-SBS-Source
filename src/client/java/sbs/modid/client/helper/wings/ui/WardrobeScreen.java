@@ -19,6 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
 import sbs.modid.client.core.config.ConfigManager;
 import sbs.modid.client.core.config.SBSConfig;
 import sbs.modid.client.core.render.OverlayColor;
+import sbs.modid.client.helper.cape.CapeModule;
 import sbs.modid.client.helper.wings.WingTrial;
 import sbs.modid.client.helper.wings.CyberWings;
 import sbs.modid.client.helper.wings.ArmorKind;
@@ -26,6 +27,10 @@ import sbs.modid.client.helper.wings.ArmorSettings;
 import sbs.modid.client.helper.wings.AuraSettings;
 import sbs.modid.client.helper.wings.AuraShape;
 import sbs.modid.client.helper.wings.PaletteSettings;
+import sbs.modid.client.helper.wings.FootprintKind;
+import sbs.modid.client.helper.wings.FootprintSettings;
+import sbs.modid.client.helper.wings.TrailKind;
+import sbs.modid.client.helper.wings.TrailSettings;
 import sbs.modid.client.helper.wings.WardrobePictures;
 import sbs.modid.client.helper.wings.WingPalette;
 import sbs.modid.client.helper.wings.WingSettings;
@@ -85,7 +90,8 @@ public final class WardrobeScreen extends Screen {
 
     /** The kinds of things. */
     private enum Tab {
-        WINGS("Wings"), CAPE("SBS Cape"), AURA("Aura"), ARMOR("Armour"), BACK("Back"), TAIL("Tail"), HEAD("Head");
+        WINGS("Wings"), CAPE("SBS Cape"), AURA("Aura"), TRAIL("Light Trail"), FOOTPRINTS("Footprints"),
+        ARMOR("Armour"), BACK("Back"), TAIL("Tail"), HEAD("Head");
 
         private final String label;
 
@@ -167,6 +173,14 @@ public final class WardrobeScreen extends Screen {
 
     private static AuraSettings aura() {
         return cfg().aura;
+    }
+
+    private static FootprintSettings footprints() {
+        return cfg().footprints;
+    }
+
+    private static TrailSettings trail() {
+        return cfg().trail;
     }
 
     private static WornSettings piece(WornKind.Slot slot) {
@@ -294,6 +308,8 @@ public final class WardrobeScreen extends Screen {
             case WINGS -> wings().enabled;
             case CAPE -> cfg().sbsCape;
             case AURA -> aura().enabled;
+            case TRAIL -> trail().enabled;
+            case FOOTPRINTS -> footprints().enabled;
             case ARMOR -> armor().enabled;
             case BACK -> cfg().back.enabled;
             case TAIL -> cfg().tail.enabled;
@@ -318,6 +334,8 @@ public final class WardrobeScreen extends Screen {
             case WINGS -> wings().enabled = on;
             case CAPE -> cfg().sbsCape = on;
             case AURA -> aura().enabled = on;
+            case TRAIL -> trail().enabled = on;
+            case FOOTPRINTS -> footprints().enabled = on;
             case ARMOR -> armor().enabled = on;
             case BACK -> cfg().back.enabled = on;
             case TAIL -> cfg().tail.enabled = on;
@@ -328,6 +346,9 @@ public final class WardrobeScreen extends Screen {
     private void show(Tab which) {
         if (tab != which) {
             tab = which;
+            if ((which == Tab.TRAIL || which == Tab.FOOTPRINTS) && preview.motion() == WardrobePreview.Motion.IDLE) {
+                preview.setMotion(WardrobePreview.Motion.WALK);   // standing still leaves no light
+            }
             pendingReset = false;
             rowList.setScroll(0);
             showItems();
@@ -350,9 +371,13 @@ public final class WardrobeScreen extends Screen {
             case WINGS -> tiles(WingStyle.values(), WingStyle::label, WardrobeScreen::about);
             case CAPE -> List.of(new WardrobeGrid.Item(WardrobePictures.Single.SBS_CAPE, "SBS Cape", null));
             case AURA -> tiles(AuraShape.values(), AuraShape::label, shape -> null);
+            case TRAIL -> tiles(TrailKind.values(), TrailKind::label, TrailKind::description);
+            case FOOTPRINTS -> tiles(FootprintKind.values(), FootprintKind::label, FootprintKind::description);
             case ARMOR -> tiles(ArmorKind.values(), ArmorKind::label, kind -> switch (kind) {
                 case AURORA -> "Glowing plates. It has no helmet.";
                 case DRAGON -> "Black and red scales with a horned helmet and a tail.";
+                case MECHA -> "Dark metal with gears and glowing panels. Goes with the Mecha wings.";
+                case MECHA_BLADES -> "Light steel shaped like blades, with thin lines of light.";
             });
             case BACK -> tiles(WornKind.of(WornKind.Slot.BACK), WornKind::label, kind -> null);
             case TAIL -> tiles(WornKind.of(WornKind.Slot.TAIL), WornKind::label, kind -> null);
@@ -367,6 +392,7 @@ public final class WardrobeScreen extends Screen {
             case FROST -> "Ice feathers that lose snowflakes.";
             case AURORA -> "Finely painted feathers with thorns and crystals.";
             case DRAGON -> "Black scales, and skin that stretches and folds.";
+            case VANILLA_DRAGON -> "The wings of Minecraft's own Ender Dragon.";
             default -> null;
         };
     }
@@ -383,6 +409,8 @@ public final class WardrobeScreen extends Screen {
             case WINGS -> wings().style();
             case CAPE -> WardrobePictures.Single.SBS_CAPE;
             case AURA -> aura().shape();
+            case TRAIL -> trail().kind();
+            case FOOTPRINTS -> footprints().kind();
             case ARMOR -> armor().kind();
             case BACK -> cfg().back.kind(WornKind.Slot.BACK);
             case TAIL -> cfg().tail.kind(WornKind.Slot.TAIL);
@@ -399,6 +427,8 @@ public final class WardrobeScreen extends Screen {
         switch (item) {
             case WingStyle style -> wings().style = style;
             case AuraShape shape -> aura().shape = shape;
+            case TrailKind kind -> trail().kind = kind;
+            case FootprintKind kind -> footprints().kind = kind;
             case ArmorKind kind -> armor().kind = kind;
             case WornKind kind -> piece(kind.slot()).kind = kind;
             default -> {
@@ -424,13 +454,15 @@ public final class WardrobeScreen extends Screen {
                     .describe("Puts it on or takes it off. Only you see it."));
         }
         if (tab == Tab.CAPE) {
-            rows.add(SettingRow.label("The SBS cape has nothing to set."));
+            rows.add(CapeModule.hideRow());
         } else if (!worn(tab)) {
             rows.add(SettingRow.label("Pick one to set it up."));
         } else {
             rows.addAll(switch (tab) {
                 case WINGS -> wingRows();
                 case AURA -> auraRows();
+                case TRAIL -> trailRows();
+                case FOOTPRINTS -> footprintRows();
                 case ARMOR -> armorRows();
                 case BACK -> pieceRows(WornKind.Slot.BACK);
                 case TAIL -> pieceRows(WornKind.Slot.TAIL);
@@ -454,6 +486,9 @@ public final class WardrobeScreen extends Screen {
                     + "palettes, your own mix or one static colour. Default: on."));
             if (!wings().originalColors) {
                 rows.addAll(paletteRows(wings(), "RGB", 100));
+                if (wings().style() == WingStyle.VANILLA_DRAGON) {
+                    addBoneRows(rows);
+                }
             }
         }
         if (wings().style() == WingStyle.DRAGON) {
@@ -464,14 +499,22 @@ public final class WardrobeScreen extends Screen {
                     + "Default: Glossy."));
         }
         if (wings().style().shedsParticles()) {
+            rows.add(toggle("Show wing particles", () -> wings().showParticles,
+                    () -> wings().showParticles = !wings().showParticles,
+                    "Flames, snowflakes or, from the Spellbook, magic letters that come off the wings. Default: on."));
             rows.add(slider("Wing particles", 0, 200, () -> wings().particlePercent,
                     value -> wings().particlePercent = value)
-                    .describe("How many flames or snowflakes come off the feathers. 0 is none. Default: 100%."));
+                    .describe("How many of them there are. 0 is none. Default: 100%.")
+                    .disabledWhile(() -> !wings().showParticles, "The wing particles are switched off."));
         }
         if (wings().style().glows()) {
             rows.add(slider("Glow", 20, 100, () -> wings().glowPercent, value -> wings().glowPercent = value)
                     .describe("How bright the lit parts are. They glow in the dark either way. Default: 100%."));
         }
+        if (wings().style().lightsCore()) {
+            addCoreLightRows(rows);
+        }
+        addSyncRows(rows);
         addMovementRows(rows);
         return rows;
     }
@@ -480,6 +523,24 @@ public final class WardrobeScreen extends Screen {
         rows.addAll(paletteRows(wings(), "RGB", 100));
         rows.add(toggle("Show the core", () -> wings().showCore, () -> wings().showCore = !wings().showCore,
                 "The core on your back with its plate. Off leaves only the blades. Default: on."));
+        addCoreColorRows(rows);
+    }
+
+    private void addCoreLightRows(List<SettingRow> rows) {
+        rows.add(SettingRow.toggle("Separate core light", () -> wings().separateCoreLight, () -> {
+            wings().separateCoreLight = !wings().separateCoreLight;
+            save();
+            rebuildRows();
+        }).describe("Gives the light of the piece on your back its own colour and brightness. Off: it shines like the "
+                + "wings. Default: off."));
+        if (wings().separateCoreLight) {
+            addCoreColorRows(rows);
+            rows.add(slider("Core glow", 0, 100, () -> wings().coreLightPercent, value -> wings().coreLightPercent = value)
+                    .describe("How bright the core is, whatever Glow says. 0 switches its light off. Default: 100%."));
+        }
+    }
+
+    private void addCoreColorRows(List<SettingRow> rows) {
         rows.add(SettingRow.toggle("Core follows the colours", () -> wings().coreFollowsPalette, () -> {
             wings().coreFollowsPalette = !wings().coreFollowsPalette;
             save();
@@ -487,6 +548,16 @@ public final class WardrobeScreen extends Screen {
         rows.add(color("Core colour", () -> wings().coreColor, rgb -> wings().coreColor = rgb)
                 .describe("The colour of the core while it does not follow the blades. Default: 1A9EFF.")
                 .disabledWhile(() -> wings().coreFollowsPalette, "The core follows the colours of the blades."));
+    }
+
+    private void addBoneRows(List<SettingRow> rows) {
+        rows.add(SettingRow.toggle("Colour bones too", () -> wings().bonesFollowPalette, () -> {
+            wings().bonesFollowPalette = !wings().bonesFollowPalette;
+            save();
+        }).describe("Lets the bones run through the same colours as the skin. Default: off."));
+        rows.add(color("Bone colour", () -> wings().boneColor, rgb -> wings().boneColor = rgb)
+                .describe("The colour of the bones while they do not follow the skin. Default: 999999.")
+                .disabledWhile(() -> wings().bonesFollowPalette, "The bones follow the colours of the skin."));
     }
 
     private void addMovementRows(List<SettingRow> rows) {
@@ -512,7 +583,8 @@ public final class WardrobeScreen extends Screen {
                     wings().backAngle = degrees;
                     save();
                 }, "°").describe("How far the wings point backwards instead of straight to the side. While "
-                + "your arms swing they lean back at least 45°, so the arms stay clear. Default: 25°."));
+                + "your arms swing most wings lean back further, so the arms stay clear; the Cyber wings only fold "
+                + "their metal arms. Default: 25°."));
         rows.add(SettingRow.rangeSlider("Sprint lean back", 0, WingSettings.MAX_SPRINT_FOLD,
                 () -> wings().sprintFold(), degrees -> {
                     wings().sprintFold = degrees;
@@ -528,13 +600,19 @@ public final class WardrobeScreen extends Screen {
                 .describe("How far the wings swing with each beat. Default: 100%."));
         rows.add(toggle("Idle animation", () -> wings().idleAnimation,
                 () -> wings().idleAnimation = !wings().idleAnimation,
-                "A light beat while you stand still. Default: on."));
+                "A light beat while you stand still. In Hover mode, off holds the wings still while you do. Default: on."));
         rows.add(toggle("Walk animation", () -> wings().walkAnimation,
                 () -> wings().walkAnimation = !wings().walkAnimation,
-                "The beat gets faster and stronger while you walk. Default: on."));
+                "The beat gets faster and stronger while you walk. In Hover mode, off holds the wings still while you do. Default: on."));
         rows.add(toggle("Sprint animation", () -> wings().sprintAnimation,
                 () -> wings().sprintAnimation = !wings().sprintAnimation,
-                "The wings sweep back and beat fast while you sprint. Default: on."));
+                "The wings sweep back and beat fast while you sprint. In Hover mode, off holds them still while you do. Default: on."));
+        if (wings().style().hasEngine()) {
+            rows.add(toggle("Engine straight back in a sprint", () -> wings().engineBackInSprint,
+                    () -> wings().engineBackInSprint = !wings().engineBackInSprint,
+                    "While you sprint on the ground, the engine and its jet point straight back. In the air, in hover mode and "
+                            + "while you walk they stay as they are without it. Off: at most 45°. Default: off."));
+        }
         rows.add(toggle("Sneak animation", () -> wings().sneakAnimation,
                 () -> wings().sneakAnimation = !wings().sneakAnimation,
                 "The wings fold up while you sneak, the lit ones dim, and the Ender Dragon's crystal goes out. Default: on."));
@@ -557,11 +635,15 @@ public final class WardrobeScreen extends Screen {
             wings().rowingFlight = index == 1;
             save();
         }).describe("Beat: the wings go up and down spread. Row: they stand slanted behind your back and row in small "
-                + "strokes. Used while you fly, in hover mode and by Test flight. Default: Beat."));
+                + "strokes. Used while you fly, in hover mode and by Test flight. Default: Row."));
         rows.add(slider("Jump and fall speed", WingSettings.MIN_FALL_SPEED, WingSettings.MAX_FALL_SPEED,
                 () -> wings().fallSpeed(), value -> wings().fallSpeedPercent = value)
                 .describe("How fast the wings beat, spread and settle when you jump, fall and land. Lower is calmer. Default: 40%.")
                 .disabledWhile(() -> !wings().jumpAnimation, "The jump animation is off."));
+        rows.add(slider("Stop speed", WingSettings.MIN_STOP_SPEED, WingSettings.MAX_STOP_SPEED,
+                () -> wings().stopSpeed(), value -> wings().stopSpeedPercent = value)
+                .describe("How fast the wings come to rest when you stop sprinting or flying, also right after a jump. "
+                        + "Default: 150%."));
         rows.add(SettingRow.button(pendingReset ? "Click again to reset the wings" : "Reset the wings",
                 this::reset).describe("Puts every setting of the wings back to its default, your own "
                 + "colours included. Asks for a second click first."));
@@ -597,18 +679,93 @@ public final class WardrobeScreen extends Screen {
         return rows;
     }
 
+    private List<SettingRow> trailRows() {
+        List<SettingRow> rows = new ArrayList<>(paletteRows(trail(), "RGB", 100));
+        addSyncRows(rows);
+        rows.add(SettingRow.rangeSlider("Stays for", TrailSettings.MIN_SECONDS, TrailSettings.MAX_SECONDS,
+                () -> trail().seconds(), seconds -> {
+                    trail().seconds = seconds;
+                    save();
+                }, " s").describe("How long the light stays where you were. It fades out over that time. Default: 3 s."));
+        rows.add(slider("Width", 30, 300, () -> trail().widthPercent, value -> trail().widthPercent = value)
+                .describe("How broad each strip of light is. Default: 100%."));
+        if (trail().kind() != TrailKind.BAND) {
+            rows.add(slider("Spread", 0, 500, () -> trail().spreadPercent, value -> trail().spreadPercent = value)
+                    .describe("How far apart they are. Twin lines reach the tips of most wings at about 400%. Default: 100%."));
+        }
+        rows.add(SettingRow.rangeSlider("Height", -TrailSettings.MAX_HEIGHT, TrailSettings.MAX_HEIGHT,
+                () -> trail().height(), pixels -> {
+                    trail().height = pixels;
+                    save();
+                }, "").describe("Moves the light up or down, in pixels of the player model; 16 is about a block. "
+                + "Default: 0."));
+        rows.add(slider("Brightness", 10, 100, () -> trail().brightnessPercent, value -> trail().brightnessPercent = value)
+                .describe("Lower lets you see more through it. Default: 100%."));
+        rows.add(toggle("Show in first person", () -> trail().firstPerson, () -> trail().firstPerson = !trail().firstPerson,
+                "You also see the light when you look back in first person. Off shows it in third person only. Default: on."));
+        rows.add(SettingRow.button("Reset the light trail", () -> {
+            TrailSettings fresh = new TrailSettings();
+            fresh.enabled = true;
+            fresh.kind = trail().kind();
+            cfg().trail = fresh;
+            save();
+            rebuildRows();
+        }).describe("Puts every setting of the light trail back to its default, your own colours included."));
+        return rows;
+    }
+
+    private List<SettingRow> footprintRows() {
+        List<SettingRow> rows = new ArrayList<>();
+        rows.add(SettingRow.toggle("Original colours", () -> footprints().originalColors, () -> {
+            footprints().originalColors = !footprints().originalColors;
+            save();
+            rebuildRows();
+        }).describe("Orange flames, blue ice, pink blossoms. Switch it off to colour them yourself: "
+                + "palettes, your own mix or one static colour. Default: on."));
+        if (!footprints().originalColors) {
+            rows.addAll(paletteRows(footprints(), "RGB", 100));
+            addSyncRows(rows);
+        }
+        rows.add(slider("Stays for", FootprintSettings.MIN_DURATION, FootprintSettings.MAX_DURATION,
+                () -> footprints().durationPercent, value -> footprints().durationPercent = value)
+                .describe("How long a print lasts. 100% is 1.6 s for flames, 2.2 s for ice and 2.4 s for blossoms. "
+                        + "At most nine lie there at once. Default: 100%."));
+        rows.add(slider("Opacity", 10, 100, () -> footprints().opacityPercent, value -> footprints().opacityPercent = value)
+                .describe("Lower lets you see more of the ground through them. Default: 100%."));
+        rows.add(toggle("Show in first person", () -> footprints().firstPerson,
+                () -> footprints().firstPerson = !footprints().firstPerson,
+                "You also see them when you look down or back in first person. Off shows them in third person only. "
+                        + "Default: on."));
+        rows.add(toggle("Hide in dungeons", () -> footprints().hideInDungeons,
+                () -> footprints().hideInDungeons = !footprints().hideInDungeons,
+                "No prints in the Catacombs and in Kuudra's Hollow, so that nothing lies over what you have to step out of. "
+                        + "Default: on."));
+        rows.add(SettingRow.button("Reset the footprints", () -> {
+            FootprintSettings fresh = new FootprintSettings();
+            fresh.enabled = true;
+            fresh.kind = footprints().kind();
+            cfg().footprints = fresh;
+            save();
+            rebuildRows();
+        }).describe("Puts every setting of the footprints back to its default, your own colours included."));
+        return rows;
+    }
+
     private List<SettingRow> armorRows() {
         List<SettingRow> rows = new ArrayList<>();
-        boolean dragon = armor().kind() == ArmorKind.DRAGON;
-        if (dragon) {
+        ArmorKind kind = armor().kind();
+        if (kind.inPieces()) {
             rows.add(toggle("Helmet", () -> armor().helmet, () -> armor().helmet = !armor().helmet,
-                    "The dragon's skull with its horns. Off shows the helmet you wear. Default: on."));
+                    (kind == ArmorKind.DRAGON ? "The dragon's skull with its horns." : "It covers your face.")
+                            + " Off shows the helmet you wear. Default: on."));
             rows.add(toggle("Chestplate", () -> armor().chestplate, () -> armor().chestplate = !armor().chestplate,
                     "With sleeves and shoulder plates. Off shows the chestplate you wear. Default: on."));
             rows.add(toggle("Leggings", () -> armor().leggings, () -> armor().leggings = !armor().leggings,
                     "Off shows the leggings you wear. Default: on."));
             rows.add(toggle("Boots", () -> armor().boots, () -> armor().boots = !armor().boots,
                     "Off shows the boots you wear. Default: on."));
+        }
+        if (kind == ArmorKind.DRAGON) {
             rows.add(toggle("Armour tail", () -> armor().tail, () -> armor().tail = !armor().tail,
                     "Left out while you wear a tail from the Tail page. Default: on."));
         }
@@ -621,9 +778,10 @@ public final class WardrobeScreen extends Screen {
         if (!armor().originalColors) {
             rows.addAll(paletteRows(armor(), "Aurora", 100));
         }
+        addSyncRows(rows);
         rows.add(slider("Glow", 20, 100, () -> armor().glowPercent, value -> armor().glowPercent = value)
                 .describe("How bright the lit parts are. Default: 100%."));
-        if (!dragon) {
+        if (!kind.inPieces()) {
             rows.add(toggle("Hide worn helmet", () -> armor().hideHelmet,
                 () -> armor().hideHelmet = !armor().hideHelmet,
                 "This armour has no helmet. On, your head is bare; off, the helmet you wear stays visible. "
@@ -651,6 +809,7 @@ public final class WardrobeScreen extends Screen {
         if (!piece.originalColors) {
             rows.addAll(paletteRows(piece, "RGB", 100));
         }
+        addSyncRows(rows);
         if (slot != WornKind.Slot.TAIL) {
             rows.add(slider("Glow", 20, 100, () -> piece.glowPercent, value -> piece.glowPercent = value)
                     .describe("How bright the lit parts are. Default: 100%."));
@@ -704,6 +863,9 @@ public final class WardrobeScreen extends Screen {
         } else if (colors.palette() == WingPalette.CUSTOM) {
             addCustomColorRows(rows, colors);
         }
+        if (cfg().syncColors && colors != aura()) {
+            return rows;   // the shared speed and direction take their place
+        }
         rows.add(slider("Chroma speed", 0, 300, colors::chromaSpeedPercent, colors::setChromaSpeedPercent)
                 .describe("How fast the colours run. 0 lets them stand still. Default: " + defaultSpeed + "%.")
                 .disabledWhile(() -> colors.palette() == WingPalette.STATIC, "A static colour does not run."));
@@ -711,6 +873,25 @@ public final class WardrobeScreen extends Screen {
                 "The colours run the other way. Default: off.")
                 .disabledWhile(() -> colors.palette() == WingPalette.STATIC, "A static colour does not run."));
         return rows;
+    }
+
+    /** One setting for all parts, so it is on the page of each of them. */
+    private void addSyncRows(List<SettingRow> rows) {
+        rows.add(SettingRow.toggle("Colours in sync", () -> cfg().syncColors, () -> {
+            cfg().syncColors = !cfg().syncColors;
+            save();
+            rebuildRows();
+        }).describe("The moving colours of wings, armour, back, tail, head, light trail and footprints run together, at one speed and in one "
+                + "direction. Pick the same colours for each part to make them match. The aura keeps its own. "
+                + "Default: off."));
+        if (cfg().syncColors) {
+            rows.add(slider("Shared colour speed", 0, 300, () -> cfg().syncSpeedPercent,
+                    value -> cfg().syncSpeedPercent = value)
+                    .describe("How fast the colours of all parts run. 0 lets them stand still. Default: 100%."));
+            rows.add(toggle("Reverse shared colours", () -> cfg().syncReversed,
+                    () -> cfg().syncReversed = !cfg().syncReversed,
+                    "The colours of all parts run the other way. Default: off."));
+        }
     }
 
     private void addCustomColorRows(List<SettingRow> rows, PaletteSettings colors) {
@@ -891,6 +1072,7 @@ public final class WardrobeScreen extends Screen {
             SciFiRender.roundedRectWithBorder(g, previewX, previewY, previewW, previewH,
                     SBSTheme.CORNER_RADIUS, SBSTheme.CARD_BG, SBSTheme.CARD_BORDER);
             preview.lookAtHead(tab == Tab.HEAD);
+            preview.lookAtGround(tab == Tab.FOOTPRINTS);
             boolean drawn = preview.draw(g, previewX + 1, previewY + 1, previewX + previewW - 1,
                     previewY + previewH - 1);
             // Room for a line of help only where it does not cost the model its space.

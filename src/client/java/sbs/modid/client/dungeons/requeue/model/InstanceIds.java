@@ -11,9 +11,9 @@ package sbs.modid.client.dungeons.requeue.model;
 /**
  * The {@code /joininstance} ids for the Catacombs and Kuudra, and the Kuudra key item per tier.
  *
- * <p>The one copy of these tables: {@code PartyChatCommands} ({@code !f7}, {@code !m7}, {@code !t5})
- * and Auto Requeue both read them from here. The instance tables are the ones {@code !f7} has shipped
- * with for a long time; the key ids are from the bundled {@code sbs-skyblock-items.json}.
+ * <p>The one copy of these tables: {@code PartyChatCommands} ({@code !f7}, {@code !m7}, {@code !t5}),
+ * {@code ShortCommands} ({@code /f7}, {@code /m7}) and Auto Requeue all read them from here.
+ * The instance tables are the ones {@code !f7} has shipped with for a long time; the key ids are from the bundled {@code sbs-skyblock-items.json}.
  */
 public final class InstanceIds {
 

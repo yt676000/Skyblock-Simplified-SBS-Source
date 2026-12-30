@@ -81,6 +81,14 @@ public final class CapeModule implements SbsModule {
         ConfigManager.getInstance().save();
     }
 
+    /** Also shown on the cape's page in the wardrobe. */
+    public static SettingRow hideRow() {
+        return SettingRow.toggle("Hide behind wings", () -> cfg().hideCapeBehindWorn,
+                () -> { cfg().hideCapeBehindWorn = !cfg().hideCapeBehindWorn; save(); })
+                .describe("Leaves out your cape, the SBS one or your own, while you wear wings or something on the "
+                        + "back from the wardrobe. Only you see the difference. Default: off.");
+    }
+
     @Override
     public List<SettingRow> settings() {
         return List.of(
@@ -90,6 +98,7 @@ public final class CapeModule implements SbsModule {
                                 + "it replaces any cape the account already has, so switching it off "
                                 + "is how you get a Mojang cape back. It can be worn together with "
                                 + "the wings."),
+                hideRow(),
                 SettingRow.label("Only you can see it - the cape is drawn by your client, not by Hypixel"),
                 SettingRow.label("Third person or an inventory preview: a cape is behind you"));
     }

@@ -40,6 +40,8 @@ final class JetFlame {
     /** The legs swing backwards at full speed; so far, in degrees, the nozzles turn out of their way, and no further. */
     private static final float LEGS = 90;
     static final float MOST_TILT = 45;
+    /** Straight back, for a sprint on the ground, where no engine has to carry anyone. */
+    private static final float STRAIGHT_BACK = 90;
     /** Every piece that turns lies wholly so near the middle; in pixels. */
     private static final float NOZZLE = 3.6f;
 
@@ -86,7 +88,7 @@ final class JetFlame {
     /** @return {@code null} for a model without an engine */
     static JetFlame of(BakedModel model, String file) {
         return switch (file) {
-            case "mecha" -> new JetFlame(new Nozzle(pieces(model, 0, 18), new Vector3f(0, -3.94f, 16.41f), null, null,
+            case "mecha", "glass_mecha", "glass_mecha_whole", "glass_mecha_pixel", "glass_mecha_pixel_whole" -> new JetFlame(new Nozzle(pieces(model, 0, 18), new Vector3f(0, -3.94f, 16.41f), null, null,
                     new Vector3f(0, -4.2f, 13.9f), (float) Math.toRadians(6), 1.55f, 0.75f));
             case "jetpack" -> new JetFlame(turning(model, 1), turning(model, -1));
             default -> null;
@@ -155,8 +157,11 @@ final class JetFlame {
         return found.stream().toArray();
     }
 
-    /** @param push of a jump's beat, see {@link JumpBeat#push} */
-    void update(WingAnimator.Input in, float push, float dt) {
+    /**
+     * @param push of a jump's beat, see {@link JumpBeat#push}
+     * @param back whether the engine points straight back in a sprint on the ground; only one that turns as a whole can
+     */
+    void update(WingAnimator.Input in, float push, boolean back, float dt) {
         time = (time + dt) % PERIOD;
         float walk = Math.clamp(in.walkSpeed(), 0, 1);
         float target;
@@ -169,9 +174,11 @@ final class JetFlame {
         } else {
             target = in.sprinting() ? 0.5f : 0.2f * walk;
         }
+        boolean straight = back && !turns() && in.sprinting() && in.onGround() && !in.sneaking() && !in.flying();
+        float toSweep = straight ? STRAIGHT_BACK : Math.min(MOST_TILT, LEGS * walk);
         for (rest += dt; rest >= Hinge.STEP; rest -= Hinge.STEP) {
             throttle.step(target + 0.4f * push);
-            sweep.step(Math.min(MOST_TILT, LEGS * walk));
+            sweep.step(toSweep);
         }
     }
 
@@ -204,7 +211,10 @@ final class JetFlame {
                 middle(points, nozzle.ball, BALL);
                 posed = (float) Math.atan2(BALL.y - MOUTH.y, BALL.z - MOUTH.z);
             }
-            tilt[n] = Math.min((float) Math.toRadians(MOST_TILT), Math.max(posed, (float) Math.toRadians(sweep.value())));
+            tilt[n] = Math.max(posed, (float) Math.toRadians(sweep.value()));
+            if (nozzle.ball != null) {
+                tilt[n] = Math.min((float) Math.toRadians(MOST_TILT), tilt[n]);
+            }
             float cos = (float) Math.cos(tilt[n] - posed);
             float sin = (float) Math.sin(tilt[n] - posed);
             for (int i : nozzle.turned) {

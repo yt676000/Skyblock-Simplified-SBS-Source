@@ -19,6 +19,7 @@ import sbs.modid.client.economy.recipe.logic.MarketSearch;
 import sbs.modid.client.economy.recipe.logic.NpcShopRecipes;
 import sbs.modid.client.economy.recipe.logic.RecipePricing;
 import sbs.modid.client.economy.recipe.logic.RecipeRegistry;
+import sbs.modid.client.economy.recipe.logic.RepoRecipeKinds;
 import sbs.modid.client.economy.recipe.model.ItemRef;
 import sbs.modid.client.economy.recipe.model.SbsRecipe;
 import sbs.modid.client.ui.render.SciFiRender;
@@ -98,7 +99,7 @@ final class DockedRecipePanel {
         this.item = ref;
         this.usages = showUsages;
         RecipeRegistry registry = RecipeRegistry.getInstance();
-        this.recipes = showUsages ? registry.usagesFor(ref.lookupId()) : registry.viewRecipesFor(ref.lookupId());
+        this.recipes = showUsages ? registry.viewUsagesFor(ref.lookupId()) : registry.viewRecipesFor(ref.lookupId());
         this.index = 0;
         this.scroll = 0;
     }
@@ -203,6 +204,17 @@ final class DockedRecipePanel {
             ItemRef result = recipe.result;
             icon(g, font, result, resX, resY, mouseX, mouseY,
                     () -> { if (usages) { open(result, false); } });
+        }
+        if (RepoRecipeKinds.isExtra(recipe.category)) {
+            // The kind (Kat Upgrade, Mob Drop, ...) and its source, in the free space around the result:
+            // above and below it when it sits beside the grid, to its right when it sits under it.
+            boolean beside = resY < y - CELL;
+            int labelX = beside ? x + CELL * 3 + 4 : resX + CELL + 3;
+            int labelW = Math.max(0, right - labelX);
+            int kindY = beside ? resY - CELL : resY;
+            int sourceY = beside ? resY + CELL + 1 : resY + lh;
+            text(g, font, font.plainSubstrByWidth(recipe.category, labelW), labelX, kindY, SBSTheme.ACCENT_BRIGHT);
+            text(g, font, font.plainSubstrByWidth(recipe.source, labelW), labelX, sourceY, SBSTheme.TEXT_MUTED);
         }
 
         if (NpcShopRecipes.isShop(recipe)) {

@@ -77,9 +77,15 @@ public final class ForgeRecipeProvider implements RecipeProvider {
     }
 
     private static ItemRef ref(String id, String fallbackName, double count) {
+        // The archive files a forged pet as AMMONITE;4, its page opens as PET_AMMONITE.
+        return RepoRecipeKinds.ref(id, (int) Math.ceil(count), SkyBlockRepoRecipeProvider::isPetKey,
+                (viewId, amount) -> catalogueRef(viewId, fallbackName, amount));
+    }
+
+    private static ItemRef catalogueRef(String id, String fallbackName, int count) {
         SkyBlockItemCatalog.Entry entry = SkyBlockItemCatalog.getInstance().byId(id);
         String name = entry != null ? entry.name
                 : fallbackName != null ? fallbackName : ForgeFormat.displayName(id);
-        return new ItemRef(id, entry != null ? entry.material : null, name, (int) Math.ceil(count));
+        return new ItemRef(id, entry != null ? entry.material : null, name, count);
     }
 }

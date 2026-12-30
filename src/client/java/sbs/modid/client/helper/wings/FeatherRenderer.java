@@ -32,7 +32,7 @@ final class FeatherRenderer {
     private static final float CHAIN_SWAY = 0.12f;
     /** Cells of the particle sheet. */
     private static final int COLUMNS = 8;
-    private static final int ROWS = 2;
+    private static final int ROWS = 3;
 
     // Scratch objects, render thread only.
     private static final Matrix4f BASE = new Matrix4f();

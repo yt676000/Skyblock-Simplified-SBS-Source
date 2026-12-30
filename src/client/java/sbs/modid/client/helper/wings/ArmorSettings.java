@@ -16,11 +16,12 @@ public final class ArmorSettings implements PaletteSettings {
 
     public boolean enabled = false;
     public ArmorKind kind = ArmorKind.AURORA;
-    // Which pieces of the Dragon Armour are on; the Aurora Armour is worn as a whole.
+    // Which pieces are on, for every kind but the Aurora Armour, which is worn as a whole.
     public boolean helmet = true;
     public boolean chestplate = true;
     public boolean leggings = true;
     public boolean boots = true;
+    /** Only the Dragon Armour has one. */
     public boolean tail = true;
     /** The colours it was painted in instead of the palette. */
     public boolean originalColors = true;
@@ -41,12 +42,12 @@ public final class ArmorSettings implements PaletteSettings {
 
     /** Whether it takes the place of what is worn there. */
     boolean covers(EquipmentSlot slot) {
-        boolean dragon = kind() == ArmorKind.DRAGON;
+        boolean pieces = kind().inPieces;
         return switch (slot) {
-            case HEAD -> dragon ? helmet : hideHelmet;
-            case CHEST -> !dragon || chestplate;
-            case LEGS -> !dragon || leggings;
-            case FEET -> !dragon || boots;
+            case HEAD -> pieces ? helmet : hideHelmet;
+            case CHEST -> !pieces || chestplate;
+            case LEGS -> !pieces || leggings;
+            case FEET -> !pieces || boots;
             default -> false;
         };
     }

@@ -86,7 +86,8 @@ public final class PathRenderer {
         if (mines > 0 && !waypoint.isObjective() && !waypoint.isPing()) {
             return mines;
         }
-        return waypoint.isObjective() || waypoint.isPing() || waypoint.nametag ? LONG_LABEL_RANGE : LABEL_RANGE;
+        return waypoint.isObjective() || waypoint.isPing() || waypoint.nametag || waypoint.farMarker
+                ? LONG_LABEL_RANGE : LABEL_RANGE;
     }
 
     /** The player's waypoint range while they are in the Dwarven Mines, else 0. */
@@ -108,6 +109,13 @@ public final class PathRenderer {
     private static final double NAMETAG_HEIGHT = 1.05;
     private static final int NAMETAG_GAP = 4;
     private static final int NAMETAG_PLATE_ALPHA = 110;
+
+    /**
+     * The beam of a {@link Waypoint#farMarker}: tall enough to stand above the Hub's hills and trees
+     * from the far side of the island, like a beacon. More slices so the fade stays smooth over it.
+     */
+    private static final double FAR_BEAM_HEIGHT = 120.0;
+    private static final int FAR_BEAM_SLICES = 24;
 
     /** One full breath of the waypoint marker. */
     private static final long MARKER_PERIOD_MS = 1_800L;
@@ -526,9 +534,10 @@ public final class PathRenderer {
             // Off screen is decided before the occlusion ray and the label: the box spans the bloom
             // shell, the beam and the label anchor, widened by how far a label can reach sideways.
             float labelScale = waypoint.labelSize == null ? 1.0f : waypoint.labelSize.scale();
+            double beamTop = waypoint.beam && waypoint.farMarker ? FAR_BEAM_HEIGHT : BEAM_HEIGHT;
             boolean inView = WorldRender.boxInView(viewProjection, camPos.x, camPos.y, camPos.z,
                     pos.getX() - CULL_GROW, pos.getY() - CULL_GROW, pos.getZ() - CULL_GROW,
-                    pos.getX() + 1 + CULL_GROW, pos.getY() + 1 + BEAM_HEIGHT + 0.4, pos.getZ() + 1 + CULL_GROW,
+                    pos.getX() + 1 + CULL_GROW, pos.getY() + 1 + beamTop + 0.4, pos.getZ() + 1 + CULL_GROW,
                     g.guiWidth(), g.guiHeight(), LABEL_CULL_MARGIN * labelScale);
             Perf.countMarker(inView);
             if (!inView) {
@@ -547,7 +556,7 @@ public final class PathRenderer {
                 drawMarker(g, viewProjection, camPos, pos, rgb, active, breath, alphaScale);
             }
             if (waypoint.beam) {
-                drawBeam(g, viewProjection, camPos, pos, rgb, active, alphaScale);
+                drawBeam(g, viewProjection, camPos, pos, rgb, active, alphaScale, waypoint.farMarker);
             }
 
             // A route's destination marker already carries this waypoint's name and distance;
@@ -609,26 +618,30 @@ public final class PathRenderer {
     /**
      * A vertical light beam above the waypoint, built from stacked slices whose alpha falls off with
      * height. That is what makes a waypoint findable across a room without hunting for a small box.
+     * A {@link Waypoint#farMarker} gets a beacon instead - {@link #FAR_BEAM_HEIGHT} tall and starting
+     * stronger - because across the island a faint three-block line is a few pixels nobody spots.
      */
     private static void drawBeam(GuiGraphicsExtractor g, Matrix4fc viewProjection, Vec3 camPos,
-                                 BlockPos pos, int rgb, boolean active, double alphaScale) {
+                                 BlockPos pos, int rgb, boolean active, double alphaScale, boolean far) {
         double x = pos.getX() + 0.5;
         double z = pos.getZ() + 0.5;
         double baseY = pos.getY() + 1.0;
         int gw = g.guiWidth();
         int gh = g.guiHeight();
-        int topAlpha = active ? 120 : 60;
+        int topAlpha = far ? (active ? 200 : 160) : (active ? 120 : 60);
+        double height = far ? FAR_BEAM_HEIGHT : BEAM_HEIGHT;
+        int slices = far ? FAR_BEAM_SLICES : BEAM_SLICES;
 
         float[] previous = BEAM_PREVIOUS;
         float[] current = BEAM_CURRENT;
         boolean previousOk = WorldRender.projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
                 x, baseY, z, gw, gh, previous);
-        for (int i = 1; i <= BEAM_SLICES; i++) {
-            double y = baseY + BEAM_HEIGHT * i / BEAM_SLICES;
+        for (int i = 1; i <= slices; i++) {
+            double y = baseY + height * i / slices;
             boolean currentOk = WorldRender.projectExact(viewProjection, camPos.x, camPos.y, camPos.z,
                     x, y, z, gw, gh, current);
             if (previousOk && currentOk) {
-                int alpha = (int) (topAlpha * (1.0 - (double) i / BEAM_SLICES));
+                int alpha = (int) (topAlpha * (1.0 - (double) i / slices));
                 WorldRender.line(g, previous[0], previous[1], current[0], current[1],
                         SciFiPathStyle.argb(rgb, scaled(alpha, alphaScale)), active ? 3 : 2);
             }

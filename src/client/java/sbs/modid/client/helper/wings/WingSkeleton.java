@@ -28,10 +28,11 @@ final class WingSkeleton {
      * @param fold  whether it has an elbow and a wrist to fold on the way back; shells, blades, rings and shards have none
      * @param tuck  degrees it folds back further than its file says while the arms swing, and {@code lift} upwards
      * @param plain whether it runs in the pose it stands in, because the file's would stretch it
+     * @param floats whether nothing sits on the back, so that even the pieces next to it belong to the wing
      */
-    private record Fit(float back, float slant, boolean fold, float tuck, float lift, boolean plain) {
+    private record Fit(float back, float slant, boolean fold, float tuck, float lift, boolean plain, boolean floats) {
         Fit(float back, float slant, boolean fold, float tuck, float lift) {
-            this(back, slant, fold, tuck, lift, false);
+            this(back, slant, fold, tuck, lift, false, false);
         }
     }
 
@@ -41,12 +42,19 @@ final class WingSkeleton {
             Map.entry("ender", new Fit(45, 0.75f, true, 0, 0)), Map.entry("mecha", new Fit(45, 0.75f, true, 25, 0)),
             Map.entry("demon", new Fit(45, 0.75f, false, 15, 0)), Map.entry("neon", new Fit(0, 0, false, 0, 0)),
             Map.entry("ghost", new Fit(0, 0.1f, false, 0, 0)), Map.entry("equalizer", new Fit(75, 0.75f, false, 15, 10)),
-            Map.entry("galaxy", new Fit(20, 0.5f, false, 0, 0)), Map.entry("blade", new Fit(45, 0.5f, false, 15, 0)),
+            Map.entry("galaxy", new Fit(20, 0.5f, false, 0, 0)), Map.entry("mecha_blade", new Fit(45, 0.75f, true, 25, 0)),
             Map.entry("rune", new Fit(45, 0.75f, false, 15, 15)), Map.entry("laser", new Fit(45, 0.75f, false, 30, 0)),
-            Map.entry("spellbook", new Fit(30, 1, false, 15, 0)), Map.entry("moon", new Fit(0, 0.1f, false, 35, 0, true)),
+            Map.entry("spellbook", new Fit(30, 1, false, 15, 0)), Map.entry("moon", new Fit(0, 0.1f, false, 35, 0, true, false)),
             Map.entry("glass", new Fit(45, 1, false, 30, 0)), Map.entry("redstone", new Fit(45, 0.75f, false, 15, 0)),
             Map.entry("dragonfly", new Fit(45, 0.75f, false, 25, 15)),
-            Map.entry("waterfall_slot", new Fit(45, 0.1f, false, 0, 0)), Map.entry("waterfall_jets", new Fit(45, 0.1f, false, 0, 0)));
+            Map.entry("waterfall_slot", new Fit(45, 0.1f, false, 0, 0)), Map.entry("waterfall_jets", new Fit(45, 0.1f, false, 0, 0)),
+            Map.entry("angel", new Fit(45, 0.5f, false, 25, 12)), Map.entry("raven", new Fit(45, 0.75f, false, 25, 12)),
+            Map.entry("steampunk", new Fit(45, 0.75f, false, 0, 0)), Map.entry("steam_glider", new Fit(45, 0.75f, false, 15, 0)),
+            Map.entry("energy_blades", new Fit(30, 0.75f, false, 0, 0)), Map.entry("silver_plates", new Fit(30, 0.75f, false, 0, 0)),
+            Map.entry("bat", new Fit(45, 0.35f, false, 0, 0)), Map.entry("ice_shards", new Fit(45, 0.5f, false, 0, 0)),
+            Map.entry("shattered_blades", new Fit(45, 1, false, 30, 0, false, true)));
+    private static final String GLASS_BLADES = "glass_mecha_blades";
+    private static final String GLASS_MECHA = "glass_mecha";
 
     private static final int MATRIX = 12;
     /** A part that hangs on no other and reaches out less far than this belongs to the mount, in pixels. */
@@ -79,7 +87,9 @@ final class WingSkeleton {
     WingSkeleton(BakedModel model, String file) {
         this.model = model;
         wings = Arrays.stream(WingStyle.values()).anyMatch(style -> file.equals(style.model()));
-        fit = FITS.getOrDefault(file, STIFF);
+        // The glass ones move on the arms of the pairs they are made from.
+        String arm = file.startsWith(GLASS_BLADES) ? "mecha_blade" : file.startsWith(GLASS_MECHA) ? "mecha" : file;
+        fit = FITS.getOrDefault(arm, STIFF);
         BakedJoints joints = model.joints;
         int bones = joints.parent.length;
         int[] hanging = new int[bones];
@@ -103,7 +113,7 @@ final class WingSkeleton {
         onWing = new boolean[bones];
         for (int bone : joints.order) {
             int parent = joints.parent[bone];
-            onWing[bone] = swings(bone) && (parent >= 0 && onWing[parent] || hanging[bone] > 0 || reach[bone] >= MOUNT);
+            onWing[bone] = fit.floats || swings(bone) && (parent >= 0 && onWing[parent] || hanging[bone] > 0 || reach[bone] >= MOUNT);
         }
         for (int i = 0; i < beam.length; i++) {
             if (beam[i] > 0) {
